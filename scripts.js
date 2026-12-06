@@ -128,3 +128,54 @@ export function restartGameState(state) {
 export function createShuffleOrders(cardCount, random = Math.random) {
   return Array.from({ length: cardCount }, () => Math.floor(random() * cardCount));
 }
+
+export const RANKING_KEY = 'memogato.rankings';
+export const RANKING_MAX = 5;
+
+export function computeScore(round) {
+  return round.attempts + Math.floor(round.durationMs / 1000);
+}
+
+export function loadRankings(storage) {
+  try {
+    const raw = storage.getItem(RANKING_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveRound(storage, round) {
+  const rankings = [...loadRankings(storage), round];
+  rankings.sort((a, b) => computeScore(a) - computeScore(b) || a.attempts - b.attempts);
+  try {
+    storage.setItem(RANKING_KEY, JSON.stringify(rankings.slice(0, RANKING_MAX)));
+  } catch (error) {
+    console.error('memogato: falha ao salvar recorde', error);
+  }
+}
+
+export function clearRankings(storage) {
+  try {
+    storage.removeItem(RANKING_KEY);
+  } catch (error) {
+    console.error('memogato: falha ao limpar recordes', error);
+  }
+}
+
+export function formatDuration(durationMs) {
+  const totalSeconds = Math.floor(durationMs / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+export function formatDate(isoDate) {
+  const date = new Date(isoDate);
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = String(date.getFullYear()).slice(-2);
+  return `${day}/${month}/${year}`;
+}
