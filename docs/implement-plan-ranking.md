@@ -68,7 +68,7 @@ tests/
 **Steps:**
 
 1. Verificar se `feature/publish-memogato` já foi mergeada em `main`.
-2. Se **não** mergeada: criar `feature/ranking-memogato` a partir de `feature/publish-memogato` (esta feature depende do jogo publicável) — ou aguardar merge e criar a partir da `main` atualizada. **Decisão a confirmar com o usuário na execução.**
+2. Se **não** mergeada: criar `feature/ranking-memogato` a partir de `main` atualizada. **Decisão a confirmar com o usuário na execução.**
 3. Não commitar em `main`; não reutilizar branch mergeada.
 
 **Tests:** `git branch --show-current` ≠ `main`.
