@@ -16,8 +16,21 @@ export function createGameState(totalPairs = 6) {
     secondCard: null,
     matchedCards: [],
     matchedPairs: 0,
+    attempts: 0,
+    roundStartedAt: null,
+    lastDurationMs: null,
     totalPairs
   };
+}
+
+function now() {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now();
+}
+
+export function startRound(state, timestamp = now()) {
+  state.attempts = 0;
+  state.roundStartedAt = timestamp;
+  state.lastDurationMs = null;
 }
 
 function findCard(cards, cardKey) {
@@ -32,7 +45,7 @@ function resetRoundState(state) {
   state.phase = PHASES.IDLE;
 }
 
-export function selectCard(state, cards, cardKey) {
+export function selectCard(state, cards, cardKey, timestamp = now()) {
   const card = findCard(cards, cardKey);
 
   if (!card) {
@@ -63,6 +76,7 @@ export function selectCard(state, cards, cardKey) {
   }
 
   state.secondCard = cardKey;
+  state.attempts += 1;
   state.lockBoard = true;
   state.phase = PHASES.LOCKED;
 
@@ -86,6 +100,9 @@ export function selectCard(state, cards, cardKey) {
 
   if (isVictory) {
     state.phase = PHASES.COMPLETED;
+    if (state.roundStartedAt !== null) {
+      state.lastDurationMs = timestamp - state.roundStartedAt;
+    }
     return { type: 'victory', cardKeys, matchedPairs: state.matchedPairs };
   }
 
@@ -112,79 +129,53 @@ export function createShuffleOrders(cardCount, random = Math.random) {
   return Array.from({ length: cardCount }, () => Math.floor(random() * cardCount));
 }
 
-export function bootstrapMemoryGame(random = Math.random) {
-  const cardElements = Array.from(document.querySelectorAll('.memory-card'));
-  const victoryMessage = document.querySelector('.victory-message');
-  const restartButton = document.querySelector('#restart-button');
+export const RANKING_KEY = 'memogato.rankings';
+export const RANKING_MAX = 5;
 
-  const cardMetadata = cardElements.map((element, index) => ({
-    element,
-    key: String(index),
-    pairId: element.dataset.framework
-  }));
-  const logicCards = cardMetadata.map(({ key, pairId }) => ({ key, pairId }));
-  const metadataByKey = new Map(cardMetadata.map(card => [card.key, card]));
-  const metadataByElement = new Map(cardMetadata.map(card => [card.element, card]));
-  const state = createGameState(logicCards.length / 2);
-
-  function shuffleCards() {
-    const orders = createShuffleOrders(cardMetadata.length, random);
-    orders.forEach((order, index) => {
-      cardMetadata[index].element.style.order = order;
-    });
-  }
-
-  function activateCards() {
-    cardMetadata.forEach(({ element }) => {
-      element.addEventListener('click', handleCardClick);
-    });
-  }
-
-  function handleCardClick() {
-    const clickedCard = metadataByElement.get(this);
-    if (!clickedCard) return;
-
-    const outcome = selectCard(state, logicCards, clickedCard.key);
-    if (outcome.type === 'ignored') return;
-
-    clickedCard.element.classList.add('flip');
-
-    if (outcome.type === 'first-card-selected') return;
-
-    if (outcome.type === 'match' || outcome.type === 'victory') {
-      outcome.cardKeys.forEach(key => {
-        metadataByKey.get(key).element.removeEventListener('click', handleCardClick);
-      });
-
-      if (outcome.type === 'victory') {
-        victoryMessage.hidden = false;
-      }
-      return;
-    }
-
-    if (outcome.type === 'mismatch') {
-      setTimeout(() => {
-        outcome.cardKeys.forEach(key => {
-          metadataByKey.get(key).element.classList.remove('flip');
-        });
-        resolveMismatch(state);
-      }, UNFLIP_DELAY_MS);
-    }
-  }
-
-  function restartGame() {
-    victoryMessage.hidden = true;
-    cardMetadata.forEach(({ element }) => element.classList.remove('flip'));
-    restartGameState(state);
-    activateCards();
-    shuffleCards();
-  }
-
-  activateCards();
-  shuffleCards();
-  restartButton.addEventListener('click', restartGame);
+export function computeScore(round) {
+  return round.attempts + Math.floor(round.durationMs / 1000);
 }
 
-if (typeof document !== 'undefined') {
-  bootstrapMemoryGame();
+export function loadRankings(storage) {
+  try {
+    const raw = storage.getItem(RANKING_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveRound(storage, round) {
+  const rankings = [...loadRankings(storage), round];
+  rankings.sort((a, b) => computeScore(a) - computeScore(b) || a.attempts - b.attempts);
+  try {
+    storage.setItem(RANKING_KEY, JSON.stringify(rankings.slice(0, RANKING_MAX)));
+  } catch (error) {
+    console.error('memogato: falha ao salvar recorde', error);
+  }
+}
+
+export function clearRankings(storage) {
+  try {
+    storage.removeItem(RANKING_KEY);
+  } catch (error) {
+    console.error('memogato: falha ao limpar recordes', error);
+  }
+}
+
+export function formatDuration(durationMs) {
+  const totalSeconds = Math.floor(durationMs / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+export function formatDate(isoDate) {
+  const date = new Date(isoDate);
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = String(date.getFullYear()).slice(-2);
+  return `${day}/${month}/${year}`;
 }
