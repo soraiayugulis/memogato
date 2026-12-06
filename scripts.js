@@ -16,8 +16,21 @@ export function createGameState(totalPairs = 6) {
     secondCard: null,
     matchedCards: [],
     matchedPairs: 0,
+    attempts: 0,
+    roundStartedAt: null,
+    lastDurationMs: null,
     totalPairs
   };
+}
+
+function now() {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now();
+}
+
+export function startRound(state, timestamp = now()) {
+  state.attempts = 0;
+  state.roundStartedAt = timestamp;
+  state.lastDurationMs = null;
 }
 
 function findCard(cards, cardKey) {
@@ -32,7 +45,7 @@ function resetRoundState(state) {
   state.phase = PHASES.IDLE;
 }
 
-export function selectCard(state, cards, cardKey) {
+export function selectCard(state, cards, cardKey, timestamp = now()) {
   const card = findCard(cards, cardKey);
 
   if (!card) {
@@ -63,6 +76,7 @@ export function selectCard(state, cards, cardKey) {
   }
 
   state.secondCard = cardKey;
+  state.attempts += 1;
   state.lockBoard = true;
   state.phase = PHASES.LOCKED;
 
@@ -86,6 +100,9 @@ export function selectCard(state, cards, cardKey) {
 
   if (isVictory) {
     state.phase = PHASES.COMPLETED;
+    if (state.roundStartedAt !== null) {
+      state.lastDurationMs = timestamp - state.roundStartedAt;
+    }
     return { type: 'victory', cardKeys, matchedPairs: state.matchedPairs };
   }
 
