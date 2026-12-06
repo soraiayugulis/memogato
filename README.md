@@ -1,12 +1,8 @@
-# Jogo da Memória em Javascript Puro — MemoGato
+# MemoGato — Jogo da Memória
 
-## Overview
+**MemoGato** é um jogo da memória com tema de gatos, desenvolvido em **JavaScript puro**, HTML5 e CSS3 — sem frameworks nem dependências de runtime.
 
-**MemoGato** é um jogo da memória desenvolvido em **JavaScript puro**, HTML5 e CSS3, como atividade do **Fórum 1 – Desenvolvimento em Javascript** da disciplina de Projetos Integrados do curso de Jogos Digitais (Faculdade Anhanguera).
-
-A especificação da atividade está documentada em [Forum.docx](./Forum.docx): construir um jogo da memória seguindo o [tutorial recomendado](https://marina-ferreira.github.io/tutorials/js/memory-game.pt-br/), customizando imagens, cores e efeitos ao virar/embaralhar as cartas.
-
-O tema escolhido foi o **MemoGato**: 6 pares de cartas com imagens de gatos, design monocromático responsivo e mensagem de vitória com opção de reiniciar a partida.
+6 pares de cartas, design monocromático responsivo, animação de virada 3D e tela de vitória com opção de reiniciar a partida.
 
 ## Screenshots
 
@@ -22,8 +18,6 @@ O tema escolhido foi o **MemoGato**: 6 pares de cartas com imagens de gatos, des
 
 *Tela de vitória: todos os 6 pares encontrados, com opção de jogar novamente.*
 
-Fluxo do jogo: `index.html` define o tabuleiro, `styles.css` cuida do layout e da animação de virada 3D, e `scripts.js` implementa a máquina de estados que avalia cada par selecionado — `match` mantém as cartas viradas, `mismatch` as desvira após 1,5s e `victory` exibe a tela final com opção de reiniciar.
-
 ## Stack
 
 - **HTML5** — estrutura semântica do tabuleiro e cartas
@@ -31,15 +25,48 @@ Fluxo do jogo: `index.html` define o tabuleiro, `styles.css` cuida do layout e d
 - **JavaScript (ES Modules)** — lógica pura, sem frameworks nem dependências
 - **Node.js + node:test** — testes unitários da lógica do jogo
 
-## Componentes Principais
+## Como Jogar
 
-| Arquivo | Responsabilidade |
-|---------|------------------|
-| `index.html` | Estrutura do tabuleiro: 12 cartas (6 pares `memogato-a` a `memogato-f`), header, footer e painel de vitória |
-| `styles.css` | Estilos responsivos do tabuleiro, animação de virada 3D das cartas e painel de vitória |
-| `scripts.js` | Motor do jogo: máquina de estados (`IDLE`, `ONE_FLIPPED`, `LOCKED`, `COMPLETED`), `selectCard`, `resolveMismatch`, embaralhamento via `order` do Flexbox e binding dos eventos de clique |
-| `img/` | Assets de imagem das cartas (frente e verso) |
-| `tests/memory-game.test.js` | Testes unitários da lógica pura (seleção, match, mismatch, lock do tabuleiro, vitória, restart) |
+1. Clique em uma carta para virá-la.
+2. Clique em uma segunda carta para tentar encontrar o par.
+3. Se as cartas formarem um par, elas permanecem viradas; caso contrário, desviram após 1,5s.
+4. Encontre os 6 pares para vencer e clique em **Jogar novamente** para recomeçar com as cartas reembaralhadas.
+
+## Rodando o jogo
+
+Não há dependências para instalar — o projeto é 100% estático:
+
+```bash
+# Opção 1: abrir diretamente
+open index.html
+
+# Opção 2: servir localmente (recomendado, por causa dos ES modules)
+npx serve .
+# ou
+python3 -m http.server 8080
+```
+
+## Testes
+
+```bash
+npm test
+# ou diretamente:
+node --test tests/*.test.js
+```
+
+## Gerando o APK de debug (Android)
+
+O jogo pode ser empacotado como APK Android usando [Capacitor](https://capacitorjs.com/). Os arquivos de tooling (`package.json`, `capacitor.config.json`) já estão versionados; o diretório `www/` é uma cópia gerada dos arquivos do jogo (não versionada).
+
+Pré-requisitos: Node.js, JDK 17+ e Android SDK (via Android Studio ou `cmdline-tools`), com `ANDROID_HOME` ou `ANDROID_SDK_ROOT` configurado.
+
+```bash
+npm install                 # instala o tooling do Capacitor
+npx cap add android         # gera o projeto Android (uma vez, não versionado)
+npm run apk:debug           # copia assets para www/, sincroniza e gera o APK
+```
+
+O APK é gerado em `android/app/build/outputs/apk/debug/app-debug.apk` e pode ser instalado com `adb install`.
 
 ## Implementação
 
@@ -54,78 +81,16 @@ O jogo é controlado por quatro fases (`PHASES`), definidas em `scripts.js`:
 - `LOCKED` — duas cartas viradas; o tabuleiro fica travado (`lockBoard`) até a resolução do par (match ou desvirar).
 - `COMPLETED` — todos os 6 pares encontrados; cliques são ignorados.
 
-### Funções principais
+### Arquivos
 
-| Função | Responsabilidade |
-|--------|------------------|
-| `createGameState(totalPairs)` | Cria o estado inicial: fase, cartas viradas da rodada (`firstCard`/`secondCard`), `lockBoard`, lista de cartas já combinadas e contador de pares |
-| `selectCard(state, cards, cardKey)` | Núcleo da lógica: valida o clique (carta desconhecida, jogo completo, tabuleiro travado, carta já combinada ou mesma carta) e retorna um *outcome* — `first-card-selected`, `match`, `mismatch` ou `victory` — sem tocar no DOM |
-| `resolveMismatch(state)` | Desfaz o estado da rodada após um `mismatch`, liberando o tabuleiro para novos cliques |
-| `restartGameState(state)` | Reinicializa o estado mantendo o total de pares, usado pelo botão "Jogar novamente" |
-| `createShuffleOrders(cardCount, random)` | Gera ordens aleatórias aplicadas à propriedade CSS `order` do Flexbox, embaralhando as cartas sem reordenar o DOM |
-| `bootstrapMemoryGame(random)` | Faz a ponte lógica ↔ DOM: mapeia elementos `.memory-card` para metadados (`key`, `pairId` via `data-framework`), registra os listeners de clique, aplica `flip`, agenda o desvirar com `setTimeout` (1,5s), exibe a mensagem de vitória e trata o restart |
-
-### Fluxo de um clique
-
-1. O `click` na carta dispara `handleCardClick`, que resolve o elemento para seu `cardKey`.
-2. `selectCard` avalia o estado e retorna o outcome; se `ignored`, nada acontece.
-3. A classe `flip` é adicionada ao elemento (a animação 3D é responsabilidade do CSS).
-4. Em `match`/`victory`, os listeners das cartas combinadas são removidos; em `victory`, o painel `.victory-message` é exibido.
-5. Em `mismatch`, um `setTimeout` de `UNFLIP_DELAY_MS` (1,5s) remove o `flip` das duas cartas e chama `resolveMismatch` para destravar o tabuleiro.
-
-## Organização dos Commits
-
-O desenvolvimento seguiu uma sequência incremental e bem definida na branch `feature/jogo-memoria-memogato`:
-
-| Commit | Descrição |
-|--------|-----------|
-| `e1bdfc0` | **Estrutura e assets** — criação do `index.html` com o tabuleiro de 12 cartas e inclusão das imagens `img/memogato-*.jpeg` |
-| `aa88a9c` | **Estilos responsivos** — `styles.css` com layout do tabuleiro, frente/verso das cartas e efeito de virada |
-| `f05593d` | **Lógica do jogo** — `scripts.js` com a máquina de estados, seleção de cartas, verificação de pares, trava do tabuleiro, vitória e restart |
-| `f04b337` | **Testes** — `tests/memory-game.test.js` cobrindo a lógica pura do jogo |
-| `fee24ce` | **UI refresh** — redesign monocromático responsivo do MemoGato, refinamento visual das cartas e do painel de vitória |
-
-## Installation
-
-Não há dependências para instalar — o projeto é 100% estático:
-
-```bash
-git clone https://github.com/ProfAntolli/jogo-da-memoria-em-javascript-puro-soraiayugulis.git
-cd jogo-da-memoria-em-javascript-puro-soraiayugulis
-```
-
-## Usage
-
-Abra o jogo em qualquer navegador moderno:
-
-```bash
-# Opção 1: abrir diretamente
-open index.html
-
-# Opção 2: servir localmente (recomendado, por causa dos ES modules)
-npx serve .
-# ou
-python3 -m http.server 8080
-```
-
-### Rodando os testes
-
-```bash
-node --test tests/
-```
-
-## Como Jogar
-
-1. Clique em uma carta para virá-la.
-2. Clique em uma segunda carta para tentar encontrar o par.
-3. Se as cartas formarem um par, elas permanecem viradas; caso contrário, desviram após 1,5s.
-4. Encontre os 6 pares para vencer e clique em **Jogar novamente** para recomeçar com as cartas reembaralhadas.
-
-## Referências
-
-- [Forum.docx](./Forum.docx) — enunciado da atividade (Profa. Elisa Antolli)
-- [Tutorial: Jogo da Memória em JavaScript](https://marina-ferreira.github.io/tutorials/js/memory-game.pt-br/) — leitura recomendada base do projeto
+| Arquivo | Responsabilidade |
+|---------|------------------|
+| `index.html` | Estrutura do tabuleiro: 12 cartas (6 pares `memogato-a` a `memogato-f`), header, footer e painel de vitória |
+| `styles.css` | Estilos responsivos do tabuleiro, animação de virada 3D das cartas e painel de vitória |
+| `scripts.js` | Motor do jogo: máquina de estados, `selectCard`, `resolveMismatch`, embaralhamento via `order` do Flexbox e binding dos eventos de clique |
+| `img/` | Assets de imagem das cartas (frente e verso) |
+| `tests/memory-game.test.js` | Testes unitários da lógica pura (seleção, match, mismatch, lock do tabuleiro, vitória, restart) |
 
 ---
 
-Jogo implementado por Soraia Yugulis para a disciplina de Projetos Integrados do curso de Jogos Digitais (Faculdade Anhanguera) - Dezembro, 2026.
+by _sysout
