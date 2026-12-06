@@ -1,95 +1,69 @@
 # MemoGato — Jogo da Memória
 
-**MemoGato** é um jogo da memória com tema de gatos, desenvolvido em **JavaScript puro**, HTML5 e CSS3 — sem frameworks nem dependências de runtime.
+**MemoGato** é um jogo da memória com tema de gatos, desenvolvido em **JavaScript puro** (ES Modules), HTML5 e CSS3 — sem frameworks nem dependências de runtime.
 
-6 pares de cartas, design monocromático responsivo, animação de virada 3D e tela de vitória com opção de reiniciar a partida.
+6 pares de cartas, flip 3D, tipografia Fredoka e ranking local das 5 melhores rodadas (menos viradas em menos tempo).
 
 ## Screenshots
 
-<img src="img/screenshots/memogato-screen-init.png" alt="Tela inicial do jogo" width="600">
+<img src="img/screenshots/memogato-screen-start.png" alt="Modal inicial" width="600">
 
-*Tela inicial: todas as cartas fechadas e já embaralhadas.*
+*Tela inicial: modal "vamos jogar!" sobre o tabuleiro.*
 
 <img src="img/screenshots/memogato-screen-playing.png" alt="Partida em andamento" width="600">
 
-*Partida em andamento: algumas cartas abertas revelando pares.*
+*Partida em andamento: cartas abertas revelando pares.*
 
-<img src="img/screenshots/memogato-screen-win.png" alt="Tela de vitória" width="600">
+<img src="img/screenshots/memogato-screen-win.png" alt="Modal de vitória" width="600">
 
-*Tela de vitória: todos os 6 pares encontrados, com opção de jogar novamente.*
+*Vitória: "muito bem!" com opções de jogar mais uma vez ou voltar.*
 
-## Stack
+<img src="img/screenshots/memogato-screen-records.png" alt="Modal de recordes" width="600">
 
-- **HTML5** — estrutura semântica do tabuleiro e cartas
-- **CSS3** — Flexbox responsivo, flip 3D (`transform`, `perspective`), design monocromático
-- **JavaScript (ES Modules)** — lógica pura, sem frameworks nem dependências
-- **Node.js + node:test** — testes unitários da lógica do jogo
+*Recordes: top-5 rodadas com data, viradas e duração (mm:ss).*
 
 ## Como Jogar
 
-1. Clique em uma carta para virá-la.
-2. Clique em uma segunda carta para tentar encontrar o par.
-3. Se as cartas formarem um par, elas permanecem viradas; caso contrário, desviram após 1,5s.
-4. Encontre os 6 pares para vencer e clique em **Jogar novamente** para recomeçar com as cartas reembaralhadas.
+1. Clique em **começar** na modal inicial.
+2. Vire duas cartas por tentativa: pares permanecem abertos; erros desviram após 1,5s.
+3. Encontre os 6 pares. Cada rodada registrada no ranking soma tentativas + segundos — quanto menor, melhor.
+4. Veja suas 5 melhores rodadas em **meus recordes** (persistido em `localStorage`).
 
 ## Rodando o jogo
 
-Não há dependências para instalar — o projeto é 100% estático:
-
 ```bash
-# Opção 1: abrir diretamente
-open index.html
-
-# Opção 2: servir localmente (recomendado, por causa dos ES modules)
-npx serve .
-# ou
-python3 -m http.server 8080
+# recomendado (ES modules exigem HTTP, não file://)
+python3 -m http.server 8000
 ```
 
 ## Testes
 
 ```bash
-npm test
-# ou diretamente:
-node --test tests/*.test.js
+npm test   # node --test tests/*.test.js
 ```
 
 ## Gerando o APK de debug (Android)
 
-O jogo pode ser empacotado como APK Android usando [Capacitor](https://capacitorjs.com/). Os arquivos de tooling (`package.json`, `capacitor.config.json`) já estão versionados; o diretório `www/` é uma cópia gerada dos arquivos do jogo (não versionada).
-
-Pré-requisitos: Node.js, JDK 17+ e Android SDK (via Android Studio ou `cmdline-tools`), com `ANDROID_HOME` ou `ANDROID_SDK_ROOT` configurado.
+Empacotado com [Capacitor](https://capacitorjs.com/). Pré-requisitos: Node.js, JDK 17+, Android SDK.
 
 ```bash
-npm install                 # instala o tooling do Capacitor
-npx cap add android         # gera o projeto Android (uma vez, não versionado)
-npm run apk:debug           # copia assets para www/, sincroniza e gera o APK
+npm install         # tooling do Capacitor
+npx cap add android # uma vez (diretório não versionado)
+npm run apk:debug   # build:web → cap sync → assembleDebug
 ```
 
-O APK é gerado em `android/app/build/outputs/apk/debug/app-debug.apk` e pode ser instalado com `adb install`.
+APK em `android/app/build/outputs/apk/debug/app-debug.apk` (`adb install`).
 
-## Implementação
-
-A lógica do jogo foi separada da manipulação do DOM: `scripts.js` exporta funções puras que operam sobre um objeto de estado, o que facilita os testes unitários. O DOM é apenas o "consumidor" dessas funções.
-
-### Máquina de estados
-
-O jogo é controlado por quatro fases (`PHASES`), definidas em `scripts.js`:
-
-- `IDLE` — nenhuma carta virada na rodada atual.
-- `ONE_FLIPPED` — primeira carta virada, aguardando a segunda.
-- `LOCKED` — duas cartas viradas; o tabuleiro fica travado (`lockBoard`) até a resolução do par (match ou desvirar).
-- `COMPLETED` — todos os 6 pares encontrados; cliques são ignorados.
-
-### Arquivos
+## Arquitetura
 
 | Arquivo | Responsabilidade |
 |---------|------------------|
-| `index.html` | Estrutura do tabuleiro: 12 cartas (6 pares `memogato-a` a `memogato-f`), header, footer e painel de vitória |
-| `styles.css` | Estilos responsivos do tabuleiro, animação de virada 3D das cartas e painel de vitória |
-| `scripts.js` | Motor do jogo: máquina de estados, `selectCard`, `resolveMismatch`, embaralhamento via `order` do Flexbox e binding dos eventos de clique |
-| `img/` | Assets de imagem das cartas (frente e verso) |
-| `tests/memory-game.test.js` | Testes unitários da lógica pura (seleção, match, mismatch, lock do tabuleiro, vitória, restart) |
+| `index.html` | Estrutura do tabuleiro (12 cartas, 6 pares) |
+| `scripts.js` | Lógica pura testável: máquina de estados, `selectCard`, tentativas, cronômetro, ranking e persistência |
+| `game-ui.js` | DOM: componente de modal reutilizável (inicial/recordes/vitória) e binding dos eventos |
+| `styles.css` | Layout responsivo, flip 3D, `@font-face` Fredoka local e modais |
+| `fonts/` | Fredoka (woff2) empacotada localmente — funciona offline no APK |
+| `tests/` | Testes `node:test` da lógica, da rodada e do ranking |
 
 ---
 
