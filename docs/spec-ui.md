@@ -6,9 +6,7 @@ Atualizar a identidade visual do jogo da memória sem alterar as regras de funci
 
 ## Status
 
-**Planejamento — implementação ainda não autorizada.**
-
-As perguntas de alinhamento foram respondidas pelo usuário e incorporadas como decisões. Antes de escrever código de produção, o usuário deve revisar e aprovar explicitamente esta versão consolidada da especificação.
+**Concluída — implementação aprovada e mergeada em `main` via merge commit `08efd87` (PR #1, branch `feature/jogo-memoria-memogato`).**
 
 ## Decisões aprovadas pelo usuário
 
