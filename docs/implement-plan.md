@@ -2,11 +2,11 @@
 
 ## Status
 
-**Em planejamento — implementação não autorizada.**
+**Concluído — implementação aprovada e mergeada em `main` via merge commit `08efd87` (PR #1, branch `feature/jogo-memoria-memogato`).**
 
 ## Autorização de commit
 
-**Não autorizada.** Nenhum commit deve ser criado sem revisão e aprovação explícita do usuário.
+**Encerrada.** Os commits foram revisados e autorizados pelo usuário durante a execução e integrados a `main` via merge `08efd87` (PR #1).
 
 ## Especificação
 
