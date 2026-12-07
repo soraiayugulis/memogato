@@ -8,9 +8,7 @@ O jogo continua 100% estático (HTML + CSS + JS puro, ES modules), funcionando i
 
 ## Status
 
-**Planejamento — implementação ainda não autorizada.**
-
-Antes de escrever código, o usuário deve revisar e aprovar explicitamente esta especificação e responder as Questões em aberto.
+**Concluída — implementação aprovada e mergeada em `main` via merge commit `7ef87b7` (PR #3, branch `feature/ranking-memogato`).**
 
 ## Escopo
 
@@ -212,4 +210,4 @@ Regras: leitura com JSON inválido/ausente retorna `[]`; "limpar" remove a chave
 
 ## Questões em aberto
 
-Nenhuma — aguardando aprovação explícita da spec para iniciar a implementação.
+Nenhuma — especificação aprovada e implementada (merge `7ef87b7`, PR #3).
