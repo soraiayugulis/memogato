@@ -2,11 +2,11 @@
 
 ## Status
 
-**Em planejamento — implementação não autorizada.**
+**Concluído — implementação aprovada e mergeada em `main` via merge commit `7ef87b7` (PR #3, branch `feature/ranking-memogato`).**
 
 ## Autorização de commit
 
-**Não autorizada.** Nenhum commit deve ser criado sem revisão e aprovação explícita do usuário.
+**Encerrada.** Os commits foram revisados e autorizados pelo usuário durante a execução e integrados a `main` via merge `7ef87b7` (PR #3).
 
 ## Especificação
 
@@ -22,7 +22,7 @@ A parte de **lógica nova** (contagem de tentativas, cronômetro, ranking e pers
 - Lógica pura e testável em `scripts.js`; testes em `tests/memory-game.test.js` com `node:test`.
 - Modal de vitória existente: `.victory-message` (overlay fixo) + `.victory-panel` — será a base do componente reutilizável.
 - Build do app: `npm run build:web` copia `index.html styles.css scripts.js img/` para `www/`; `npm run cap:sync`/`apk:debug` alimentam o Capacitor.
-- Branch atual: `feature/publish-memogato` (não mergeada). Verificar estratégia de branch na Phase 0.
+- A implementação foi feita na branch `feature/ranking-memogato`, criada a partir de `main` após o merge de `feature/publish-memogato` (PR #2), e integrada via merge `7ef87b7` (PR #3).
 
 ## Decisões aprovadas (resumo da spec)
 

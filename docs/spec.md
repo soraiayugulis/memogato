@@ -8,9 +8,7 @@ Referência: <https://marina-ferreira.github.io/tutorials/js/memory-game.pt-br/>
 
 ## Status
 
-**Planejamento — implementação ainda não autorizada.**
-
-As respostas do usuário foram incorporadas como decisões. Antes de escrever código de produção, o usuário deve revisar e aprovar explicitamente esta versão da especificação.
+**Concluída — implementação aprovada e mergeada em `main` via merge commit `08efd87` (PR #1, branch `feature/jogo-memoria-memogato`).**
 
 ## Decisões aprovadas pelo usuário
 
