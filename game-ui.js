@@ -183,6 +183,7 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
 
   let recordsLevel = 'medium';
   let recordsPanelEl = null;
+  let recordsTabsEl = null;
   let recordsRankings = null;
 
   function renderLevelPanel(panel, levelId, rounds) {
@@ -267,7 +268,51 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
       }
     });
 
+    recordsTabsEl = tabs.element;
     recordsModal.body.append(tabs.element, panel);
+  }
+
+  function showClearConfirmation() {
+    const { body } = recordsModal;
+    body.textContent = '';
+    recordsModal.overlay.querySelector('.modal-actions').hidden = true;
+
+    const message = document.createElement('p');
+    message.className = 'records-confirm';
+    message.textContent = `apagar os recordes do ${LEVELS[recordsLevel].label}?`;
+
+    const confirmActions = document.createElement('div');
+    confirmActions.className = 'modal-actions';
+
+    const cancelButton = document.createElement('button');
+    cancelButton.type = 'button';
+    cancelButton.className = 'modal-button modal-button--primary';
+    cancelButton.textContent = 'cancelar';
+    cancelButton.addEventListener('click', () => closeClearConfirmation(false));
+
+    const eraseButton = document.createElement('button');
+    eraseButton.type = 'button';
+    eraseButton.className = 'modal-button';
+    eraseButton.textContent = 'apagar';
+    eraseButton.addEventListener('click', () => closeClearConfirmation(true));
+
+    confirmActions.append(cancelButton, eraseButton);
+    body.append(message, confirmActions);
+    cancelButton.focus();
+  }
+
+  function closeClearConfirmation(confirmed) {
+    const { body } = recordsModal;
+    if (confirmed) {
+      clearRankings(storage, recordsLevel);
+      recordsRankings[recordsLevel] = [];
+      renderLevelPanel(recordsPanelEl, recordsLevel, []);
+      clearRecordsButton.disabled = true;
+    }
+    body.textContent = '';
+    body.append(recordsTabsEl, recordsPanelEl);
+    recordsModal.overlay.querySelector('.modal-actions').hidden = false;
+    clearRecordsButton.focus();
   }
 
   const startModal = createModal({
@@ -309,12 +354,7 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
       {
         label: 'limpar este nível',
         primary: false,
-        onClick: () => {
-          clearRankings(storage, recordsLevel);
-          recordsRankings[recordsLevel] = [];
-          renderLevelPanel(recordsPanelEl, recordsLevel, []);
-          clearRecordsButton.disabled = true;
-        }
+        onClick: showClearConfirmation
       },
       { label: 'voltar', primary: true, onClick: goToStart }
     ]
