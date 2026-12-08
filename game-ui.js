@@ -14,6 +14,9 @@ import {
   formatDate
 } from './scripts.js';
 import { createLevelTabs } from './level-tabs.js';
+import { ACHIEVEMENTS } from './achievements.js';
+import { createAchievementProgress } from './achievement-progress.js';
+import { createAchievementCard } from './achievement-card.js';
 
 let modalId = 0;
 
@@ -107,10 +110,34 @@ function waitForImage(image) {
   });
 }
 
-export function bootstrapMemoryGame(random = Math.random, storage = globalThis.localStorage) {
+function resolveStorage(storage) {
+  if (storage !== undefined) return storage;
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function appendProgressWarning(parent, status) {
+  const messages = {
+    'pending-write': 'não foi possível salvar seu progresso. ele permanece disponível nesta sessão.',
+    temporary: 'não foi possível carregar seu progresso salvo. nesta sessão, novas conquistas não serão salvas.'
+  };
+  if (!messages[status]) return;
+  const warning = document.createElement('p');
+  warning.className = 'achievement-warning';
+  warning.textContent = messages[status];
+  parent.appendChild(warning);
+}
+
+export function bootstrapMemoryGame(random = Math.random, storage) {
+  storage = resolveStorage(storage);
+  const achievementProgress = createAchievementProgress({ storage });
+  let achievementRound = null;
   const board = document.querySelector('.memory-game');
 
-  const VIEW = { START: 'start', LEVEL: 'level', PREPARING: 'preparing', PLAYING: 'playing', RECORDS: 'records', VICTORY: 'victory' };
+  const VIEW = { START: 'start', LEVEL: 'level', PREPARING: 'preparing', PLAYING: 'playing', RECORDS: 'records', ACHIEVEMENTS: 'achievements', VICTORY: 'victory' };
   let view = VIEW.START;
   let state = null;
   let currentLevel = null;
@@ -167,6 +194,8 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
   });
 
   function cancelRound() {
+    achievementProgress.cancelRound(achievementRound);
+    achievementRound = null;
     roundToken += 1;
     if (mismatchTimer !== null) {
       clearTimeout(mismatchTimer);
@@ -194,6 +223,8 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
   }
 
   async function prepareRound(levelId) {
+    achievementProgress.cancelRound(achievementRound);
+    achievementRound = null;
     const token = ++roundToken;
     view = VIEW.PREPARING;
     showOnly(null);
@@ -226,6 +257,7 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
     currentLevel = levelId;
     view = VIEW.PLAYING;
     startRound(state);
+    achievementRound = achievementProgress.beginRound(levelId);
   }
 
   let recordsLevel = 'medium';
@@ -369,6 +401,58 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
     focusTarget.focus();
   }
 
+  function renderAchievements() {
+    const { snapshot, persistenceStatus } = achievementProgress.getSnapshot();
+    const counter = document.createElement('p');
+    counter.className = 'achievement-counter';
+    counter.textContent = `${Object.keys(snapshot.unlockedAt).length} de ${ACHIEVEMENTS.length}`;
+    const list = document.createElement('ul');
+    list.className = 'achievement-list';
+    for (const achievement of ACHIEVEMENTS) {
+      const model = Object.hasOwn(snapshot.unlockedAt, achievement.id)
+        ? { unlocked: true, name: achievement.name, description: achievement.description }
+        : { unlocked: false };
+      list.appendChild(createAchievementCard(model));
+    }
+    const note = document.createElement('p');
+    note.className = 'achievement-note';
+    note.textContent = 'o progresso conta a partir da chegada das conquistas. dados anteriores não entram na contagem.';
+    achievementsModal.body.replaceChildren(counter, list, note);
+    appendProgressWarning(achievementsModal.body, persistenceStatus);
+  }
+
+  function renderVictory({ newlyUnlocked, persistenceStatus }) {
+    const { body, titleElement } = victoryModal;
+    body.replaceChildren();
+    titleElement.removeAttribute('aria-describedby');
+    if (newlyUnlocked.length) {
+      const announcement = document.createElement('div');
+      announcement.className = 'achievement-announcement';
+      const crown = document.createElement('img');
+      crown.className = 'achievement-crown';
+      crown.src = 'img/memogato-crown.png';
+      crown.alt = '';
+      const names = ACHIEVEMENTS.filter(achievement => newlyUnlocked.includes(achievement.id))
+        .map(achievement => achievement.name);
+      const message = document.createElement('p');
+      message.textContent = names.length === 1 ? `nova conquista: ${names[0]}` : `${names.length} novas conquistas!`;
+      announcement.append(crown, message);
+      if (names.length > 1) {
+        const list = document.createElement('ul');
+        for (const name of names) {
+          const item = document.createElement('li');
+          item.textContent = name;
+          list.appendChild(item);
+        }
+        announcement.appendChild(list);
+      }
+      body.appendChild(announcement);
+    }
+    appendProgressWarning(body, persistenceStatus);
+    body.id = 'memogato-victory-details';
+    if (body.childElementCount) titleElement.setAttribute('aria-describedby', body.id);
+  }
+
   const startModal = createModal({
     className: 'modal-start',
     title: 'vamos jogar!',
@@ -381,6 +465,15 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
           renderRankings();
           view = VIEW.RECORDS;
           showOnly(recordsModal);
+        }
+      },
+      {
+        label: 'minhas conquistas',
+        primary: false,
+        onClick: () => {
+          renderAchievements();
+          view = VIEW.ACHIEVEMENTS;
+          showOnly(achievementsModal);
         }
       }
     ]
@@ -421,6 +514,16 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
   modals.push(recordsModal);
   const clearRecordsButton = recordsModal.actionButtons[0];
 
+  const achievementsModal = createModal({
+    className: 'modal-achievements',
+    title: 'minhas conquistas',
+    onEscape: () => goToStart(startModal.actionButtons[2]),
+    actions: [
+      { label: 'voltar', primary: true, onClick: () => goToStart(startModal.actionButtons[2]) }
+    ]
+  });
+  modals.push(achievementsModal);
+
   const victoryModal = createModal({
     className: 'modal-victory',
     title: 'muito bem!',
@@ -450,12 +553,17 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
       });
 
       if (outcome.type === 'victory') {
+        const completedAt = new Date().toISOString();
+        const completionHandle = achievementRound;
+        const progressResult = achievementProgress.completeRound(completionHandle, completedAt);
+        achievementRound = null;
         saveRound(storage, {
-          date: new Date().toISOString(),
+          date: completedAt,
           attempts: state.attempts,
           durationMs: state.lastDurationMs,
           level: currentLevel
         });
+        renderVictory(progressResult);
         view = VIEW.VICTORY;
         showOnly(victoryModal);
       }
