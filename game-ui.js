@@ -9,9 +9,11 @@ import {
   saveRound,
   loadRankings,
   clearRankings,
+  initialRankingsLevel,
   formatDuration,
   formatDate
 } from './scripts.js';
+import { createLevelTabs } from './level-tabs.js';
 
 function createModal({ className, title, actions, actionsRow }) {
   const overlay = document.createElement('section');
@@ -46,13 +48,14 @@ function createModal({ className, title, actions, actionsRow }) {
 
   const actionsElement = document.createElement('div');
   actionsElement.className = 'modal-actions';
-  actions.forEach(({ label, primary, onClick }) => {
+  const actionButtons = actions.map(({ label, primary, onClick }) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = primary ? 'modal-button modal-button--primary' : 'modal-button';
     button.textContent = label;
     button.addEventListener('click', onClick);
     actionsElement.appendChild(button);
+    return button;
   });
   panel.appendChild(actionsElement);
 
@@ -62,6 +65,7 @@ function createModal({ className, title, actions, actionsRow }) {
   return {
     overlay,
     body,
+    actionButtons,
     show: () => { overlay.hidden = false; },
     hide: () => { overlay.hidden = true; }
   };
@@ -177,15 +181,19 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
     startRound(state);
   }
 
-  function renderRankings() {
-    const rankings = loadRankings(storage);
-    recordsModal.body.textContent = '';
+  let recordsLevel = 'medium';
+  let recordsPanelEl = null;
+  let recordsRankings = null;
 
-    if (rankings.length === 0) {
+  function renderLevelPanel(panel, levelId, rounds) {
+    panel.textContent = '';
+    panel.setAttribute('aria-labelledby', `records-tab-${levelId}`);
+
+    if (rounds.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'records-empty';
-      empty.textContent = 'nenhum recorde ainda';
-      recordsModal.body.appendChild(empty);
+      empty.textContent = `nenhum recorde no ${LEVELS[levelId].label} ainda. vamos jogar?`;
+      panel.appendChild(empty);
       return;
     }
 
@@ -194,7 +202,7 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
 
     const head = document.createElement('thead');
     const headRow = document.createElement('tr');
-    ['', 'nível', 'data', 'viradas', 'tempo'].forEach(text => {
+    ['', 'data', 'tentativas', 'tempo'].forEach(text => {
       const cell = document.createElement('th');
       cell.textContent = text;
       headRow.appendChild(cell);
@@ -203,7 +211,7 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
     list.appendChild(head);
 
     const tableBody = document.createElement('tbody');
-    rankings.forEach((round, index) => {
+    rounds.forEach((round, index) => {
       const row = document.createElement('tr');
       if (index === 0) row.classList.add('records-top');
 
@@ -220,7 +228,6 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
       row.appendChild(position);
 
       [
-        LEVELS[round.level].label,
         formatDate(round.date),
         `${round.attempts}`,
         formatDuration(round.durationMs)
@@ -232,7 +239,35 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
       tableBody.appendChild(row);
     });
     list.appendChild(tableBody);
-    recordsModal.body.appendChild(list);
+    panel.appendChild(list);
+  }
+
+  function renderRankings() {
+    const rankings = loadRankings(storage);
+    recordsRankings = rankings;
+    recordsModal.body.textContent = '';
+
+    const panel = document.createElement('div');
+    panel.className = 'records-panel';
+    panel.id = 'records-panel';
+    panel.setAttribute('role', 'tabpanel');
+    recordsPanelEl = panel;
+
+    const tabs = createLevelTabs({
+      levels: [
+        { id: 'easy', label: 'fácil' },
+        { id: 'medium', label: 'médio' },
+        { id: 'hard', label: 'difícil' }
+      ],
+      selected: initialRankingsLevel(rankings),
+      onChange: levelId => {
+        recordsLevel = levelId;
+        renderLevelPanel(panel, levelId, recordsRankings[levelId]);
+        clearRecordsButton.disabled = recordsRankings[levelId].length === 0;
+      }
+    });
+
+    recordsModal.body.append(tabs.element, panel);
   }
 
   const startModal = createModal({
@@ -272,17 +307,20 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
     title: 'meus recordes',
     actions: [
       {
-        label: 'limpar',
+        label: 'limpar este nível',
         primary: false,
         onClick: () => {
-          clearRankings(storage);
-          renderRankings();
+          clearRankings(storage, recordsLevel);
+          recordsRankings[recordsLevel] = [];
+          renderLevelPanel(recordsPanelEl, recordsLevel, []);
+          clearRecordsButton.disabled = true;
         }
       },
       { label: 'voltar', primary: true, onClick: goToStart }
     ]
   });
   modals.push(recordsModal);
+  const clearRecordsButton = recordsModal.actionButtons[0];
 
   const victoryModal = createModal({
     className: 'modal-victory',
