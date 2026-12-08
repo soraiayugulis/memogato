@@ -10,6 +10,8 @@ O jogo continua 100% estático (HTML + CSS + JS puro, ES modules), funcionando i
 
 **Concluída — implementação aprovada e mergeada em `main` via merge commit `7ef87b7` (PR #3, branch `feature/ranking-memogato`).**
 
+**Supersessão parcial (dez/2026):** a regra de top-5 **global** (Regra 3) e o formato de payload em array plano (Regra 4) foram substituídos por top-5 **por nível** e payload agrupado `{ easy, medium, hard }`, com reset do legado na primeira leitura. As decisões anteriores permanecem registradas abaixo. Ver `docs/spec-record-by-difficult.md`.
+
 ## Escopo
 
 ### Dentro do escopo

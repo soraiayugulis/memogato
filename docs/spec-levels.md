@@ -35,7 +35,7 @@ Esta especificação complementa `spec.md`, `spec-ui.md` e `spec-ranking.md`. Ap
 | Vitória | Ocorre quando `matchedPairs === totalPairs` |
 | Contagem | `attempts` aumenta na seleção válida da segunda carta de uma tentativa de par |
 | Tempo | Inicia no botão de início e termina na vitória; duração em milissegundos |
-| Ranking | `localStorage`, chave `memogato.rankings`, até cinco registros globais |
+| Ranking | `localStorage`, chave `memogato.rankings`, até cinco registros por nível (supersede o limite global — ver `docs/spec-record-by-difficult.md`) |
 | Registro atual | `{ date, attempts, durationMs }` |
 | Ordenação atual | `attempts + floor(durationMs / 1000)` crescente; desempate por `attempts` crescente |
 | Exibição atual | Lista ordenada com data, viradas e duração; ainda não é uma tabela com coluna de nível |
