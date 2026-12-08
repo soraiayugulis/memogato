@@ -1,6 +1,6 @@
 # MemoGato — Plano de implementação: Achievements Board
 
-## Status: In Progress — fase 0 concluída; fase 1 autorizada
+## Status: In Progress — fases 0 e 1 concluídas; aguardando revisão para fase 2
 ## Commit Authorization: Authorized — somente commits das fases 0 e 1, separados
 ## Specification: `docs/spec-achievements-board.md` — aprovada pelo usuário
 ## Agent Instructions: seguir Spec-Driven Development, TDD e `cascade-response-spec`
@@ -339,7 +339,7 @@ Testar vitória fora do top-5; limpar ranking de cada nível sem tocar o snapsho
 - [x] Baseline unitária/UI reproduzida e débitos de ranking legado corrigidos.
 - [x] Matriz Android/WebView de testes registrada e aceita, sem confundir minSdk com suporte; aparelhos/providers concretos serão registrados na fase 5.
 - [ ] Três conquistas e textos exatos, contagem exclusiva de conclusões posteriores à feature.
-- [ ] Limiares, desbloqueio múltiplo, ordem e primeira data cobertos.
+- [x] Limiares, desbloqueio múltiplo, ordem e primeira data cobertos no domínio (fase 1); integração UI permanece nas fases 4–5.
 - [ ] Snapshot estrito e independente; nenhum overwrite de dados inválidos/inacessíveis.
 - [ ] Duplicatas, cancelamentos e escrita falha não geram contagem dupla.
 - [ ] Álbum sem dicas em DOM/atributos/acessibilidade e sem progresso individual.
@@ -410,13 +410,26 @@ Na fase 5, registrar para cada execução: modelo/AVD, Android/API, build, níve
 - **Matriz aceita pelo usuário e gate da fase 0.2 encerrado.** Seleção/disponibilidade dos aparelhos concretos e versão efetivamente instalada do WebView permanecem pendências explícitas para a fase 5; nenhuma certificação Android foi antecipada.
 - Alternativas para validação: aparelho de teste conectado, provisionamento autorizado de emulador/imagens ou validação assistida pelo usuário. Não baixar/provisionar automaticamente para esconder a ausência de ambiente.
 
-### 12.3 Autorizações e continuidade
+### 12.3 Fase 1 — concluída
 
-- Plano aprovado pelo usuário; fase 0 concluída com baseline verde e matriz Android aceita.
-- Continuidade para a fase 1 autorizada. Sua implementação e respectivas evidências serão registradas no commit separado da fase 1.
-- Commits das fases 0 e 1 autorizados pelo usuário, na mesma branch e separados por fase. A autorização não se estende a commits futuros, push ou merge.
-- Nenhuma remoção de `www` ou limpeza de dados foi executada.
+- Branch única mantida: `feature/achievements-baseline`. Todas as fases permanecem nela, com um commit separado por fase; nenhuma branch adicional foi criada para o domínio.
+- Criados `achievements.js` e `tests/achievements.test.js`, sem novas dependências. Exportações: `ACHIEVEMENTS`, `createInitialProgress`, `isValidProgress` e `applyCompletion`.
+- Catálogo e entradas congelados; condições associadas aos respectivos IDs no catálogo; avaliação e saída seguem ordem fixa.
+- Transição pura incrementa somente o nível concluído, preserva primeiras datas, concede apenas IDs novos e usa horário recebido. Cópias independentes dos contadores/desbloqueios impedem mutação do input em transições válidas.
+- Validação rejeita formato/versão/campos desconhecidos, contadores inválidos, IDs desconhecidos, datas não canônicas e inconsistência entre condições e concessões. Entradas inválidas não sofrem mutação ou reparo silencioso e não produzem concessões.
+- Contadores saturam em `Number.MAX_SAFE_INTEGER`, sem overflow ou reconcessão.
+- TDD: teste inicial falhou por módulo ausente; catálogo/estado inicial ficaram verdes; 12 testes de transição falharam por função ausente e ficaram verdes após implementação; testes adicionais reproduziram overflow, entradas indevidas e ausência do validador antes das correções. Refatoração dos imports verificada com suíte verde.
+- Testes focados: **60 passaram**. Regressão `npm run test:all`: **118 unitários e 64 UI passaram**, sem skips.
+- Cobertura nativa: `node --test --experimental-test-coverage --test-coverage-include=achievements.js tests/achievements.test.js` → **100% de linhas, ramos e funções de `achievements.js`**. Não certifica persistência, UI ou Android da feature, ainda não implementados.
+- Sem alterações em `scripts.js`, `game-ui.js`, CSS, configuração de build ou Android. O módulo ainda não é importado pelo jogo; inclusão no pacote ocorre com a integração da fase 4.
+
+### 12.4 Autorizações e continuidade
+
+- Plano aprovado pelo usuário; fases 0 e 1 concluídas. Fases 2–5 não iniciadas.
+- Fase 0 registrada no commit `bf26a94`; domínio, testes e evidências da fase 1 são registrados no commit separado desta fase, na mesma branch.
+- Commits das fases 0 e 1 autorizados pelo usuário. A autorização não se estende a commits futuros, push ou merge.
+- Continuidade para a fase 2 pendente. Nenhuma remoção de `www` ou limpeza de dados foi executada.
 
 ## 13. Revisão necessária
 
-**Registrar a fase 1 em commit separado na branch única.** A fase 2 depende de continuidade autorizada. A aprovação não autoriza push, merge, remoção de `www`, limpeza de dados ou implementação de funcionalidades fora da especificação.
+**Fases 0 e 1 concluídas e separadas por commit na branch única. Solicitar continuidade antes de iniciar a fase 2.** A aprovação não autoriza push, merge, remoção de `www`, limpeza de dados ou implementação de funcionalidades fora da especificação.
