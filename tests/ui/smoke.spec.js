@@ -10,9 +10,10 @@ test('LV-38 smoke: modal inicial as-is com título e botões exatos', async ({ p
   await expect(startModal.locator('.modal-title')).toHaveText('vamos jogar!');
 
   const buttons = startModal.locator('.modal-button');
-  await expect(buttons).toHaveCount(2);
+  await expect(buttons).toHaveCount(3);
   await expect(buttons.nth(0)).toHaveText('começar');
   await expect(buttons.nth(1)).toHaveText('meus recordes');
+  await expect(buttons.nth(2)).toHaveText('minhas conquistas');
 });
 
 test('smoke: tabuleiro inicia vazio até a escolha de nível', async ({ page }) => {

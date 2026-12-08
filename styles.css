@@ -178,6 +178,84 @@ body {
   width: 100%;
 }
 
+.achievement-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  list-style: none;
+}
+
+.achievement-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 2px solid var(--color-gray-300);
+  border-radius: 8px;
+  text-align: left;
+}
+
+.achievement-crown {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.achievement-crown--locked {
+  background: var(--color-gray-500);
+  -webkit-mask: url('img/memogato-crown.png') center / contain no-repeat;
+  mask: url('img/memogato-crown.png') center / contain no-repeat;
+}
+
+.achievement-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.achievement-state {
+  color: var(--color-gray-700);
+  font-size: .85rem;
+}
+
+.achievement-name {
+  margin: 4px 0;
+  font-weight: 700;
+}
+
+.modal-achievements .modal-panel {
+  width: min(440px, 94vw);
+  gap: 16px;
+}
+
+.achievement-counter {
+  font-weight: 700;
+}
+
+.achievement-note,
+.achievement-warning {
+  color: var(--color-gray-700);
+  font-size: .9rem;
+}
+
+.achievement-announcement {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+
+.achievement-announcement ul {
+  list-style: none;
+}
+
+.modal-victory .modal-panel {
+  gap: 16px;
+}
+
 .records-list {
   margin: 0;
   text-align: left;
@@ -251,6 +329,11 @@ body {
 .level-tab:focus-visible {
   outline: 3px solid var(--color-gray-700);
   outline-offset: -3px;
+}
+
+.modal-start .modal-panel,
+.modal-level .modal-panel {
+  justify-content: space-between;
 }
 
 .modal-level .modal-panel {

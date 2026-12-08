@@ -1,11 +1,11 @@
 # MemoGato — Plano de implementação: Achievements Board
 
-## Status: In Progress — fases 0–3 concluídas e aprovadas; continuidade para fase 4 pendente
-## Commit Authorization: Authorized — somente commit da fase 3; fases 0–2 já commitadas
+## Status: In Progress — fases 0–4 concluídas e aprovadas; continuidade para fase 5 pendente
+## Commit Authorization: Authorized — somente commit da fase 4; fases 0–3 já commitadas
 ## Specification: `docs/spec-achievements-board.md` — aprovada pelo usuário
 ## Agent Instructions: seguir Spec-Driven Development, TDD e `cascade-response-spec`
 
-Este plano transforma a especificação aprovada em entregas incrementais para o álbum de três conquistas. **Plano e matriz Android aprovados; continuidade para a fase 3 autorizada pelo usuário.** A execução desta rodada limita-se à fase 3; fases seguintes dependem de seus gates e da continuidade solicitada pelo usuário. Commits, push, PR e merge exigem suas respectivas autorizações; não são ações automáticas ao concluir uma fase.
+Este plano transforma a especificação aprovada em entregas incrementais para o álbum de três conquistas. **Plano e matriz Android aprovados; continuidade para a fase 4 autorizada pelo usuário.** A execução desta rodada limita-se à fase 4; fases seguintes dependem de seus gates e da continuidade solicitada pelo usuário. Commits, push, PR e merge exigem suas respectivas autorizações; não são ações automáticas ao concluir uma fase.
 
 Base: análise da `main` em `f0fafc2`, complementada pela leitura dos testes UI e da configuração Android. O projeto usa JavaScript ES modules sem framework, `node:test`, Playwright e Capacitor. Não adicionar dependências para esta feature.
 
@@ -449,13 +449,26 @@ Na fase 5, registrar para cada execução: modelo/AVD, Android/API, build, níve
 - Regressão `npm run test:all`: **138 unitários e 77 UI passaram**, sem skips. Sem alterações nas regras, pontuação, progresso ou ranking em `scripts.js`.
 - Nenhum build, APK ou teste Android/leitor de tela real nesta fase; validação manual permanece na fase 5. Álbum e anúncios de conquistas ainda não foram integrados.
 
-### 12.6 Autorizações e continuidade
+### 12.6 Fase 4 — concluída e aprovada pelo usuário
 
-- Fases 0–3 concluídas. Fases 4–5 não iniciadas.
-- Fases 0, 1 e 2 registradas em `bf26a94`, `bbe78a1` e `11c6b99`, respectivamente, na branch única `feature/achievements-baseline`.
-- Fase 3 revisada e aprovada pelo usuário, com commit separado autorizado na mesma branch. A autorização não se estende a commits futuros, push ou merge.
-- Continuidade para a fase 4 pendente. Nenhuma remoção de `www` ou limpeza de dados foi executada.
+- Criado `achievement-card.js`: cartões não interativos, textos literais, imagem decorativa e modelo genérico para bloqueados. Máscara cinza opaca é candidata, não aprovação visual final.
+- Álbum acessível pela terceira ação da inicial, com contador global, lista fixa, aviso sobre início da contagem, estado de persistência e retorno de foco por botão/Escape.
+- Controlador instanciado uma vez por bootstrap; handle criado após preparação bem-sucedida e invalidado ao cancelar ou substituir preparação. Somente vitória válida processa conclusão, com uma data compartilhada com o ranking.
+- Vitória reconstruída a cada conclusão: singular ou lista completa em ordem; nenhuma novidade residual. Descrição associada ao título focado antes da abertura, sem região viva concorrente.
+- Acesso ao getter de storage protegido; falhas esperadas de ranking e progresso permanecem independentes. Conteúdo inválido não é sobrescrito; progresso pendente permanece em memória e é salvo integralmente na próxima vitória válida.
+- `build:web` agora declara os três módulos runtime. Teste verifica manifesto e arquivos-fonte; não substitui validação do pacote gerado.
+- TDD: 3 testes de cartão falharam por módulo ausente; 12 cenários iniciais de integração falharam antes da conexão; teste do manifesto reproduziu módulos ausentes. Todos ficaram verdes após implementação.
+- Regressão encontrou desalinhamento de 15,6px entre títulos após o terceiro botão. Ajustada distribuição vertical, preservando o limite original de 4px do teste.
+- Resultado final `npm run test:all`: **138 unitários e 95 UI passaram**, sem skips. São 3 novos testes de cartão e 15 de integração/manifesto; expectativas de smoke/teclado adaptadas a três ações e cinco modais.
+- Pendentes da fase 5: aprovação visual da coroa, 320px/zoom real, leitores de tela, pacote/offline e Android. Nenhum build, sync, APK, remoção de `www` ou teste Android executado; build destrutivo exige autorização específica.
+
+### 12.7 Autorizações e continuidade
+
+- Fases 0–4 concluídas; fase 5 não iniciada.
+- Commits anteriores na branch única: `bf26a94`, `bbe78a1`, `11c6b99` e `b994f1d` (fases 0–3).
+- Fase 4 revisada e aprovada pelo usuário, com commit separado autorizado na mesma branch. A autorização não se estende a commits futuros, push ou merge.
+- Continuidade para a fase 5 pendente. Build destrutivo, sync e APK continuam dependendo de autorização específica; nenhuma remoção de `www` ou limpeza de dados foi executada.
 
 ## 13. Revisão necessária
 
-**Fase 3 aprovada e commit autorizado. Solicitar continuidade antes de iniciar a fase 4.** A aprovação não autoriza push, merge, remoção de `www`, limpeza de dados ou implementação de funcionalidades fora da especificação.
+**Fase 4 aprovada e commit autorizado. Solicitar continuidade antes de iniciar a fase 5.** Aprovação não autoriza push, merge, remoção de `www`, limpeza de dados ou funcionalidades fora da especificação.
