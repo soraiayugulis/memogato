@@ -67,15 +67,15 @@ body {
 }
 
 .memory-game {
-  width: min(760px, 92vw, calc((100vh - 96px) * 4 / 3));
-  width: min(760px, 92vw, calc((100dvh - 96px) * 4 / 3));
+  width: min(760px, 92vw, calc((100vh - 96px) * var(--grid-cols, 4) / var(--grid-rows, 3)));
+  width: min(760px, 92vw, calc((100dvh - 96px) * var(--grid-cols, 4) / var(--grid-rows, 3)));
   display: flex;
   flex-wrap: wrap;
   perspective: 1000px;
 }
 
 .memory-card {
-  width: calc(25% - 8px);
+  width: calc(100% / var(--grid-cols, 4) - 8px);
   aspect-ratio: 1 / 1;
   margin: 4px;
   position: relative;
@@ -173,17 +173,58 @@ body {
 }
 
 .records-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   margin: 0;
-  padding-left: 1.5em;
   text-align: left;
   font-size: .95rem;
+  border-collapse: collapse;
+}
+
+.records-list th,
+.records-list td {
+  padding: 3px 8px;
+  text-align: left;
+}
+
+.records-list tr.records-top {
+  font-weight: 700;
 }
 
 .records-empty {
   color: var(--color-gray-500);
+}
+
+.modal-level .modal-panel {
+  min-height: min(290px, 80dvh);
+}
+
+.modal-actions-row {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.modal-actions-row .modal-button {
+  flex: 1;
+  aspect-ratio: 1 / 1;
+  padding: 8px 4px;
+}
+
+.modal-actions-row .modal-button--easy,
+.modal-actions-row .modal-button--easy:hover,
+.modal-actions-row .modal-button--easy:focus-visible {
+  background: var(--color-gray-100);
+}
+
+.modal-actions-row .modal-button--medium,
+.modal-actions-row .modal-button--medium:hover,
+.modal-actions-row .modal-button--medium:focus-visible {
+  background: #E3E3E3;
+}
+
+.modal-actions-row .modal-button--hard,
+.modal-actions-row .modal-button--hard:hover,
+.modal-actions-row .modal-button--hard:focus-visible {
+  background: var(--color-gray-300);
 }
 
 .modal-actions {
