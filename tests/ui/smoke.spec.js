@@ -15,8 +15,8 @@ test('LV-38 smoke: modal inicial as-is com título e botões exatos', async ({ p
   await expect(buttons.nth(1)).toHaveText('meus recordes');
 });
 
-test('smoke: tabuleiro exibe 12 cartas', async ({ page }) => {
-  await expect(page.locator('.memory-card')).toHaveCount(12);
+test('smoke: tabuleiro inicia vazio até a escolha de nível', async ({ page }) => {
+  await expect(page.locator('.memory-card')).toHaveCount(0);
 });
 
 test('smoke: meus recordes abre modal de recordes e voltar retorna', async ({ page }) => {
@@ -34,10 +34,15 @@ test('smoke: meus recordes abre modal de recordes e voltar retorna', async ({ pa
   await expect(startModal).toBeVisible();
 });
 
-test('smoke: começar inicia partida e carta responde a clique', async ({ page }) => {
+test('smoke: começar abre seleção de nível; escolha inicia partida', async ({ page }) => {
   const startModal = page.locator('.modal-overlay.modal-start');
   await startModal.getByRole('button', { name: 'começar' }).click();
   await expect(startModal).toBeHidden();
+
+  const levelModal = page.locator('.modal-overlay.modal-level');
+  await levelModal.getByRole('button', { name: 'fácil!' }).click();
+  await expect(levelModal).toBeHidden();
+  await expect(page.locator('.memory-card')).toHaveCount(12);
 
   const card = page.locator('.memory-card').first();
   await card.click();
@@ -56,9 +61,9 @@ const SEEDED_RANDOM_INIT = `
   })();
 `;
 
-async function cardOrders(page) {
+async function cardIdentities(page) {
   return page.locator('.memory-card').evaluateAll(
-    cards => cards.map(card => card.style.order)
+    cards => cards.map(card => card.dataset.framework)
   );
 }
 
@@ -68,13 +73,18 @@ test('smoke: aleatoriedade injetada é reproduzível entre carregamentos', async
     const page = await context.newPage();
     await page.addInitScript(SEEDED_RANDOM_INIT);
     await page.goto('/index.html');
-    const orders = await cardOrders(page);
+    await page.locator('.modal-overlay.modal-start')
+      .getByRole('button', { name: 'começar' }).click();
+    await page.locator('.modal-overlay.modal-level')
+      .getByRole('button', { name: 'médio!' }).click();
+    await expect(page.locator('.memory-card')).toHaveCount(18);
+    const orders = await cardIdentities(page);
     await context.close();
     return orders;
   };
 
   const [first, second] = await Promise.all([readOrders(), readOrders()]);
-  expect(first).toHaveLength(12);
+  expect(first).toHaveLength(18);
   expect(first).toEqual(second);
 });
 
