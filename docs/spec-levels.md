@@ -136,8 +136,8 @@ A notação confirmada é **linhas × colunas**. As quantidades de colunas perma
 | Nível exibido | Cartas | Pares | Linhas | Colunas |
 |---|---:|---:|---:|---:|
 | `fácil` | 12 | 6 | 3 | 4 |
-| `médio` | 18 | 9 | 3 | 6 |
-| `difícil` | 24 | 12 | 4 | 6 |
+| `médio` | 18 | 9 | 6 | 3 |
+| `difícil` | 24 | 12 | 6 | 4 |
 
 ### Invariantes confirmados
 
@@ -333,7 +333,7 @@ LV-38 e LV-40 a LV-42 exigem testes automatizados de integração; LV-39 exige i
 ### Fase 4 — Validação visual e regressão
 
 - Validar fácil, médio e difícil em `1440x900`, `1024x768`, `768x1024`, `375x667` e `667x375`.
-- Conferir fácil com 3 linhas/4 colunas, médio com 3 linhas/6 colunas e difícil com 4 linhas/6 colunas, cartas quadradas, imagens sem corte e ausência de overflow da página.
+- Conferir fácil com 3 linhas/4 colunas, médio com 6 linhas/3 colunas e difícil com 6 linhas/4 colunas, cartas quadradas, imagens sem corte e ausência de overflow da página.
 - Conferir três botões na mesma linha, contornos pretos, dimensões aprovadas em P-08 e retorno inferior de largura total.
 - Comparar a posição do título `vamos jogar!` entre as modais inicial e de nível, priorizando a mesma altura visual.
 - Conferir coluna de nível legível e top 1 em negrito em telas estreitas.
@@ -358,12 +358,12 @@ LV-38 e LV-40 a LV-42 exigem testes automatizados de integração; LV-39 exige i
 |---|---|---|
 | P-01 — Resolvida | Modal inicial as-is | Manter todos os textos e aparência; apenas `começar` passa a abrir a modal de nível em vez da partida. |
 | P-02 — Resolvida | Título da modal de nível | `vamos jogar!`, preferencialmente na mesma altura visual do título da modal inicial. |
-| P-03 — Resolvida | Orientação das grades | Linhas × colunas: fácil = 3×4; médio = 3×6; difícil = 4×6. |
+| P-03 — Resolvida | Orientação das grades | Linhas × colunas: fácil = 3×4; médio = 6×3; difícil = 6×4. Revisada na revisão visual da implementação. |
 | P-04 — Resolvida | Escolha da cor no fácil | Sortear black (`a` a `f`) ou white (`g` a `l`) a cada nova partida fácil, usando os seis pares do conjunto sorteado, sem misturar cores. |
 | P-05 — Resolvida | Composição do médio e do difícil | Médio seleciona nove imagens distintas aleatoriamente entre as 12 de `a` a `l`; difícil usa todas as 12. |
 | P-06 — Resolvida | Seleção antes de toda partida | `mais uma vez!` abre a modal de nível. Toda partida exige nova escolha explícita, sem reutilização automática do nível anterior; o baralho segue a regra do nível escolhido. |
 | P-07 — Regras de dados resolvidas; identificadores propostos | Legado e nível inválido | Sem nível = fácil. Nível explicitamente inválido não aparece no ranking e é descartado na próxima gravação bem-sucedida de uma vitória válida, sem escrita durante leitura. Permanecem propostos os identificadores técnicos `easy`/`medium`/`hard`. |
-| P-08 — Direção visual resolvida; valores pendentes | Cinzas claros com fonte preta | Proposta escura rejeitada. Todos os botões usam texto e contorno pretos sobre cinzas claros, suaves e delicados. Nova proposta de fundos: `#F1F1F1`, `#E3E3E3`, `#CFCFCF`, sujeita à revisão visual. Proporção exata permanece proposta: 1:1 com tolerância de 1 px. |
+| P-08 — Resolvida na revisão visual | Cinzas claros com fonte preta | Fundos aprovados: `#F1F1F1`, `#E3E3E3`, `#CFCFCF`, texto e contorno pretos em todos os estados. Proporção revisada: botões retangulares compactos (altura menor que a largura), não mais 1:1. O `voltar` da modal de nível usa o mesmo estilo do `começar` da modal inicial (botão primário). |
 | P-09 — Resolvida | Asset obrigatório indisponível | Retornar à modal inicial, cancelar preparação/rodada sem gravar resultado e sem deixar cronômetro ativo. |
 
 ## 9. Checklist de revisão
