@@ -1,11 +1,11 @@
 # MemoGato — Plano de implementação: Achievements Board
 
-## Status: In Progress — fases 0 e 1 concluídas; aguardando revisão para fase 2
-## Commit Authorization: Authorized — somente commits das fases 0 e 1, separados
+## Status: In Progress — fases 0–2 concluídas e aprovadas; continuidade para fase 3 pendente
+## Commit Authorization: Authorized — somente commit da fase 2; fases 0 e 1 já commitadas
 ## Specification: `docs/spec-achievements-board.md` — aprovada pelo usuário
 ## Agent Instructions: seguir Spec-Driven Development, TDD e `cascade-response-spec`
 
-Este plano transforma a especificação aprovada em entregas incrementais para o álbum de três conquistas. **Plano aprovado pelo usuário; matriz Android aceita, fase 0 concluída e continuidade para a fase 1 autorizada.** A execução desta rodada limita-se à fase 1; fases seguintes dependem de seus gates e da continuidade solicitada pelo usuário. Commits, push, PR e merge exigem suas respectivas autorizações; não são ações automáticas ao concluir uma fase.
+Este plano transforma a especificação aprovada em entregas incrementais para o álbum de três conquistas. **Plano e matriz Android aprovados; continuidade para a fase 2 autorizada pelo usuário.** A execução desta rodada limita-se à fase 2; fases seguintes dependem de seus gates e da continuidade solicitada pelo usuário. Commits, push, PR e merge exigem suas respectivas autorizações; não são ações automáticas ao concluir uma fase.
 
 Base: análise da `main` em `f0fafc2`, complementada pela leitura dos testes UI e da configuração Android. O projeto usa JavaScript ES modules sem framework, `node:test`, Playwright e Capacitor. Não adicionar dependências para esta feature.
 
@@ -46,16 +46,17 @@ Não criar backend, armazenamento novo além da chave aprovada, documentação p
 
 ### 2.2 Domínio e persistência
 
-Assinaturas planejadas, sem implementação nesta etapa:
+Contratos do domínio e do controlador implementados nas fases 1 e 2:
 
 - `createInitialProgress()` → novo snapshot `{ version: 1, completions: { easy: 0, medium: 0, hard: 0 }, unlockedAt: {} }`.
 - `isValidProgress(value)` → booleano, sem reparação ou gravação.
 - `applyCompletion(progress, { level, completedAt })` → `{ progress, newlyUnlocked }`, sem mutar a entrada. `newlyUnlocked` contém IDs na ordem fixa do catálogo.
 - `createAchievementProgress({ storage })` → controlador; storage ausente representa indisponibilidade, não chave vazia.
-- `beginRound(level)` → handle opaco registrado no controlador; substitui/invalida qualquer partida anterior ainda ativa.
-- `cancelRound(handle)` → invalida somente aquele handle, sem contagem.
-- `completeRound(handle, completedAt)` → `{ snapshot, newlyUnlocked, persistenceStatus }`; somente handle ativo, emitido por esse controlador e ainda não consumido produz efeitos.
-- `getSnapshot()` → cópia do snapshot e estado de persistência, sem conceder conquistas ou escrever.
+- `PROGRESS_KEY` → `memogato.progress.v1`, independente da chave de rankings.
+- `beginRound(level)` → handle opaco registrado no controlador; substitui/invalida qualquer partida anterior ainda ativa. Nível inválido retorna `null` sem invalidar a partida ativa.
+- `cancelRound(handle)` → invalida somente aquele handle, sem contagem; retorna `true` se cancelou e `false` para handle inativo/desconhecido.
+- `completeRound(handle, completedAt)` → `{ snapshot, newlyUnlocked, persistenceStatus }`; somente handle ativo, emitido por esse controlador e ainda não consumido produz efeitos. Data inválida não consome a partida nem escreve.
+- `getSnapshot()` → `{ snapshot, persistenceStatus }`, com cópia dos objetos aninhados, sem conceder conquistas ou escrever.
 
 Handle será objeto opaco associado a metadados privados por `WeakMap`, com estados ativa/consumida/cancelada e referência à partida ativa. Não persistir identidade nem confiar em um objeto arbitrário com campos semelhantes. Duplicata antiga continua sem efeito depois de iniciar/concluir outra partida; referências não retidas podem ser coletadas. O controlador não prova vitória por si: somente o caminho `outcome.type === 'victory'` da partida corrente chama `completeRound`.
 
@@ -340,8 +341,8 @@ Testar vitória fora do top-5; limpar ranking de cada nível sem tocar o snapsho
 - [x] Matriz Android/WebView de testes registrada e aceita, sem confundir minSdk com suporte; aparelhos/providers concretos serão registrados na fase 5.
 - [ ] Três conquistas e textos exatos, contagem exclusiva de conclusões posteriores à feature.
 - [x] Limiares, desbloqueio múltiplo, ordem e primeira data cobertos no domínio (fase 1); integração UI permanece nas fases 4–5.
-- [ ] Snapshot estrito e independente; nenhum overwrite de dados inválidos/inacessíveis.
-- [ ] Duplicatas, cancelamentos e escrita falha não geram contagem dupla.
+- [x] Snapshot estrito e independente; nenhum overwrite de dados inválidos/inacessíveis no controlador (fase 2).
+- [x] Duplicatas, cancelamentos e escrita falha não geram contagem dupla no controlador (fase 2); integração em vitória permanece na fase 4.
 - [ ] Álbum sem dicas em DOM/atributos/acessibilidade e sem progresso individual.
 - [ ] Avisos singular/múltiplo e falhas corretos, sem resíduos na vitória seguinte.
 - [ ] Limpar qualquer ranking preserva integralmente o álbum.
@@ -423,13 +424,26 @@ Na fase 5, registrar para cada execução: modelo/AVD, Android/API, build, níve
 - Cobertura nativa: `node --test --experimental-test-coverage --test-coverage-include=achievements.js tests/achievements.test.js` → **100% de linhas, ramos e funções de `achievements.js`**. Não certifica persistência, UI ou Android da feature, ainda não implementados.
 - Sem alterações em `scripts.js`, `game-ui.js`, CSS, configuração de build ou Android. O módulo ainda não é importado pelo jogo; inclusão no pacote ocorre com a integração da fase 4.
 
-### 12.4 Autorizações e continuidade
+### 12.4 Fase 2 — concluída e aprovada pelo usuário
 
-- Plano aprovado pelo usuário; fases 0 e 1 concluídas. Fases 2–5 não iniciadas.
-- Fase 0 registrada no commit `bf26a94`; domínio, testes e evidências da fase 1 são registrados no commit separado desta fase, na mesma branch.
-- Commits das fases 0 e 1 autorizados pelo usuário. A autorização não se estende a commits futuros, push ou merge.
-- Continuidade para a fase 2 pendente. Nenhuma remoção de `www` ou limpeza de dados foi executada.
+- Criados `achievement-progress.js` e `tests/achievement-progress.test.js` na branch única `feature/achievements-baseline`; nenhuma dependência adicionada.
+- Storage injetado; somente `memogato.progress.v1` é lida/escrita pelo controlador. Uma leitura no bootstrap, nenhuma escrita em consultas, no máximo um snapshot completo por conclusão válida.
+- Ausência confirmada inicia progresso salvo zerado. Conteúdo inválido/incompatível ou erro de leitura preserva os bytes originais e mantém a sessão `temporary`, sem escrita mesmo se o storage voltar. Novo bootstrap tenta ler novamente.
+- Handles opacos congelados e metadados privados por `WeakMap`; começo válido substitui a partida anterior, cancelamento não conta, conclusão consome antes de escrever. Handles estrangeiros, falsos, substituídos ou já consumidos não contam, anunciam nem fazem retry.
+- Falha de escrita mantém progresso e primeiras datas em memória com `pending-write`; nova conclusão válida tenta salvar todo o acumulado. Sucesso retorna a `saved`. Nenhuma restauração de partidas ou coordenação entre abas adicionada.
+- Snapshots retornados têm cópias dos objetos aninhados. Limpeza real dos rankings de cada dificuldade preserva a chave de progresso, coberta em teste sem DOM.
+- TDD: testes iniciais falharam por módulo ausente; 9 casos de carregamento ficaram verdes; 6 cenários de ciclo de partida falharam por métodos ausentes antes da implementação. Adicionados casos de falhas consecutivas, consumo antes da escrita e recuperação após leitura indisponível.
+- Testes focados: **20 passaram**. Cobertura nativa de `achievement-progress.js`: **100% de linhas, ramos e funções** com `node --test --experimental-test-coverage --test-coverage-include=achievement-progress.js tests/achievement-progress.test.js`.
+- Regressão `npm run test:all`: **138 unitários e 64 UI passaram**, sem skips. Erros de quota impressos pela suíte de ranking são esperados nos testes de falha.
+- Sem integração em `game-ui.js` ou alteração de `scripts.js`, build, CSS ou Android. Avisos visuais, chamada somente no evento real de vitória e empacotamento serão integrados na fase 4. Nenhum teste Android executado nesta fase.
+
+### 12.5 Autorizações e continuidade
+
+- Fases 0–2 concluídas. Fases 3–5 não iniciadas.
+- Fase 0 registrada em `bf26a94` e fase 1 em `bbe78a1`, na mesma branch.
+- Fase 2 revisada e aprovada pelo usuário, com commit separado autorizado na mesma branch. A autorização não se estende a commits futuros, push ou merge.
+- Continuidade para a fase 3 pendente. Nenhuma remoção de `www` ou limpeza de dados foi executada.
 
 ## 13. Revisão necessária
 
-**Fases 0 e 1 concluídas e separadas por commit na branch única. Solicitar continuidade antes de iniciar a fase 2.** A aprovação não autoriza push, merge, remoção de `www`, limpeza de dados ou implementação de funcionalidades fora da especificação.
+**Fase 2 aprovada e commit autorizado. Solicitar continuidade antes de iniciar a fase 3.** A aprovação não autoriza push, merge, remoção de `www`, limpeza de dados ou implementação de funcionalidades fora da especificação.
