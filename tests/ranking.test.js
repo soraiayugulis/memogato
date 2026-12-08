@@ -11,6 +11,8 @@ import {
   formatDate
 } from '../scripts.js';
 
+const EMPTY_RANKINGS = { easy: [], medium: [], hard: [] };
+
 function createFakeStorage(initial = {}) {
   const data = { ...initial };
   return {
@@ -27,19 +29,63 @@ test('deve computar score como tentativas + segundos', () => {
   assert.equal(computeScore({ attempts: 6, durationMs: 30000 }), 36);
 });
 
-test('deve ler array vazio quando a chave não existe', () => {
+test('deve ler listas vazias por nível quando a chave não existe', () => {
   const storage = createFakeStorage();
 
-  assert.deepEqual(loadRankings(storage), []);
+  assert.deepEqual(loadRankings(storage), EMPTY_RANKINGS);
+  assert.equal(storage.dump()[RANKING_KEY], undefined, 'leitura não deve escrever');
 });
 
-test('deve ler array vazio quando o JSON está corrompido', () => {
+test('deve resetar quando o JSON está corrompido', () => {
   const storage = createFakeStorage({ [RANKING_KEY]: '{invalid json' });
 
-  assert.deepEqual(loadRankings(storage), []);
+  assert.deepEqual(loadRankings(storage), EMPTY_RANKINGS);
+  assert.deepEqual(JSON.parse(storage.dump()[RANKING_KEY]), EMPTY_RANKINGS);
 });
 
-test('deve manter apenas top-5 ordenado por score', () => {
+test('deve resetar o payload legado em array plano sem migrar registros', () => {
+  const legacy = [
+    { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000, level: 'easy' },
+    { date: '2026-12-02T10:00:00Z', attempts: 30, durationMs: 90000, level: 'hard' }
+  ];
+  const storage = createFakeStorage({ [RANKING_KEY]: JSON.stringify(legacy) });
+
+  assert.deepEqual(loadRankings(storage), EMPTY_RANKINGS);
+  assert.deepEqual(JSON.parse(storage.dump()[RANKING_KEY]), EMPTY_RANKINGS);
+});
+
+test('deve resetar quando um nível presente não é lista', () => {
+  const storage = createFakeStorage({
+    [RANKING_KEY]: JSON.stringify({ easy: 5, medium: [], hard: [] })
+  });
+
+  assert.deepEqual(loadRankings(storage), EMPTY_RANKINGS);
+  assert.deepEqual(JSON.parse(storage.dump()[RANKING_KEY]), EMPTY_RANKINGS);
+});
+
+test('deve ler lista ausente em objeto válido como vazia sem reescrever', () => {
+  const entry = { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000 };
+  const payload = { easy: [entry] };
+  const storage = createFakeStorage({ [RANKING_KEY]: JSON.stringify(payload) });
+
+  const rankings = loadRankings(storage);
+
+  assert.deepEqual(rankings.easy, [entry]);
+  assert.deepEqual(rankings.medium, []);
+  assert.deepEqual(rankings.hard, []);
+  assert.equal(storage.dump()[RANKING_KEY], JSON.stringify(payload), 'leitura não deve reescrever');
+});
+
+test('deve descartar entradas que não são objetos dentro de uma lista válida', () => {
+  const valid = { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000 };
+  const storage = createFakeStorage({
+    [RANKING_KEY]: JSON.stringify({ easy: [null, 'x', valid], medium: [], hard: [] })
+  });
+
+  assert.deepEqual(loadRankings(storage).easy, [valid]);
+});
+
+test('deve manter apenas top-5 por nível ordenado por score', () => {
   const storage = createFakeStorage();
   const rounds = [
     { date: '2026-12-01T10:00:00Z', attempts: 10, durationMs: 90000 },  // 100
@@ -50,36 +96,89 @@ test('deve manter apenas top-5 ordenado por score', () => {
     { date: '2026-12-06T10:00:00Z', attempts: 9, durationMs: 70000 },   // 79
     { date: '2026-12-07T10:00:00Z', attempts: 6, durationMs: 20000 }    // 26
   ];
-  rounds.forEach(round => saveRound(storage, round));
+  rounds.forEach(round => saveRound(storage, { ...round, level: 'easy' }));
 
   const rankings = loadRankings(storage);
 
-  assert.equal(rankings.length, RANKING_MAX);
+  assert.equal(rankings.easy.length, RANKING_MAX);
   assert.equal(RANKING_MAX, 5);
-  const scores = rankings.map(computeScore);
+  const scores = rankings.easy.map(computeScore);
   assert.deepEqual(scores, [26, 36, 57, 68, 79]);
-  assert.equal(rankings[0].attempts, 6);
+  assert.equal(rankings.easy[0].attempts, 6);
 });
 
 test('deve desempatar por menor número de tentativas', () => {
   const storage = createFakeStorage();
-  saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 9, durationMs: 51000 }); // 60
-  saveRound(storage, { date: '2026-12-02T10:00:00Z', attempts: 7, durationMs: 53000 }); // 60
+  saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 9, durationMs: 51000, level: 'medium' }); // 60
+  saveRound(storage, { date: '2026-12-02T10:00:00Z', attempts: 7, durationMs: 53000, level: 'medium' }); // 60
 
   const rankings = loadRankings(storage);
 
-  assert.equal(rankings[0].attempts, 7);
-  assert.equal(rankings[1].attempts, 9);
+  assert.equal(rankings.medium[0].attempts, 7);
+  assert.equal(rankings.medium[1].attempts, 9);
 });
 
-test('deve limpar todos os recordes', () => {
+test('empate completo preserva a ordem de inserção', () => {
   const storage = createFakeStorage();
+  const first = { date: '2026-12-01T10:00:00Z', attempts: 10, durationMs: 20500, level: 'easy' };
+  const second = { date: '2026-12-02T10:00:00Z', attempts: 10, durationMs: 20100, level: 'easy' };
+  saveRound(storage, first);
+  saveRound(storage, second);
+
+  const rankings = loadRankings(storage);
+
+  assert.equal(rankings.easy[0].date, first.date);
+  assert.equal(rankings.easy[1].date, second.date);
+});
+
+test('cinco difíceis não eliminam recordes de fácil ou médio', () => {
+  const storage = createFakeStorage();
+  for (let i = 0; i < 5; i += 1) {
+    saveRound(storage, { date: `2026-12-0${i + 1}T10:00:00Z`, attempts: 100 + i, durationMs: 300000, level: 'hard' });
+  }
+  saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 9, durationMs: 20000, level: 'medium' });
+  saveRound(storage, { date: '2026-12-08T10:00:00Z', attempts: 6, durationMs: 10000, level: 'easy' });
+
+  const rankings = loadRankings(storage);
+
+  assert.equal(rankings.hard.length, 5);
+  assert.equal(rankings.medium.length, 1);
+  assert.equal(rankings.easy.length, 1);
+});
+
+test('deve gravar a vitória somente na lista do nível jogado', () => {
+  const storage = createFakeStorage();
+  saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 20, durationMs: 60000, level: 'hard' });
+
+  const persisted = JSON.parse(storage.dump()[RANKING_KEY]);
+
+  assert.equal(persisted.hard.length, 1);
+  assert.equal(persisted.hard[0].attempts, 20);
+  assert.equal(persisted.easy.length, 0);
+  assert.equal(persisted.medium.length, 0);
+  assert.equal(persisted.hard[0].level, undefined, 'nível implícito pelo grupo');
+});
+
+test('não deve gravar rodada sem nível ou com nível inválido', () => {
+  const storage = createFakeStorage();
+
   saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000 });
+  saveRound(storage, { date: '2026-12-02T10:00:00Z', attempts: 6, durationMs: 30000, level: 'expert' });
 
-  clearRankings(storage);
-
-  assert.deepEqual(loadRankings(storage), []);
   assert.equal(storage.dump()[RANKING_KEY], undefined);
+});
+
+test('deve limpar apenas o nível informado preservando a chave', () => {
+  const storage = createFakeStorage();
+  saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000, level: 'easy' });
+  saveRound(storage, { date: '2026-12-02T10:00:00Z', attempts: 30, durationMs: 90000, level: 'hard' });
+
+  clearRankings(storage, 'easy');
+
+  const rankings = loadRankings(storage);
+  assert.deepEqual(rankings.easy, []);
+  assert.equal(rankings.hard.length, 1);
+  assert.ok(storage.dump()[RANKING_KEY], 'a chave não deve ser removida');
 });
 
 test('não deve lançar exceção quando a escrita falha', () => {
@@ -90,143 +189,12 @@ test('não deve lançar exceção quando a escrita falha', () => {
   };
 
   assert.doesNotThrow(() =>
-    saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000 })
+    saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 6, durationMs: 30000, level: 'easy' })
   );
 });
 
-test('LV-16: deve gravar a vitória com o nível jogado', () => {
-  const storage = createFakeStorage();
-  saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 20, durationMs: 60000, level: 'hard' });
-
-  const [saved] = JSON.parse(storage.dump()[RANKING_KEY]);
-  assert.equal(saved.level, 'hard');
-});
-
-test('LV-17: difícil precede fácil mesmo com pontuação pior', () => {
-  const storage = createFakeStorage();
-  saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 6000, level: 'easy' });
-  saveRound(storage, { date: '2026-12-02T10:00:00Z', attempts: 100, durationMs: 300000, level: 'hard' });
-
-  const rankings = loadRankings(storage);
-  assert.equal(rankings[0].level, 'hard');
-  assert.equal(rankings[1].level, 'easy');
-});
-
-test('LV-18: médio fica entre difícil e fáceis', () => {
-  const storage = createFakeStorage();
-  saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 6000, level: 'easy' });
-  saveRound(storage, { date: '2026-12-02T10:00:00Z', attempts: 100, durationMs: 300000, level: 'hard' });
-  saveRound(storage, { date: '2026-12-03T10:00:00Z', attempts: 50, durationMs: 120000, level: 'medium' });
-
-  const levels = loadRankings(storage).map(r => r.level);
-  assert.deepEqual(levels, ['hard', 'medium', 'easy']);
-});
-
-test('LV-19: mesmo nível ordena por score da fórmula atual', () => {
-  const storage = createFakeStorage();
-  saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 10, durationMs: 20000, level: 'easy' }); // 30
-  saveRound(storage, { date: '2026-12-02T10:00:00Z', attempts: 12, durationMs: 10000, level: 'easy' }); // 22
-
-  const rankings = loadRankings(storage);
-  assert.equal(rankings[0].attempts, 12);
-  assert.equal(rankings[1].attempts, 10);
-});
-
-test('LV-20: empate de score no mesmo nível desempata por tentativas', () => {
-  const storage = createFakeStorage();
-  saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 12, durationMs: 18000, level: 'medium' }); // 30
-  saveRound(storage, { date: '2026-12-02T10:00:00Z', attempts: 10, durationMs: 20000, level: 'medium' }); // 30
-
-  const rankings = loadRankings(storage);
-  assert.equal(rankings[0].attempts, 10);
-  assert.equal(rankings[1].attempts, 12);
-});
-
-test('LV-21: empate completo preserva ordem relativa sem desempate por milissegundos', () => {
-  const storage = createFakeStorage();
-  const first = { date: '2026-12-01T10:00:00Z', attempts: 10, durationMs: 20500, level: 'easy' };
-  const second = { date: '2026-12-02T10:00:00Z', attempts: 10, durationMs: 20100, level: 'easy' };
-  saveRound(storage, first);
-  saveRound(storage, second);
-
-  const rankings = loadRankings(storage);
-  assert.equal(rankings[0].date, first.date);
-  assert.equal(rankings[1].date, second.date);
-});
-
-test('LV-22: difícil desloca fáceis e mantém top-5', () => {
-  const storage = createFakeStorage();
-  for (let i = 0; i < 5; i += 1) {
-    saveRound(storage, { date: `2026-12-0${i + 1}T10:00:00Z`, attempts: 6 + i, durationMs: 30000, level: 'easy' });
-  }
-  saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 200, durationMs: 600000, level: 'hard' });
-
-  const rankings = loadRankings(storage);
-  assert.equal(rankings.length, 5);
-  assert.equal(rankings[0].level, 'hard');
-  assert.equal(rankings.filter(r => r.level === 'easy').length, 4);
-});
-
-test('LV-23: cinco difíceis excluem novo médio ou fácil', () => {
-  const storage = createFakeStorage();
-  for (let i = 0; i < 5; i += 1) {
-    saveRound(storage, { date: `2026-12-0${i + 1}T10:00:00Z`, attempts: 100 + i, durationMs: 300000, level: 'hard' });
-  }
-  saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 9, durationMs: 20000, level: 'medium' });
-  saveRound(storage, { date: '2026-12-08T10:00:00Z', attempts: 6, durationMs: 10000, level: 'easy' });
-
-  const rankings = loadRankings(storage);
-  assert.equal(rankings.length, 5);
-  assert.ok(rankings.every(r => r.level === 'hard'));
-});
-
-test('LV-26/LV-40: legado sem nível é tratado como fácil preservando dados', () => {
-  const legacy = { date: '2026-11-30T10:00:00Z', attempts: 6, durationMs: 30000 };
-  const storage = createFakeStorage({ [RANKING_KEY]: JSON.stringify([legacy]) });
-
-  const [loaded] = loadRankings(storage);
-  assert.equal(loaded.level, 'easy');
-  assert.equal(loaded.attempts, 6);
-  assert.equal(loaded.durationMs, 30000);
-  assert.equal(loaded.date, legacy.date);
-
-  saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 30, durationMs: 90000, level: 'medium' });
-  const rankings = loadRankings(storage);
-  assert.equal(rankings[0].level, 'medium');
-  assert.equal(rankings[1].level, 'easy');
-  assert.equal(rankings[1].date, legacy.date);
-});
-
-test('LV-30: leitura não escreve; gravação descarta inválidos e preserva legados', () => {
-  const entries = [
-    { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000, level: 'hard' },
-    { date: '2026-12-02T10:00:00Z', attempts: 6, durationMs: 30000 }, // legado → easy
-    { date: '2026-12-03T10:00:00Z', attempts: 6, durationMs: 30000, level: null },
-    { date: '2026-12-04T10:00:00Z', attempts: 6, durationMs: 30000, level: '' },
-    { date: '2026-12-05T10:00:00Z', attempts: 6, durationMs: 30000, level: 'expert' }
-  ];
-  const storage = createFakeStorage({ [RANKING_KEY]: JSON.stringify(entries) });
-
-  const loaded = loadRankings(storage);
-  assert.equal(loaded.length, 2);
-  assert.equal(loaded[0].level, 'hard');
-  assert.equal(loaded[1].level, 'easy');
-  assert.equal(JSON.parse(storage.dump()[RANKING_KEY]).length, 5, 'leitura não deve escrever');
-
-  saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 40, durationMs: 90000, level: 'medium' });
-
-  const persisted = JSON.parse(storage.dump()[RANKING_KEY]);
-  assert.equal(persisted.length, 3);
-  assert.deepEqual(persisted.map(r => r.level), ['hard', 'medium', 'easy']);
-  assert.ok(persisted.every(r => r.level && r.level !== 'expert'));
-  assert.equal(persisted[2].date, '2026-12-02T10:00:00Z');
-});
-
-test('LV-30: falha de escrita preserva o storage anterior', () => {
-  const original = JSON.stringify([
-    { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000, level: null },
-    { date: '2026-12-02T10:00:00Z', attempts: 8, durationMs: 40000 }
-  ]);
+test('falha de escrita preserva o storage anterior', () => {
+  const original = JSON.stringify({ easy: [{ date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000 }] });
   let current = original;
   const storage = {
     getItem: key => (key === RANKING_KEY ? current : null),
@@ -238,28 +206,6 @@ test('LV-30: falha de escrita preserva o storage anterior', () => {
     saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 20, durationMs: 60000, level: 'easy' })
   );
   assert.equal(current, original);
-});
-
-test('LV-28: falha de escrita não interrompe a partida', () => {
-  const storage = {
-    getItem: () => JSON.stringify([{ date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000, level: 'easy' }]),
-    setItem: () => { throw new Error('quota exceeded'); },
-    removeItem: () => {}
-  };
-
-  assert.doesNotThrow(() =>
-    saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 6, durationMs: 30000, level: 'hard' })
-  );
-});
-
-test('LV-40: nível inválido não aparece nem em leitura isolada', () => {
-  const storage = createFakeStorage({
-    [RANKING_KEY]: JSON.stringify([
-      { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000, level: 'expert' }
-    ])
-  });
-
-  assert.deepEqual(loadRankings(storage), []);
 });
 
 test('deve formatar duração como mm:ss', () => {
