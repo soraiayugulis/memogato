@@ -37,7 +37,7 @@ body {
   flex-direction: column;
   background-color: var(--color-gray-100);
   background-image: linear-gradient(rgba(241, 241, 241, .8), rgba(241, 241, 241, .8)), url("img/memogato-snip.jpg");
-  background-size: auto, clamp(280px, 32vw, 380px);
+  background-size: auto, clamp(360px, 44vw, 520px);
   background-repeat: repeat;
   color: var(--color-black);
   font-family: 'Fredoka', Arial, Helvetica, sans-serif;
@@ -67,8 +67,8 @@ body {
 }
 
 .memory-game {
-  width: min(760px, 92vw, calc((100vh - 96px) * var(--grid-cols, 4) / var(--grid-rows, 3)));
-  width: min(760px, 92vw, calc((100dvh - 96px) * var(--grid-cols, 4) / var(--grid-rows, 3)));
+  width: min(760px, 92vw, calc((100vh - 210px) * var(--grid-cols, 4) / var(--grid-rows, 3)));
+  width: min(760px, 92vw, calc((100dvh - 210px) * var(--grid-cols, 4) / var(--grid-rows, 3)));
   display: flex;
   flex-wrap: wrap;
   perspective: 1000px;
@@ -182,7 +182,17 @@ body {
 .records-list th,
 .records-list td {
   padding: 3px 8px;
-  text-align: left;
+  text-align: center;
+}
+
+.records-list th {
+  color: var(--color-gray-700);
+  font-weight: 400;
+}
+
+.records-crown {
+  height: 1.75em;
+  vertical-align: -0.48em;
 }
 
 .records-list tr.records-top {
@@ -194,7 +204,7 @@ body {
 }
 
 .modal-level .modal-panel {
-  min-height: min(290px, 80dvh);
+  min-height: min(315px, 80dvh);
 }
 
 .modal-actions-row {
@@ -205,7 +215,6 @@ body {
 
 .modal-actions-row .modal-button {
   flex: 1;
-  aspect-ratio: 1 / 1;
   padding: 8px 4px;
 }
 

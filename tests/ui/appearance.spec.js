@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const LEVEL_BUTTON = { easy: 'fácil!', medium: 'médio!', hard: 'difícil!' };
-const GRID = { easy: { rows: 3, columns: 4 }, medium: { rows: 3, columns: 6 }, hard: { rows: 4, columns: 6 } };
+const GRID = { easy: { rows: 3, columns: 4 }, medium: { rows: 6, columns: 3 }, hard: { rows: 6, columns: 4 } };
 const VIEWPORTS = [
   [1440, 900], [1024, 768], [768, 1024], [375, 667], [667, 375]
 ];
@@ -89,11 +89,11 @@ test.describe('LV-39: estilos computados dos botões de nível', () => {
     expect(styles.outline).not.toBe('none');
   });
 
-  test('botões são quase quadrados (razão 1:1 ±1px)', async ({ page }) => {
+  test('botões são retangulares compactos (altura menor que largura)', async ({ page }) => {
     await openLevelModal(page);
     for (const name of ['fácil!', 'médio!', 'difícil!']) {
       const box = await levelModal(page).getByRole('button', { name }).boundingBox();
-      expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(1);
+      expect(box.height).toBeLessThan(box.width - 10);
     }
   });
 });
@@ -183,6 +183,22 @@ test.describe('LV-24/LV-25/LV-40: modal de recordes com coluna nível', () => {
 
     const lastRow = recordsModal(page).locator('.records-list tbody tr').last();
     expect(Number(await lastRow.evaluate(el => getComputedStyle(el).fontWeight))).toBeLessThan(700);
+  });
+
+  test('top 1 exibe coroa em vez do numeral', async ({ page }) => {
+    await seedRankings(page, [
+      { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 6000, level: 'easy' },
+      { date: '2026-12-02T10:00:00Z', attempts: 40, durationMs: 90000, level: 'medium' }
+    ]);
+    await page.goto('/index.html');
+    await startModal(page).getByRole('button', { name: 'meus recordes' }).click();
+
+    const firstRow = recordsModal(page).locator('.records-list tbody tr').first();
+    await expect(firstRow.locator('img.records-crown')).toBeVisible();
+    expect(await firstRow.locator('td').first().textContent()).not.toContain('1º');
+
+    const secondRow = recordsModal(page).locator('.records-list tbody tr').nth(1);
+    expect(await secondRow.locator('td').first().textContent()).toContain('2º');
   });
 
   test('legado sem nível aparece como fácil abaixo dos superiores', async ({ page }) => {

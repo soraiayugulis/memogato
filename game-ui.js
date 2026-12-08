@@ -206,8 +206,20 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
     rankings.forEach((round, index) => {
       const row = document.createElement('tr');
       if (index === 0) row.classList.add('records-top');
+
+      const position = document.createElement('td');
+      if (index === 0) {
+        const crown = document.createElement('img');
+        crown.className = 'records-crown';
+        crown.src = 'img/memogato-crown.png';
+        crown.alt = 'primeiro lugar';
+        position.appendChild(crown);
+      } else {
+        position.textContent = `${index + 1}º`;
+      }
+      row.appendChild(position);
+
       [
-        `${index + 1}º`,
         LEVELS[round.level].label,
         formatDate(round.date),
         `${round.attempts}`,
@@ -250,7 +262,7 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
       { label: 'difícil!', className: 'modal-button--hard', onClick: () => prepareRound('hard') }
     ],
     actions: [
-      { label: 'voltar', primary: false, onClick: goToStart }
+      { label: 'voltar', primary: true, onClick: goToStart }
     ]
   });
   modals.push(levelModal);
