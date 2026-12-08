@@ -131,8 +131,8 @@ export function createShuffleOrders(cardCount, random = Math.random) {
 
 export const LEVELS = Object.freeze({
   easy: Object.freeze({ id: 'easy', label: 'fácil', pairs: 6, rows: 3, columns: 4, priority: 1 }),
-  medium: Object.freeze({ id: 'medium', label: 'médio', pairs: 9, rows: 3, columns: 6, priority: 2 }),
-  hard: Object.freeze({ id: 'hard', label: 'difícil', pairs: 12, rows: 4, columns: 6, priority: 3 })
+  medium: Object.freeze({ id: 'medium', label: 'médio', pairs: 9, rows: 6, columns: 3, priority: 2 }),
+  hard: Object.freeze({ id: 'hard', label: 'difícil', pairs: 12, rows: 6, columns: 4, priority: 3 })
 });
 
 export const CARD_CATALOG = Object.freeze(

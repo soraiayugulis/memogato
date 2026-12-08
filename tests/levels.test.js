@@ -37,11 +37,11 @@ describe('configuração dos níveis', () => {
     );
     assert.deepEqual(
       { pairs: LEVELS.medium.pairs, rows: LEVELS.medium.rows, columns: LEVELS.medium.columns },
-      { pairs: 9, rows: 3, columns: 6 }
+      { pairs: 9, rows: 6, columns: 3 }
     );
     assert.deepEqual(
       { pairs: LEVELS.hard.pairs, rows: LEVELS.hard.rows, columns: LEVELS.hard.columns },
-      { pairs: 12, rows: 4, columns: 6 }
+      { pairs: 12, rows: 6, columns: 4 }
     );
   });
 

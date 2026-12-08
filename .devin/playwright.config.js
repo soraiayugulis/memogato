@@ -18,7 +18,7 @@ export default defineConfig({
   webServer: {
     command: `node "${SERVER_SCRIPT}"`,
     url: `http://127.0.0.1:${PORT}/index.html`,
-    reuseExistingServer: false,
+    reuseExistingServer: true,
     env: { MEMOGATO_TEST_PORT: String(PORT) }
   },
   projects: [
