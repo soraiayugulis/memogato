@@ -2,7 +2,7 @@
 
 ## Status
 
-**Em planejamento — pronto para revisão.** Criar este documento não autoriza implementação da feature. Nenhuma fase abaixo foi executada por este plano.
+**Concluído.** Fases 0–6 executadas com ciclos Red/Green e revisão visual aprovada. Trabalho realizado integralmente na branch `feature/levels-implement`. Fase 7 (regressão final, bundle `www/` e validação em WebView/APK) pendente de autorização para `npm run build:web` e de ambiente Android; permanece como pendência explícita, não como aprovação implícita.
 
 ## Autorização de commit
 
@@ -21,8 +21,8 @@ Fonte de requisitos: [spec-levels.md](./spec-levels.md), cenários **LV-01 a LV-
 - Modal de nível: título `vamos jogar!`, preferencialmente na mesma altura da inicial; três botões quase quadrados lado a lado e `voltar` retangular abaixo.
 - Botões `fácil!`, `médio!`, `difícil!`: cinzas claros, suaves, progressivamente mais escuros, texto e contorno pretos em todos os estados.
 - Fácil: 12 cartas, seis pares, três linhas e quatro colunas. Sortear black (`a–f`) ou white (`g–l`) a cada rodada, usando todas as seis imagens da cor sorteada.
-- Médio: 18 cartas, nove pares, três linhas e seis colunas. Sortear nove imagens distintas entre as 12 de `a–l`, sem reposição.
-- Difícil: 24 cartas, 12 pares, quatro linhas e seis colunas. Usar todas as imagens de `a–l`.
+- Médio: 18 cartas, nove pares, seis linhas e três colunas. Sortear nove imagens distintas entre as 12 de `a–l`, sem reposição.
+- Difícil: 24 cartas, 12 pares, seis linhas e quatro colunas. Usar todas as imagens de `a–l`.
 - Ranking global top-5: difícil antes de médio antes de fácil; somente dentro do mesmo nível aplicar `attempts + floor(durationMs / 1000)`, depois menor `attempts`, preservando ordem relativa em empate completo.
 - Legados sem nível são fáceis. Exibir coluna `nível`, nomes em português e linha do primeiro colocado integralmente em Fredoka 700.
 - Falha de imagem obrigatória retorna à inicial, sem resultado da rodada interrompida nem cronômetro ativo.
@@ -193,7 +193,7 @@ As branches são sugestões não criadas. Cada fase seguinte parte da `main` atu
 
 **Passos de teste primeiro:**
 1. Criar asserts de geometria e estilos computados para LV-02, LV-05, LV-25, LV-38 e LV-39; registrar diferença visual anterior antes de implementar.
-2. Parametrizar grid por configuração de nível: 4/6/6 colunas e 3/3/4 linhas, cartas quadradas, medidas limitadas simultaneamente por largura e altura disponíveis. Não assumir que a fórmula fixa atual de largura 4:3 serve aos três níveis.
+2. Parametrizar grid por configuração de nível: 4/3/4 colunas e 3/6/6 linhas, cartas quadradas, medidas limitadas simultaneamente por largura e altura disponíveis. Não assumir que a fórmula fixa atual de largura 4:3 serve aos três níveis.
 3. Usar estilos específicos da modal de nível para botões e espaçamento. Preservar inicial as-is e evitar herdar texto branco do botão primário. Preferir mesma âncora vertical do título entre inicial e nível sem alterar o painel inicial.
 4. Aplicar protótipo de cinzas claros e proporção para revisão; verificar estados normal, hover, foco, três botões na mesma linha e `voltar` em largura total.
 5. Renderizar recordes em estrutura com cabeçalhos e coluna `nível`, posição identificável, rótulos `fácil`, `médio`, `difícil`, dados atuais e linha top 1 completa em 700. Inserir textos via APIs de texto, sem HTML construído de dados persistidos.
@@ -291,6 +291,20 @@ Os destinos abaixo são planejados, não testes já existentes/passando. Um ID p
 - [ ] Cinco viewports validadas para os três níveis, sem mudar colunas aprovadas.
 - [ ] Bundle e WebView validados ou impedimentos explicitamente registrados, sem marcar tarefa concluída.
 - [ ] Diff e evidências apresentados ao usuário antes de qualquer commit.
+
+## 7. Ajustes pós-revisão visual além do escopo previsto na spec
+
+Decisões tomadas na revisão visual da implementação, já incorporadas ao código, aos testes e refletidas na `spec-levels.md` onde aplicável:
+
+1. **Grades invertidas em dois níveis:** médio passou de 3×6 para **6 linhas × 3 colunas**; difícil de 4×6 para **6 linhas × 4 colunas**. `LEVELS`, `tests/levels.test.js` e a matriz visual foram atualizados; spec P-03 revisada.
+2. **Botões de nível retangulares compactos:** a proporção 1:1 proposta em P-08 foi substituída por altura menor que a largura, eliminando o espaço excessivo acima e abaixo dos rótulos.
+3. **`voltar` da modal de nível como primário:** passou a usar o mesmo estilo do `começar` da modal inicial (fundo preto, texto branco, contorno cinza), em vez do botão secundário previsto.
+4. **Reserva vertical do tabuleiro:** o limite de altura do grid subiu de `96px` para `210px`, pois header+footer medem ~197px; com 6 linhas a reserva antiga produzia overflow de ~8px em três viewports.
+5. **Imagem de fundo ampliada:** `clamp(280px, 32vw, 380px)` → `clamp(360px, 44vw, 520px)`.
+6. **Tabela de recordes refinada:** cabeçalhos em cinza escuro (`--color-gray-700`) **sem** negrito e células centralizadas sob os títulos; o negrito Fredoka 700 permanece exclusivo da linha do top 1.
+7. **Coroa no top 1:** o numeral `1º` foi substituído pela imagem `img/memogato-crown.png` (altura `1.75em`, sem contorno, definida após iterações de tamanho). O asset foi **movido de `assets/` para `img/`** porque `build:web` copia `img/` para `www/`; em `assets/` ele ficaria fora do bundle web/APK. Demais posições mantêm numerais `2º`, `3º`…
+8. **Infraestrutura de teste ajustada em uso real:** `reuseExistingServer: true` na configuração do Playwright para coexistir com preview local na mesma porta; `test-results/` adicionado ao `.gitignore`.
+9. **Âncora do título calibrada por medição:** `min-height` do painel da modal de nível fixado em `315px` após varredura empírica, deixando o título `vamos jogar!` a ~1,5px da altura da modal inicial.
 
 ## Autorização necessária
 
