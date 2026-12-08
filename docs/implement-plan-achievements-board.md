@@ -1,11 +1,11 @@
 # MemoGato — Plano de implementação: Achievements Board
 
-## Status: In Progress — fases 0–2 concluídas e aprovadas; continuidade para fase 3 pendente
-## Commit Authorization: Authorized — somente commit da fase 2; fases 0 e 1 já commitadas
+## Status: In Progress — fases 0–3 concluídas e aprovadas; continuidade para fase 4 pendente
+## Commit Authorization: Authorized — somente commit da fase 3; fases 0–2 já commitadas
 ## Specification: `docs/spec-achievements-board.md` — aprovada pelo usuário
 ## Agent Instructions: seguir Spec-Driven Development, TDD e `cascade-response-spec`
 
-Este plano transforma a especificação aprovada em entregas incrementais para o álbum de três conquistas. **Plano e matriz Android aprovados; continuidade para a fase 2 autorizada pelo usuário.** A execução desta rodada limita-se à fase 2; fases seguintes dependem de seus gates e da continuidade solicitada pelo usuário. Commits, push, PR e merge exigem suas respectivas autorizações; não são ações automáticas ao concluir uma fase.
+Este plano transforma a especificação aprovada em entregas incrementais para o álbum de três conquistas. **Plano e matriz Android aprovados; continuidade para a fase 3 autorizada pelo usuário.** A execução desta rodada limita-se à fase 3; fases seguintes dependem de seus gates e da continuidade solicitada pelo usuário. Commits, push, PR e merge exigem suas respectivas autorizações; não são ações automáticas ao concluir uma fase.
 
 Base: análise da `main` em `f0fafc2`, complementada pela leitura dos testes UI e da configuração Android. O projeto usa JavaScript ES modules sem framework, `node:test`, Playwright e Capacitor. Não adicionar dependências para esta feature.
 
@@ -200,7 +200,7 @@ A integração transforma IDs e snapshot em modelos permitidos antes de construi
 | Vitória | Equivale ao botão voltar à inicial | `começar` |
 | Álbum, na fase 4 | Equivale a voltar à inicial | `minhas conquistas` |
 
-Clique no fundo não fecha nenhuma modal. `mais uma vez!` continua abrindo seleção; foco inicial vai ao título, sem escolher nível automaticamente. Eventos de cartas continuam ignorados com modal aberta. Ao iniciar partida, remover foco de conteúdo que ficará oculto, sem tornar cartas existentes interativas por teclado neste escopo.
+Clique no fundo não fecha nenhuma modal. `mais uma vez!` continua abrindo seleção; foco inicial vai ao título, sem escolher nível automaticamente. Eventos de cartas continuam ignorados com modal aberta. Ao iniciar partida, remover foco de conteúdo que ficará oculto, sem tornar cartas existentes interativas por teclado neste escopo. Ao confirmar a limpeza, focar a aba selecionada: `limpar este nível` fica desabilitado e não pode receber foco. Cancelar a confirmação continua retornando ao botão de limpeza habilitado.
 
 Para anunciar novidades sem duplicação: título da vitória recebe foco; mensagem de conquistas é ligada por `aria-describedby` ao elemento focado quando existir. Não adicionar simultaneamente `role="alert"`/`aria-live` para repetir o mesmo conteúdo. Validar anúncio real com leitor de tela na fase 5.
 
@@ -346,7 +346,7 @@ Testar vitória fora do top-5; limpar ranking de cada nível sem tocar o snapsho
 - [ ] Álbum sem dicas em DOM/atributos/acessibilidade e sem progresso individual.
 - [ ] Avisos singular/múltiplo e falhas corretos, sem resíduos na vitória seguinte.
 - [ ] Limpar qualquer ranking preserva integralmente o álbum.
-- [ ] Modais compartilhadas acessíveis, foco restaurado e fundo isolado.
+- [x] Semântica das modais existentes, restauração de foco e isolamento do fundo cobertos em Chromium (fase 3); álbum e validação com leitor de tela/Android permanecem nas fases 4–5.
 - [ ] Coroa aprovada visualmente no navegador e Android; 320px/200%/paisagem validados.
 - [ ] Pacote contém módulos/assets e funciona offline no Android-alvo.
 - [ ] Testes completos e validação manual registrados com resultados reais.
@@ -437,13 +437,25 @@ Na fase 5, registrar para cada execução: modelo/AVD, Android/API, build, níve
 - Regressão `npm run test:all`: **138 unitários e 64 UI passaram**, sem skips. Erros de quota impressos pela suíte de ranking são esperados nos testes de falha.
 - Sem integração em `game-ui.js` ou alteração de `scripts.js`, build, CSS ou Android. Avisos visuais, chamada somente no evento real de vitória e empacotamento serão integrados na fase 4. Nenhum teste Android executado nesta fase.
 
-### 12.5 Autorizações e continuidade
+### 12.5 Fase 3 — concluída e aprovada pelo usuário
 
-- Fases 0–2 concluídas. Fases 3–5 não iniciadas.
-- Fase 0 registrada em `bf26a94` e fase 1 em `bbe78a1`, na mesma branch.
-- Fase 2 revisada e aprovada pelo usuário, com commit separado autorizado na mesma branch. A autorização não se estende a commits futuros, push ou merge.
-- Continuidade para a fase 3 pendente. Nenhuma remoção de `www` ou limpeza de dados foi executada.
+- Alterados `game-ui.js` e `styles.css`; criado `tests/ui/modal-accessibility.spec.js`, sem novas dependências.
+- Fábrica compartilhada gera painéis com `role="dialog"`, `aria-modal="true"` e título associado por ID único, com `tabindex="-1"`. Título recebe foco inicial e outline visível em navegação por teclado.
+- Abertura e fechamento centralizados, incluindo inicial e vitória. Somente uma modal ativa; fundo recebe `inert` enquanto aberta e recupera seu estado anterior ao jogar. Não foi aplicado `aria-hidden` a ancestrais do foco.
+- Tab/Shift+Tab recalculam controles visíveis/habilitados, respeitam o roving tabindex das abas e retornam ao título quando não há controles. Foco programático externo é redirecionado ao título.
+- Escape segue a tabela da seção 3.2: inicial permanece aberta; seleção e vitória retornam à inicial em `começar`; recordes retorna em `meus recordes`; confirmação é cancelada sem fechar recordes.
+- Cancelar limpeza restaura foco no botão habilitado. Confirmar foca a aba selecionada porque limpar passa a estar desabilitado. Adicionado estilo explícito de `display: none` nas ações com atributo `hidden`, evitando que o `display: flex` mantenha ações ocultadas visualmente presentes.
+- TDD: **12 falhas e 1 sucesso** nos 13 cenários novos antes da implementação; **13 passaram** após as mudanças. Cobrem semântica, IDs, foco visível, ciclos de retorno, fundo inerte, Tab/Shift+Tab, confirmação e vitória/replay.
+- Regressão `npm run test:all`: **138 unitários e 77 UI passaram**, sem skips. Sem alterações nas regras, pontuação, progresso ou ranking em `scripts.js`.
+- Nenhum build, APK ou teste Android/leitor de tela real nesta fase; validação manual permanece na fase 5. Álbum e anúncios de conquistas ainda não foram integrados.
+
+### 12.6 Autorizações e continuidade
+
+- Fases 0–3 concluídas. Fases 4–5 não iniciadas.
+- Fases 0, 1 e 2 registradas em `bf26a94`, `bbe78a1` e `11c6b99`, respectivamente, na branch única `feature/achievements-baseline`.
+- Fase 3 revisada e aprovada pelo usuário, com commit separado autorizado na mesma branch. A autorização não se estende a commits futuros, push ou merge.
+- Continuidade para a fase 4 pendente. Nenhuma remoção de `www` ou limpeza de dados foi executada.
 
 ## 13. Revisão necessária
 
-**Fase 2 aprovada e commit autorizado. Solicitar continuidade antes de iniciar a fase 3.** A aprovação não autoriza push, merge, remoção de `www`, limpeza de dados ou implementação de funcionalidades fora da especificação.
+**Fase 3 aprovada e commit autorizado. Solicitar continuidade antes de iniciar a fase 4.** A aprovação não autoriza push, merge, remoção de `www`, limpeza de dados ou implementação de funcionalidades fora da especificação.

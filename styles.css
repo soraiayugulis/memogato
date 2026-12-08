@@ -136,7 +136,8 @@ body {
   background: rgba(0, 0, 0, .58);
 }
 
-.modal-overlay[hidden] {
+.modal-overlay[hidden],
+.modal-actions[hidden] {
   display: none;
 }
 
@@ -162,6 +163,11 @@ body {
   font-family: 'Fredoka', Arial, Helvetica, sans-serif;
   font-size: 2.5rem;
   font-weight: 700;
+}
+
+.modal-title:focus-visible {
+  outline: 3px solid var(--color-gray-700);
+  outline-offset: 4px;
 }
 
 .modal-body {
