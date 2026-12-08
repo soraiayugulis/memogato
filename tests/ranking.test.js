@@ -7,6 +7,7 @@ import {
   loadRankings,
   saveRound,
   clearRankings,
+  initialRankingsLevel,
   formatDuration,
   formatDate
 } from '../scripts.js';
@@ -206,6 +207,18 @@ test('falha de escrita preserva o storage anterior', () => {
     saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 20, durationMs: 60000, level: 'easy' })
   );
   assert.equal(current, original);
+});
+
+test('seleção inicial segue prioridade médio → fácil → difícil', () => {
+  const withAll = { easy: [{}], medium: [{}], hard: [{}] };
+  const onlyEasyAndHard = { easy: [{}], medium: [], hard: [{}] };
+  const onlyHard = { easy: [], medium: [], hard: [{}] };
+  const allEmpty = { easy: [], medium: [], hard: [] };
+
+  assert.equal(initialRankingsLevel(withAll), 'medium');
+  assert.equal(initialRankingsLevel(onlyEasyAndHard), 'easy');
+  assert.equal(initialRankingsLevel(onlyHard), 'hard');
+  assert.equal(initialRankingsLevel(allEmpty), 'medium');
 });
 
 test('deve formatar duração como mm:ss', () => {

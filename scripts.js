@@ -258,6 +258,13 @@ export function clearRankings(storage, level) {
   persistRankings(storage, rankings);
 }
 
+export function initialRankingsLevel(rankings) {
+  if (rankings.medium.length) return 'medium';
+  if (rankings.easy.length) return 'easy';
+  if (rankings.hard.length) return 'hard';
+  return 'medium';
+}
+
 export function formatDuration(durationMs) {
   const totalSeconds = Math.floor(durationMs / 1000);
   const minutes = Math.floor(totalSeconds / 60);
