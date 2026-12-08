@@ -203,6 +203,50 @@ body {
   color: var(--color-gray-500);
 }
 
+.records-panel {
+  width: 100%;
+}
+
+.modal-records .modal-panel {
+  width: min(380px, 92vw);
+}
+
+.level-tabs {
+  display: flex;
+  width: 100%;
+  border: 3px solid var(--color-black);
+  border-radius: 8px;
+  background: var(--color-white);
+  overflow: hidden;
+}
+
+.level-tab {
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 4px;
+  border: none;
+  background: transparent;
+  color: var(--color-black);
+  font-family: 'Fredoka', Arial, Helvetica, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.level-tab + .level-tab {
+  border-left: 3px solid var(--color-black);
+}
+
+.level-tab[aria-selected="true"] {
+  background: var(--color-black);
+  color: var(--color-white);
+}
+
+.level-tab:focus-visible {
+  outline: 3px solid var(--color-gray-700);
+  outline-offset: -3px;
+}
+
 .modal-level .modal-panel {
   min-height: min(315px, 80dvh);
 }

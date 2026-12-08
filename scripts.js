@@ -184,52 +184,85 @@ export function computeScore(round) {
   return round.attempts + Math.floor(round.durationMs / 1000);
 }
 
-function normalizeRankingEntry(entry) {
-  if (!entry || typeof entry !== 'object') return null;
-  if (entry.level === undefined) return { ...entry, level: 'easy' };
-  return LEVELS[entry.level] ? entry : null;
+function emptyRankings() {
+  return { easy: [], medium: [], hard: [] };
 }
 
 export function compareRankings(a, b) {
-  return LEVELS[b.level].priority - LEVELS[a.level].priority
-      || computeScore(a) - computeScore(b)
+  return computeScore(a) - computeScore(b)
       || a.attempts - b.attempts;
 }
 
-export function loadRankings(storage) {
+function isValidPayload(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+  return Object.keys(LEVELS)
+    .every(level => parsed[level] === undefined || Array.isArray(parsed[level]));
+}
+
+function persistRankings(storage, rankings) {
   try {
-    const raw = storage.getItem(RANKING_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map(normalizeRankingEntry)
-      .filter(Boolean)
-      .sort(compareRankings)
-      .slice(0, RANKING_MAX);
-  } catch {
-    return [];
+    storage.setItem(RANKING_KEY, JSON.stringify(rankings));
+    return true;
+  } catch (error) {
+    console.error('memogato: falha ao salvar recorde', error);
+    return false;
   }
+}
+
+export function loadRankings(storage) {
+  let raw;
+  try {
+    raw = storage.getItem(RANKING_KEY);
+  } catch {
+    return emptyRankings();
+  }
+  if (!raw) return emptyRankings();
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = null;
+  }
+  if (!isValidPayload(parsed)) {
+    persistRankings(storage, emptyRankings());
+    return emptyRankings();
+  }
+
+  return Object.fromEntries(
+    Object.keys(LEVELS).map(level => [
+      level,
+      (parsed[level] || [])
+        .filter(entry => entry && typeof entry === 'object')
+        .sort(compareRankings)
+        .slice(0, RANKING_MAX)
+    ])
+  );
 }
 
 export function saveRound(storage, round) {
-  const entry = normalizeRankingEntry(round);
-  if (!entry) return;
-  const rankings = [...loadRankings(storage), entry];
-  rankings.sort(compareRankings);
-  try {
-    storage.setItem(RANKING_KEY, JSON.stringify(rankings.slice(0, RANKING_MAX)));
-  } catch (error) {
-    console.error('memogato: falha ao salvar recorde', error);
-  }
+  const level = round && LEVELS[round.level] ? round.level : null;
+  if (!level) return;
+  const rankings = loadRankings(storage);
+  rankings[level] = [
+    ...rankings[level],
+    { date: round.date, attempts: round.attempts, durationMs: round.durationMs }
+  ].sort(compareRankings).slice(0, RANKING_MAX);
+  persistRankings(storage, rankings);
 }
 
-export function clearRankings(storage) {
-  try {
-    storage.removeItem(RANKING_KEY);
-  } catch (error) {
-    console.error('memogato: falha ao limpar recordes', error);
-  }
+export function clearRankings(storage, level) {
+  if (!LEVELS[level]) return;
+  const rankings = loadRankings(storage);
+  rankings[level] = [];
+  persistRankings(storage, rankings);
+}
+
+export function initialRankingsLevel(rankings) {
+  if (rankings.medium.length) return 'medium';
+  if (rankings.easy.length) return 'easy';
+  if (rankings.hard.length) return 'hard';
+  return 'medium';
 }
 
 export function formatDuration(durationMs) {
