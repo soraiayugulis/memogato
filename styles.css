@@ -37,7 +37,7 @@ body {
   flex-direction: column;
   background-color: var(--color-gray-100);
   background-image: linear-gradient(rgba(241, 241, 241, .8), rgba(241, 241, 241, .8)), url("img/memogato-snip.jpg");
-  background-size: auto, clamp(360px, 44vw, 520px);
+  background-size: auto, clamp(420px, 52vw, 620px);
   background-repeat: repeat;
   color: var(--color-black);
   font-family: 'Fredoka', Arial, Helvetica, sans-serif;
