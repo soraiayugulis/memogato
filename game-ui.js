@@ -1,10 +1,10 @@
 import {
   UNFLIP_DELAY_MS,
+  LEVELS,
   createGameState,
+  createDeck,
   selectCard,
   resolveMismatch,
-  restartGameState,
-  createShuffleOrders,
   startRound,
   saveRound,
   loadRankings,
@@ -13,7 +13,7 @@ import {
   formatDate
 } from './scripts.js';
 
-function createModal({ className, title, actions }) {
+function createModal({ className, title, actions, actionsRow }) {
   const overlay = document.createElement('section');
   overlay.className = `modal-overlay ${className}`;
   overlay.hidden = true;
@@ -29,6 +29,20 @@ function createModal({ className, title, actions }) {
   const body = document.createElement('div');
   body.className = 'modal-body';
   panel.appendChild(body);
+
+  if (actionsRow) {
+    const row = document.createElement('div');
+    row.className = 'modal-actions-row';
+    actionsRow.forEach(({ label, className: actionClass, onClick }) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `modal-button ${actionClass || ''}`.trim();
+      button.textContent = label;
+      button.addEventListener('click', onClick);
+      row.appendChild(button);
+    });
+    panel.appendChild(row);
+  }
 
   const actionsElement = document.createElement('div');
   actionsElement.className = 'modal-actions';
@@ -53,37 +67,114 @@ function createModal({ className, title, actions }) {
   };
 }
 
+function createCardElement(card) {
+  const element = document.createElement('div');
+  element.className = 'memory-card';
+  element.dataset.framework = card.pairId;
+
+  const front = document.createElement('img');
+  front.className = 'front-face';
+  front.src = `img/${card.imageId}.jpeg`;
+  front.alt = `Memogato ${card.imageId.replace('memogato-', '').toUpperCase()}`;
+
+  const back = document.createElement('img');
+  back.className = 'back-face';
+  back.src = 'img/memogato-back.jpeg';
+  back.alt = 'Verso da carta';
+
+  element.append(front, back);
+  return element;
+}
+
+function waitForImage(image) {
+  if (image.complete) {
+    return image.naturalWidth > 0 ? Promise.resolve() : Promise.reject(new Error(image.src));
+  }
+  return new Promise((resolve, reject) => {
+    image.addEventListener('load', resolve, { once: true });
+    image.addEventListener('error', () => reject(new Error(image.src)), { once: true });
+  });
+}
+
 export function bootstrapMemoryGame(random = Math.random, storage = globalThis.localStorage) {
-  const cardElements = Array.from(document.querySelectorAll('.memory-card'));
+  const board = document.querySelector('.memory-game');
 
-  const cardMetadata = cardElements.map((element, index) => ({
-    element,
-    key: String(index),
-    pairId: element.dataset.framework
-  }));
-  const logicCards = cardMetadata.map(({ key, pairId }) => ({ key, pairId }));
-  const metadataByKey = new Map(cardMetadata.map(card => [card.key, card]));
-  const metadataByElement = new Map(cardMetadata.map(card => [card.element, card]));
-  const state = createGameState(logicCards.length / 2);
+  const VIEW = { START: 'start', LEVEL: 'level', PREPARING: 'preparing', PLAYING: 'playing', RECORDS: 'records', VICTORY: 'victory' };
+  let view = VIEW.START;
+  let state = null;
+  let currentLevel = null;
+  let cardMetadata = [];
+  let logicCards = [];
+  let metadataByKey = new Map();
+  let metadataByElement = new Map();
+  let mismatchTimer = null;
+  let roundToken = 0;
 
-  function shuffleCards() {
-    const orders = createShuffleOrders(cardMetadata.length, random);
-    orders.forEach((order, index) => {
-      cardMetadata[index].element.style.order = order;
-    });
+  const modals = [];
+  function showOnly(modal) {
+    modals.forEach(m => (m === modal ? m.show() : m.hide()));
   }
 
-  function activateCards() {
-    cardMetadata.forEach(({ element }) => {
-      element.addEventListener('click', handleCardClick);
-    });
+  function cancelRound() {
+    roundToken += 1;
+    if (mismatchTimer !== null) {
+      clearTimeout(mismatchTimer);
+      mismatchTimer = null;
+    }
+    state = null;
+    currentLevel = null;
+    cardMetadata = [];
+    logicCards = [];
+    metadataByKey = new Map();
+    metadataByElement = new Map();
+    board.replaceChildren();
   }
 
-  function resetBoard() {
-    cardMetadata.forEach(({ element }) => element.classList.remove('flip'));
-    restartGameState(state);
-    activateCards();
-    shuffleCards();
+  function goToStart() {
+    cancelRound();
+    view = VIEW.START;
+    showOnly(startModal);
+  }
+
+  function openLevelSelection() {
+    cancelRound();
+    view = VIEW.LEVEL;
+    showOnly(levelModal);
+  }
+
+  async function prepareRound(levelId) {
+    const token = ++roundToken;
+    view = VIEW.PREPARING;
+    showOnly(null);
+
+    const level = LEVELS[levelId];
+    const deck = createDeck(levelId, random);
+    const elements = deck.map(createCardElement);
+
+    try {
+      await Promise.all(elements.flatMap(el => [...el.querySelectorAll('img')].map(waitForImage)));
+    } catch {
+      if (token === roundToken) goToStart();
+      return;
+    }
+    if (token !== roundToken) return;
+
+    board.style.setProperty('--grid-cols', level.columns);
+    board.style.setProperty('--grid-rows', level.rows);
+    board.replaceChildren(...elements);
+    cardMetadata = elements.map((element, index) => ({
+      element,
+      key: deck[index].key,
+      pairId: deck[index].pairId
+    }));
+    logicCards = cardMetadata.map(({ key, pairId }) => ({ key, pairId }));
+    metadataByKey = new Map(cardMetadata.map(card => [card.key, card]));
+    metadataByElement = new Map(cardMetadata.map(card => [card.element, card]));
+
+    state = createGameState(level.pairs);
+    currentLevel = levelId;
+    view = VIEW.PLAYING;
+    startRound(state);
   }
 
   function renderRankings() {
@@ -98,13 +189,49 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
       return;
     }
 
-    const list = document.createElement('ol');
+    const list = document.createElement('table');
     list.className = 'records-list';
-    rankings.forEach(round => {
-      const item = document.createElement('li');
-      item.textContent = `${formatDate(round.date)} · ${round.attempts} viradas · ${formatDuration(round.durationMs)}`;
-      list.appendChild(item);
+
+    const head = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    ['', 'nível', 'data', 'viradas', 'tempo'].forEach(text => {
+      const cell = document.createElement('th');
+      cell.textContent = text;
+      headRow.appendChild(cell);
     });
+    head.appendChild(headRow);
+    list.appendChild(head);
+
+    const tableBody = document.createElement('tbody');
+    rankings.forEach((round, index) => {
+      const row = document.createElement('tr');
+      if (index === 0) row.classList.add('records-top');
+
+      const position = document.createElement('td');
+      if (index === 0) {
+        const crown = document.createElement('img');
+        crown.className = 'records-crown';
+        crown.src = 'img/memogato-crown.png';
+        crown.alt = 'primeiro lugar';
+        position.appendChild(crown);
+      } else {
+        position.textContent = `${index + 1}º`;
+      }
+      row.appendChild(position);
+
+      [
+        LEVELS[round.level].label,
+        formatDate(round.date),
+        `${round.attempts}`,
+        formatDuration(round.durationMs)
+      ].forEach(text => {
+        const cell = document.createElement('td');
+        cell.textContent = text;
+        row.appendChild(cell);
+      });
+      tableBody.appendChild(row);
+    });
+    list.appendChild(tableBody);
     recordsModal.body.appendChild(list);
   }
 
@@ -112,25 +239,33 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
     className: 'modal-start',
     title: 'vamos jogar!',
     actions: [
-      {
-        label: 'começar',
-        primary: true,
-        onClick: () => {
-          startModal.hide();
-          startRound(state);
-        }
-      },
+      { label: 'começar', primary: true, onClick: openLevelSelection },
       {
         label: 'meus recordes',
         primary: false,
         onClick: () => {
-          startModal.hide();
           renderRankings();
-          recordsModal.show();
+          view = VIEW.RECORDS;
+          showOnly(recordsModal);
         }
       }
     ]
   });
+  modals.push(startModal);
+
+  const levelModal = createModal({
+    className: 'modal-level',
+    title: 'vamos jogar!',
+    actionsRow: [
+      { label: 'fácil!', className: 'modal-button--easy', onClick: () => prepareRound('easy') },
+      { label: 'médio!', className: 'modal-button--medium', onClick: () => prepareRound('medium') },
+      { label: 'difícil!', className: 'modal-button--hard', onClick: () => prepareRound('hard') }
+    ],
+    actions: [
+      { label: 'voltar', primary: true, onClick: goToStart }
+    ]
+  });
+  modals.push(levelModal);
 
   const recordsModal = createModal({
     className: 'modal-records',
@@ -144,43 +279,23 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
           renderRankings();
         }
       },
-      {
-        label: 'voltar',
-        primary: true,
-        onClick: () => {
-          recordsModal.hide();
-          startModal.show();
-        }
-      }
+      { label: 'voltar', primary: true, onClick: goToStart }
     ]
   });
+  modals.push(recordsModal);
 
   const victoryModal = createModal({
     className: 'modal-victory',
     title: 'muito bem!',
     actions: [
-      {
-        label: 'mais uma vez!',
-        primary: true,
-        onClick: () => {
-          victoryModal.hide();
-          resetBoard();
-          startRound(state);
-        }
-      },
-      {
-        label: 'voltar',
-        primary: false,
-        onClick: () => {
-          victoryModal.hide();
-          resetBoard();
-          startModal.show();
-        }
-      }
+      { label: 'mais uma vez!', primary: true, onClick: openLevelSelection },
+      { label: 'voltar', primary: false, onClick: goToStart }
     ]
   });
+  modals.push(victoryModal);
 
   function handleCardClick() {
+    if (view !== VIEW.PLAYING || !state) return;
     const clickedCard = metadataByElement.get(this);
     if (!clickedCard) return;
 
@@ -200,25 +315,40 @@ export function bootstrapMemoryGame(random = Math.random, storage = globalThis.l
         saveRound(storage, {
           date: new Date().toISOString(),
           attempts: state.attempts,
-          durationMs: state.lastDurationMs
+          durationMs: state.lastDurationMs,
+          level: currentLevel
         });
+        view = VIEW.VICTORY;
         victoryModal.show();
       }
       return;
     }
 
     if (outcome.type === 'mismatch') {
-      setTimeout(() => {
+      const token = roundToken;
+      mismatchTimer = setTimeout(() => {
+        if (token !== roundToken) return;
+        mismatchTimer = null;
         outcome.cardKeys.forEach(key => {
-          metadataByKey.get(key).element.classList.remove('flip');
+          metadataByKey.get(key)?.element.classList.remove('flip');
         });
         resolveMismatch(state);
       }, UNFLIP_DELAY_MS);
     }
   }
 
-  activateCards();
-  shuffleCards();
+  board.addEventListener('error', event => {
+    if (view === VIEW.PLAYING && board.contains(event.target)) {
+      goToStart();
+    }
+  }, true);
+
+  board.addEventListener('click', event => {
+    const card = event.target.closest('.memory-card');
+    if (card && board.contains(card)) handleCardClick.call(card);
+  });
+
+  view = VIEW.START;
   startModal.show();
 }
 

@@ -129,6 +129,54 @@ export function createShuffleOrders(cardCount, random = Math.random) {
   return Array.from({ length: cardCount }, () => Math.floor(random() * cardCount));
 }
 
+export const LEVELS = Object.freeze({
+  easy: Object.freeze({ id: 'easy', label: 'fácil', pairs: 6, rows: 3, columns: 4, priority: 1 }),
+  medium: Object.freeze({ id: 'medium', label: 'médio', pairs: 9, rows: 6, columns: 3, priority: 2 }),
+  hard: Object.freeze({ id: 'hard', label: 'difícil', pairs: 12, rows: 6, columns: 4, priority: 3 })
+});
+
+export const CARD_CATALOG = Object.freeze(
+  ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'].map(id => `memogato-${id}`)
+);
+
+const EASY_COLOR_SETS = Object.freeze([
+  Object.freeze(CARD_CATALOG.slice(0, 6)),
+  Object.freeze(CARD_CATALOG.slice(6, 12))
+]);
+
+function shuffledCopy(items, random) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export function selectLevelImages(levelId, random = Math.random) {
+  const level = LEVELS[levelId];
+  if (!level) {
+    throw new Error(`memogato: nível desconhecido "${levelId}"`);
+  }
+  if (levelId === 'easy') {
+    return [...EASY_COLOR_SETS[random() < 0.5 ? 0 : 1]];
+  }
+  if (levelId === 'medium') {
+    return shuffledCopy(CARD_CATALOG, random).slice(0, level.pairs);
+  }
+  return [...CARD_CATALOG];
+}
+
+export function createDeck(levelId, random = Math.random) {
+  const images = selectLevelImages(levelId, random);
+  const pairedCards = images.flatMap(imageId => [
+    { pairId: imageId, imageId },
+    { pairId: imageId, imageId }
+  ]);
+  return shuffledCopy(pairedCards, random)
+    .map((card, index) => ({ ...card, key: `card-${index}` }));
+}
+
 export const RANKING_KEY = 'memogato.rankings';
 export const RANKING_MAX = 5;
 
@@ -136,20 +184,39 @@ export function computeScore(round) {
   return round.attempts + Math.floor(round.durationMs / 1000);
 }
 
+function normalizeRankingEntry(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  if (entry.level === undefined) return { ...entry, level: 'easy' };
+  return LEVELS[entry.level] ? entry : null;
+}
+
+export function compareRankings(a, b) {
+  return LEVELS[b.level].priority - LEVELS[a.level].priority
+      || computeScore(a) - computeScore(b)
+      || a.attempts - b.attempts;
+}
+
 export function loadRankings(storage) {
   try {
     const raw = storage.getItem(RANKING_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map(normalizeRankingEntry)
+      .filter(Boolean)
+      .sort(compareRankings)
+      .slice(0, RANKING_MAX);
   } catch {
     return [];
   }
 }
 
 export function saveRound(storage, round) {
-  const rankings = [...loadRankings(storage), round];
-  rankings.sort((a, b) => computeScore(a) - computeScore(b) || a.attempts - b.attempts);
+  const entry = normalizeRankingEntry(round);
+  if (!entry) return;
+  const rankings = [...loadRankings(storage), entry];
+  rankings.sort(compareRankings);
   try {
     storage.setItem(RANKING_KEY, JSON.stringify(rankings.slice(0, RANKING_MAX)));
   } catch (error) {
