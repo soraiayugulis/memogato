@@ -27,7 +27,7 @@ test('smoke: meus recordes abre modal de recordes e voltar retorna', async ({ pa
   await expect(startModal).toBeHidden();
   await expect(recordsModal).toBeVisible();
   await expect(recordsModal.locator('.modal-title')).toHaveText('meus recordes');
-  await expect(recordsModal.locator('.records-empty')).toHaveText('nenhum recorde ainda');
+  await expect(recordsModal.locator('.records-empty')).toHaveText('nenhum recorde no médio ainda. vamos jogar?');
 
   await recordsModal.getByRole('button', { name: 'voltar' }).click();
   await expect(recordsModal).toBeHidden();

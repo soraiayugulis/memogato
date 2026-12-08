@@ -139,39 +139,48 @@ test.describe('matriz visual: grid por nível e viewport', () => {
   }
 });
 
-test.describe('LV-24/LV-25/LV-40: modal de recordes com coluna nível', () => {
+test.describe('LV-24/LV-25/LV-40: modal de recordes por dificuldade', () => {
   async function seedRankings(page, entries) {
     await page.addInitScript(records => {
       localStorage.setItem('memogato.rankings', JSON.stringify(records));
     }, entries);
   }
 
-  test('exibe cabeçalho nível, nomes em português e ordem por dificuldade', async ({ page }) => {
-    await seedRankings(page, [
-      { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 6000, level: 'easy' },
-      { date: '2026-12-02T10:00:00Z', attempts: 100, durationMs: 300000, level: 'hard' },
-      { date: '2026-12-03T10:00:00Z', attempts: 50, durationMs: 120000, level: 'medium' }
-    ]);
+  test('exibe abas em português e tabela somente do nível selecionado, sem coluna nível', async ({ page }) => {
+    await seedRankings(page, {
+      easy: [{ date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 6000 }],
+      medium: [{ date: '2026-12-03T10:00:00Z', attempts: 50, durationMs: 120000 }],
+      hard: [{ date: '2026-12-02T10:00:00Z', attempts: 100, durationMs: 300000 }]
+    });
     await page.goto('/index.html');
     await startModal(page).getByRole('button', { name: 'meus recordes' }).click();
     await expect(recordsModal(page)).toBeVisible();
 
-    await expect(recordsModal(page).locator('th, .records-header').filter({ hasText: 'nível' })).toHaveCount(1);
+    await expect(recordsModal(page).getByRole('tab')).toHaveText(['fácil', 'médio', 'difícil']);
+    await expect(recordsModal(page).getByRole('tab', { name: 'médio', exact: true }))
+      .toHaveAttribute('aria-selected', 'true');
+    await expect(recordsModal(page).locator('th')).toHaveText(['', 'data', 'tentativas', 'tempo']);
 
     const rows = recordsModal(page).locator('.records-list tbody tr');
-    await expect(rows).toHaveCount(3);
-    const texts = await rows.allTextContents();
-    expect(texts[0]).toContain('difícil');
-    expect(texts[1]).toContain('médio');
-    expect(texts[2]).toContain('fácil');
-    expect(texts.join(' ')).not.toMatch(/\b(hard|medium|easy)\b/);
+    for (const [label, attempts, duration] of [
+      ['médio', '50', '02:00'], ['fácil', '6', '00:06'], ['difícil', '100', '05:00']
+    ]) {
+      await recordsModal(page).getByRole('tab', { name: label, exact: true }).click();
+      await expect(rows).toHaveCount(1);
+      await expect(rows.first().locator('td').nth(2)).toHaveText(attempts);
+      await expect(rows.first().locator('td').nth(3)).toHaveText(duration);
+    }
   });
 
   test('primeira linha inteira em Fredoka 700', async ({ page }) => {
-    await seedRankings(page, [
-      { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 6000, level: 'easy' },
-      { date: '2026-12-02T10:00:00Z', attempts: 40, durationMs: 90000, level: 'medium' }
-    ]);
+    await seedRankings(page, {
+      easy: [],
+      medium: [
+        { date: '2026-12-01T10:00:00Z', attempts: 9, durationMs: 6000 },
+        { date: '2026-12-02T10:00:00Z', attempts: 40, durationMs: 90000 }
+      ],
+      hard: []
+    });
     await page.goto('/index.html');
     await startModal(page).getByRole('button', { name: 'meus recordes' }).click();
 
@@ -185,23 +194,26 @@ test.describe('LV-24/LV-25/LV-40: modal de recordes com coluna nível', () => {
     expect(Number(await lastRow.evaluate(el => getComputedStyle(el).fontWeight))).toBeLessThan(700);
   });
 
-  test('top 1 exibe coroa em vez do numeral', async ({ page }) => {
-    await seedRankings(page, [
-      { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 6000, level: 'easy' },
-      { date: '2026-12-02T10:00:00Z', attempts: 40, durationMs: 90000, level: 'medium' }
-    ]);
+  test('top 1 de cada nível exibe coroa em vez do numeral', async ({ page }) => {
+    const entries = [
+      { date: '2026-12-01T10:00:00Z', attempts: 12, durationMs: 6000 },
+      { date: '2026-12-02T10:00:00Z', attempts: 40, durationMs: 90000 }
+    ];
+    await seedRankings(page, { easy: entries, medium: entries, hard: entries });
     await page.goto('/index.html');
     await startModal(page).getByRole('button', { name: 'meus recordes' }).click();
 
-    const firstRow = recordsModal(page).locator('.records-list tbody tr').first();
-    await expect(firstRow.locator('img.records-crown')).toBeVisible();
-    expect(await firstRow.locator('td').first().textContent()).not.toContain('1º');
-
-    const secondRow = recordsModal(page).locator('.records-list tbody tr').nth(1);
-    expect(await secondRow.locator('td').first().textContent()).toContain('2º');
+    for (const label of ['fácil', 'médio', 'difícil']) {
+      await recordsModal(page).getByRole('tab', { name: label, exact: true }).click();
+      const rows = recordsModal(page).locator('.records-list tbody tr');
+      await expect(rows).toHaveCount(2);
+      await expect(rows.first().locator('img.records-crown')).toBeVisible();
+      expect(await rows.first().locator('td').first().textContent()).not.toContain('1º');
+      await expect(rows.nth(1).locator('td').first()).toHaveText('2º');
+    }
   });
 
-  test('legado sem nível aparece como fácil abaixo dos superiores', async ({ page }) => {
+  test('legado em array é descartado sem migrar registros para as abas', async ({ page }) => {
     await seedRankings(page, [
       { date: '2026-11-30T10:00:00Z', attempts: 6, durationMs: 30000 },
       { date: '2026-12-02T10:00:00Z', attempts: 40, durationMs: 90000, level: 'medium' }
@@ -209,9 +221,13 @@ test.describe('LV-24/LV-25/LV-40: modal de recordes com coluna nível', () => {
     await page.goto('/index.html');
     await startModal(page).getByRole('button', { name: 'meus recordes' }).click();
 
-    const texts = await recordsModal(page).locator('.records-list tbody tr').allTextContents();
-    expect(texts[0]).toContain('médio');
-    expect(texts[1]).toContain('fácil');
-    expect(texts[1]).toContain('30/11/26');
+    for (const label of ['médio', 'fácil', 'difícil']) {
+      await recordsModal(page).getByRole('tab', { name: label, exact: true }).click();
+      await expect(recordsModal(page).locator('.records-list tbody tr')).toHaveCount(0);
+      await expect(recordsModal(page).locator('.records-empty'))
+        .toHaveText(`nenhum recorde no ${label} ainda. vamos jogar?`);
+    }
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('memogato.rankings'))))
+      .toEqual({ easy: [], medium: [], hard: [] });
   });
 });
