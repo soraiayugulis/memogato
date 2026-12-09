@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { cardIdentities } from './pairs.js';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/index.html');
@@ -61,12 +62,6 @@ const SEEDED_RANDOM_INIT = `
     };
   })();
 `;
-
-async function cardIdentities(page) {
-  return page.locator('.memory-card').evaluateAll(
-    cards => cards.map(card => card.dataset.framework)
-  );
-}
 
 test('smoke: aleatoriedade injetada é reproduzível entre carregamentos', async ({ browser }) => {
   const readOrders = async () => {

@@ -1,7 +1,6 @@
 export function createCardElement(card) {
   const element = document.createElement('div');
   element.className = 'memory-card';
-  element.dataset.framework = card.pairId;
 
   const front = document.createElement('img');
   front.className = 'front-face';
