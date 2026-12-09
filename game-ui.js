@@ -328,6 +328,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
     recordsModal.overlay.querySelector('.modal-actions').hidden = false;
     const rankings = loadRankings(storage);
     recordsRankings = rankings;
+    recordsLevel = initialRankingsLevel(rankings);
     recordsModal.body.textContent = '';
 
     const panel = document.createElement('div');
@@ -342,7 +343,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
         { id: 'medium', label: 'médio' },
         { id: 'hard', label: 'difícil' }
       ],
-      selected: initialRankingsLevel(rankings),
+      selected: recordsLevel,
       onChange: levelId => {
         recordsLevel = levelId;
         renderLevelPanel(panel, levelId, recordsRankings[levelId]);
