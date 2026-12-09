@@ -4,6 +4,8 @@
 
 **Rascunho — aguardando esclarecimentos e aprovação.** Este documento não autoriza implementação. O catálogo de 12 imagens, a geometria, o título da modal de nível e os contornos pretos estão confirmados. As pendências remanescentes da seção 8 devem ser resolvidas antes da implementação dos comportamentos afetados. Nenhum código da aplicação foi alterado por esta especificação.
 
+**Supersessão parcial — controles de partida (dez/2026):** as descrições abaixo sobre o início do cronômetro são históricas. O cronômetro agora inicia na primeira seleção válida de carta e desconta pausas de confirmação; reiniciar mantém o nível atual e descarta a rodada anterior sem recorde ou conclusão. Ver `docs/spec-game-control.md`.
+
 ## 1. Objetivo e escopo
 
 Adicionar seleção de dificuldade entre a modal inicial e a partida, configurar tabuleiros com 6, 9 ou 12 pares e incluir o nível na persistência, ordenação e exibição dos recordes.
