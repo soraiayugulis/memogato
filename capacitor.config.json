@@ -1,5 +1,12 @@
 {
   "appId": "com.sysout.memogato",
   "appName": "MemoGato",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "LIGHT",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
 }

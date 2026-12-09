@@ -138,13 +138,13 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
     title: 'desistir da partida?',
     onEscape: closeConfirmation,
     actions: [
-      { label: 'cancelar', primary: true, onClick: closeConfirmation },
-      { label: 'desistir', onClick: () => {
+      { label: 'desistir', primary: true, onClick: () => {
         if (view !== VIEW.CONFIRMING || !pendingConfirm) return;
         const confirm = pendingConfirm;
         pendingConfirm = null;
         confirm();
-      } }
+      } },
+      { label: 'cancelar', onClick: closeConfirmation }
     ]
   });
   manager.register(confirmModal);
@@ -152,12 +152,12 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
   function openConfirmation({ title, confirmLabel, onConfirm, origin }) {
     if (view !== VIEW.PLAYING) return;
     confirmModal.titleElement.textContent = title;
-    confirmModal.actionButtons[1].textContent = confirmLabel;
+    confirmModal.actionButtons[0].textContent = confirmLabel;
     pendingConfirm = onConfirm;
     confirmationOrigin = origin;
     setView(VIEW.CONFIRMING);
     pauseRound(state);
-    manager.showOnly(confirmModal, confirmModal.actionButtons[0]);
+    manager.showOnly(confirmModal, confirmModal.actionButtons[1]);
   }
 
   function closeConfirmation() {

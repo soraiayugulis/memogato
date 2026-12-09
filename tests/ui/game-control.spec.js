@@ -22,6 +22,24 @@ async function finish(page) {
   await expect(page.locator('.modal-victory')).toBeVisible();
 }
 
+test('GC-20: metadados identificam MemoGato e habilitam viewport edge-to-edge', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page).toHaveTitle('MemoGato');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F1F1F1');
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/);
+});
+
+test('SystemBars: configuração fixa para ícones escuros e insets nativos', async ({ request }) => {
+  const response = await request.get('/capacitor.config.json');
+  expect(response.ok()).toBe(true);
+  const config = await response.json();
+  expect(config.plugins?.SystemBars).toEqual({
+    insetsHandling: 'native',
+    style: 'LIGHT',
+    initialViewportFitValueHint: 'cover'
+  });
+});
+
 test('GC-21: match anima somente o par, preserva flip e limpa após animationend', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await play(page);
@@ -90,6 +108,23 @@ test('GC-19: movimento reduzido mantém flip sem transição, escala ou shake', 
   await page.mouse.up();
 });
 
+test('controles flutuantes usam borda das abas, texto normal e cantos opostos', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.locator('.modal-start').getByRole('button', { name: 'meus recordes' }).click();
+  const border = await page.locator('.level-tabs').evaluate(el => getComputedStyle(el).borderTopColor);
+  await play(page);
+  for (const label of ['desistir', 'reiniciar']) {
+    await expect(action(page, label)).toHaveCSS('border-top-color', border);
+    await expect(action(page, label)).toHaveCSS('font-weight', '400');
+  }
+  const quit = await action(page, 'desistir').boundingBox();
+  const restart = await action(page, 'reiniciar').boundingBox();
+  const viewport = page.viewportSize();
+  expect(quit.x).toBe(12);
+  expect(viewport.width - restart.x - restart.width).toBe(12);
+  expect(quit.y).toBe(restart.y);
+});
+
 for (const [label, title] of [['desistir', 'desistir da partida?'], ['reiniciar', 'recomeçar esta partida?']]) {
   test(`GC-11/16: ${label} confirma, isola cartas e cancelar restaura tabuleiro e foco`, async ({ page }) => {
     await play(page);
@@ -102,6 +137,12 @@ for (const [label, title] of [['desistir', 'desistir da partida?'], ['reiniciar'
     await action(page, label).click();
     await expect(confirmation(page)).toBeVisible();
     await expect(confirmation(page).locator('.modal-title')).toHaveText(title);
+    await expect(confirmation(page).getByRole('button')).toHaveText([label, 'cancelar']);
+    await expect(confirmAction(page, label)).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+    await expect(confirmAction(page, 'cancelar')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    const confirmBox = await confirmAction(page, label).boundingBox();
+    const cancelBox = await confirmAction(page, 'cancelar').boundingBox();
+    expect(confirmBox.y + confirmBox.height).toBeLessThan(cancelBox.y);
     await expect(confirmAction(page, 'cancelar')).toBeFocused();
     await expect(controls(page)).toBeHidden();
     await page.keyboard.press('Tab');
