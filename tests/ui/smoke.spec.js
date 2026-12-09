@@ -10,9 +10,10 @@ test('LV-38 smoke: modal inicial as-is com título e botões exatos', async ({ p
   await expect(startModal.locator('.modal-title')).toHaveText('vamos jogar!');
 
   const buttons = startModal.locator('.modal-button');
-  await expect(buttons).toHaveCount(2);
+  await expect(buttons).toHaveCount(3);
   await expect(buttons.nth(0)).toHaveText('começar');
   await expect(buttons.nth(1)).toHaveText('meus recordes');
+  await expect(buttons.nth(2)).toHaveText('minhas conquistas');
 });
 
 test('smoke: tabuleiro inicia vazio até a escolha de nível', async ({ page }) => {
@@ -27,7 +28,7 @@ test('smoke: meus recordes abre modal de recordes e voltar retorna', async ({ pa
   await expect(startModal).toBeHidden();
   await expect(recordsModal).toBeVisible();
   await expect(recordsModal.locator('.modal-title')).toHaveText('meus recordes');
-  await expect(recordsModal.locator('.records-empty')).toHaveText('nenhum recorde ainda');
+  await expect(recordsModal.locator('.records-empty')).toHaveText('nenhum recorde no médio ainda. vamos jogar?');
 
   await recordsModal.getByRole('button', { name: 'voltar' }).click();
   await expect(recordsModal).toBeHidden();
