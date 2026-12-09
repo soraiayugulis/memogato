@@ -2,7 +2,7 @@
 
 ## 1. Status e origem
 
-**Aprovada pelo usuário — autoriza a criação de `docs/implement-plan-achievements-board.md`.** Decisões Q1–Q7 aprovadas. A implementação de código depende da aprovação separada do plano; commits não estão autorizados.
+**Especificação e plano aprovados pelo usuário.** Decisões Q1–Q7 incorporadas; implementação web e ajustes visuais revisados e commitados na branch `feature/achievements-baseline`. APK debug gerado e verificado. A aceitação manual/Android da fase 5 permanece pendente; evidências e autorizações por etapa estão no plano de implementação.
 
 Fonte funcional: `docs/study-album-conquistas.md`. O nome deste arquivo segue o pedido atual, substituindo apenas o nome de artefato sugerido no encerramento do estudo.
 
