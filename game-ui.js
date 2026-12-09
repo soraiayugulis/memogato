@@ -253,7 +253,10 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
 
     if (outcome.type === 'match' || outcome.type === 'victory') {
       outcome.cardKeys.forEach(key => {
-        metadataByKey.get(key).element.removeEventListener('click', handleCardClick);
+        const element = metadataByKey.get(key).element;
+        element.removeEventListener('click', handleCardClick);
+        element.classList.add('matched');
+        element.addEventListener('animationend', () => element.classList.remove('matched'), { once: true });
       });
 
       if (outcome.type === 'victory') {

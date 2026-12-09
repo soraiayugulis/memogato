@@ -22,6 +22,74 @@ async function finish(page) {
   await expect(page.locator('.modal-victory')).toBeVisible();
 }
 
+test('GC-21: match anima somente o par, preserva flip e limpa após animationend', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await play(page);
+  const cards = page.locator('.memory-card');
+  const groups = await pairGroups(page);
+  const [first, second] = groups[0];
+  await cards.nth(first).click();
+  await expect(page.locator('.memory-card.matched')).toHaveCount(0);
+  await cards.nth(second).click();
+  await expect(page.locator('.memory-card.matched')).toHaveCount(2);
+  for (const index of [first, second]) {
+    await expect(cards.nth(index)).toHaveClass(/matched/);
+    const animation = await cards.nth(index).evaluate(el => {
+      const style = getComputedStyle(el);
+      return { name: style.animationName, duration: style.animationDuration, delay: style.animationDelay };
+    });
+    expect(animation).toEqual({ name: 'card-shake', duration: '1s', delay: '0.5s' });
+  }
+  await expect(page.locator('.memory-card.matched')).toHaveCount(0);
+  for (const index of [first, second]) {
+    const transform = await cards.nth(index).evaluate(el => {
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      return [matrix.m11, matrix.m33];
+    });
+    expect(transform[0]).toBeCloseTo(-1);
+    expect(transform[1]).toBeCloseTo(-1);
+  }
+  for (const [a, b] of groups.slice(1, -1)) {
+    await cards.nth(a).click();
+    await cards.nth(b).click();
+  }
+  const [lastA, lastB] = groups.at(-1);
+  await cards.nth(lastA).click();
+  await cards.nth(lastB).click();
+  await expect(page.locator('.modal-victory')).toBeVisible();
+  await expect(cards.nth(lastA)).toHaveClass(/matched/);
+  await expect(cards.nth(lastB)).toHaveClass(/matched/);
+  await expect(page.locator('.memory-card.matched')).toHaveCount(0);
+});
+
+test('GC-19: movimento reduzido mantém flip sem transição, escala ou shake', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await play(page);
+  const cards = page.locator('.memory-card');
+  const [[first, second]] = await pairGroups(page);
+  await expect(cards.nth(first)).toHaveCSS('transition-duration', '0s');
+  await cards.nth(first).hover();
+  await page.mouse.down();
+  await expect(cards.nth(first)).toHaveCSS('transform', 'none');
+  await page.mouse.up();
+  await expect(cards.nth(first)).toHaveClass(/flip/);
+  await cards.nth(second).click();
+  await expect(page.locator('.memory-card.matched')).toHaveCount(2);
+  for (const index of [first, second]) {
+    await expect(cards.nth(index)).toHaveCSS('animation-name', 'none');
+    const matrix = await cards.nth(index).evaluate(el => {
+      const value = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      return [value.m11, value.m33];
+    });
+    expect(matrix).toEqual([-1, -1]);
+  }
+  await cards.nth(first).hover();
+  await page.mouse.down();
+  await expect(cards.nth(first)).toHaveCSS('transition-duration', '0s');
+  expect(await cards.nth(first).evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).m11)).toBe(-1);
+  await page.mouse.up();
+});
+
 for (const [label, title] of [['desistir', 'desistir da partida?'], ['reiniciar', 'recomeçar esta partida?']]) {
   test(`GC-11/16: ${label} confirma, isola cartas e cancelar restaura tabuleiro e foco`, async ({ page }) => {
     await play(page);
@@ -30,7 +98,7 @@ for (const [label, title] of [['desistir', 'desistir da partida?'], ['reiniciar'
     await cards.nth(first).click();
     await cards.nth(second).click();
     await cards.nth(third).click();
-    const before = await cards.evaluateAll(elements => elements.map(el => el.className));
+    const before = await cards.evaluateAll(elements => elements.map(el => el.classList.contains('flip')));
     await action(page, label).click();
     await expect(confirmation(page)).toBeVisible();
     await expect(confirmation(page).locator('.modal-title')).toHaveText(title);
@@ -41,12 +109,12 @@ for (const [label, title] of [['desistir', 'desistir da partida?'], ['reiniciar'
     await page.keyboard.press('Tab');
     await expect(confirmAction(page, 'cancelar')).toBeFocused();
     await cards.nth((await pairGroups(page))[2][0]).dispatchEvent('click');
-    expect(await cards.evaluateAll(elements => elements.map(el => el.className))).toEqual(before);
+    expect(await cards.evaluateAll(elements => elements.map(el => el.classList.contains('flip')))).toEqual(before);
     await confirmAction(page, 'cancelar').click();
     await expect(confirmation(page)).toBeHidden();
     await expect(controls(page)).toBeVisible();
     await expect(action(page, label)).toBeFocused();
-    expect(await cards.evaluateAll(elements => elements.map(el => el.className))).toEqual(before);
+    expect(await cards.evaluateAll(elements => elements.map(el => el.classList.contains('flip')))).toEqual(before);
     await finish(page);
     const rankings = await page.evaluate(() => JSON.parse(localStorage.getItem('memogato.rankings')));
     expect(rankings.easy[0].attempts).toBe(6);

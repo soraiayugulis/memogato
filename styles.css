@@ -96,6 +96,16 @@ body {
   transform: rotateY(180deg);
 }
 
+@keyframes card-shake {
+  0%, 100% { translate: 0; rotate: 0deg; }
+  20%, 60% { translate: -3px; rotate: -2deg; }
+  40%, 80% { translate: 3px; rotate: 2deg; }
+}
+
+.memory-card.matched {
+  animation: card-shake 1s ease-in-out .5s;
+}
+
 .front-face,
 .back-face {
   width: 100%;
@@ -424,4 +434,11 @@ body {
 .modal-button:focus-visible {
   outline: 3px solid var(--color-gray-700);
   outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memory-card,
+  .memory-card:active { transition: none; }
+  .memory-card:not(.flip):active { transform: none; }
+  .memory-card.matched { animation: none; }
 }
