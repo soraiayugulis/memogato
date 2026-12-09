@@ -132,9 +132,9 @@ test('confirmação usa o nível da aba inicial quando não é médio', async ({
   await button(page, 'start', 'meus recordes').click();
   await expect(modal(page, 'records').getByRole('tab', { name: 'fácil', exact: true })).toHaveAttribute('aria-selected', 'true');
   await button(page, 'records', 'limpar este nível').click();
-  await expect(modal(page, 'records').locator('.records-confirm')).toHaveText('apagar os recordes do fácil?');
+  await expect(modal(page, 'records').locator('.records-confirm')).toHaveText('apagar os recordes do nível fácil?');
   await button(page, 'records', 'apagar').click();
-  await expect(modal(page, 'records').locator('.records-empty')).toHaveText('nenhum recorde no fácil ainda. vamos jogar?');
+  await expect(modal(page, 'records').locator('.records-empty')).toHaveText('nenhum recorde no nível fácil ainda. vamos jogar?');
   await expect(button(page, 'records', 'limpar este nível')).toBeDisabled();
 });
 

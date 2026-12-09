@@ -3,20 +3,20 @@ const LEVEL_IDS = Object.freeze(['easy', 'medium', 'hard']);
 export const ACHIEVEMENTS = Object.freeze([
   Object.freeze({
     id: 'first-hard-completion',
-    name: 'desafio aceito!',
-    description: 'você concluiu o nível difícil pela primeira vez!',
+    nameKey: 'achievement.first-hard-completion.name',
+    descriptionKey: 'achievement.first-hard-completion.description',
     isSatisfied: completions => completions.hard >= 1
   }),
   Object.freeze({
     id: 'five-games-one-level',
-    name: 'de novo, de novo!',
-    description: 'você concluiu cinco partidas no mesmo nível!',
+    nameKey: 'achievement.five-games-one-level.name',
+    descriptionKey: 'achievement.five-games-one-level.description',
     isSatisfied: completions => LEVEL_IDS.some(level => completions[level] >= 5)
   }),
   Object.freeze({
     id: 'all-levels-played',
-    name: 'de tudo um pouco!',
-    description: 'você concluiu uma partida em cada nível!',
+    nameKey: 'achievement.all-levels-played.name',
+    descriptionKey: 'achievement.all-levels-played.description',
     isSatisfied: completions => LEVEL_IDS.every(level => completions[level] >= 1)
   })
 ]);

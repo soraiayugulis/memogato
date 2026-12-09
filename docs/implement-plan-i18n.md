@@ -1,6 +1,6 @@
 # MemoGato — Plano de implementação: Internacionalização (i18n)
 
-## Status: In Progress — Fase 0 commitada em `feature/i18n` (baseline verde, 136 specs; `tests/i18n.test.js` em RED por `ERR_MODULE_NOT_FOUND`). Fases 1–4 pendentes de autorização
+## Status: In Progress — Fases 0–3 commitadas em `feature/i18n` (`52b8f60` docs, `42135c7` testes, `a214005` strings.js, extração+en no commit seguinte). Auto-detecção ativa; `locale: 'pt-BR'` pinado no Playwright. Resta Fase 4 (specs por locale)
 ## Commit Authorization: Not authorized — cada fase exige revisão e autorização explícita antes do commit
 ## Specification: `docs/spec-i18n.md` — aprovada pelo usuário (com ajustes de tradução já incorporados)
 ## Agent Instructions: seguir Spec-Driven Development, TDD e `cascade-response-spec`

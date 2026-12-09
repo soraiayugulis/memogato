@@ -1,8 +1,8 @@
-export function createLevelTabs({ levels, selected, onChange }) {
+export function createLevelTabs({ levels, selected, onChange, ariaLabel }) {
   const tablist = document.createElement('div');
   tablist.className = 'level-tabs';
   tablist.setAttribute('role', 'tablist');
-  tablist.setAttribute('aria-label', 'dificuldade');
+  tablist.setAttribute('aria-label', ariaLabel);
 
   const ids = levels.map(level => level.id);
   const tabs = new Map();

@@ -15,6 +15,7 @@ import { createModal, createModalManager } from './modal.js';
 import { createRecordsModal } from './records-modal.js';
 import { createAchievementsModal } from './achievements-modal.js';
 import { createCardElement, waitForImage } from './card.js';
+import { createI18n } from './strings.js';
 
 function resolveStorage(storage) {
   if (storage !== undefined) return storage;
@@ -25,11 +26,14 @@ function resolveStorage(storage) {
   }
 }
 
-export function bootstrapMemoryGame(random = Math.random, storage) {
+export function bootstrapMemoryGame(random = Math.random, storage, i18n = createI18n()) {
   storage = resolveStorage(storage);
+  const { t } = i18n;
+  document.documentElement.lang = i18n.locale;
   const achievementProgress = createAchievementProgress({ storage });
   let achievementRound = null;
   const board = document.querySelector('.memory-game');
+  board.setAttribute('aria-label', t('app.boardLabel'));
 
   const VIEW = { START: 'start', LEVEL: 'level', PREPARING: 'preparing', PLAYING: 'playing', RECORDS: 'records', ACHIEVEMENTS: 'achievements', VICTORY: 'victory', CONFIRMING: 'confirming' };
   let view = VIEW.START;
@@ -46,11 +50,11 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
   const controls = document.createElement('div');
   controls.className = 'game-controls';
   controls.hidden = true;
-  const [quitButton, restartButton] = ['desistir', 'reiniciar'].map(label => {
+  const [quitButton, restartButton] = ['controls.quit', 'controls.restart'].map(key => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'modal-button';
-    button.textContent = label;
+    button.textContent = t(key);
     controls.appendChild(button);
     return button;
   });
@@ -101,7 +105,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
 
     const level = LEVELS[levelId];
     const deck = createDeck(levelId, random);
-    const elements = deck.map(createCardElement);
+    const elements = deck.map(card => createCardElement(card, t));
 
     try {
       await Promise.all(elements.flatMap(el => [...el.querySelectorAll('img')].map(waitForImage)));
@@ -135,16 +139,16 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
   let confirmationOrigin = null;
   const confirmModal = createModal({
     className: 'modal-confirm',
-    title: 'desistir da partida?',
+    title: t('confirm.quit.title'),
     onEscape: closeConfirmation,
     actions: [
-      { label: 'desistir', primary: true, onClick: () => {
+      { label: t('confirm.quit.action'), primary: true, onClick: () => {
         if (view !== VIEW.CONFIRMING || !pendingConfirm) return;
         const confirm = pendingConfirm;
         pendingConfirm = null;
         confirm();
       } },
-      { label: 'cancelar', onClick: closeConfirmation }
+      { label: t('nav.cancel'), onClick: closeConfirmation }
     ]
   });
   manager.register(confirmModal);
@@ -171,14 +175,14 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
 
   function confirmQuit() {
     openConfirmation({
-      title: 'desistir da partida?', confirmLabel: 'desistir',
+      title: t('confirm.quit.title'), confirmLabel: t('confirm.quit.action'),
       onConfirm: () => goToStart(), origin: quitButton
     });
   }
 
   quitButton.addEventListener('click', confirmQuit);
   restartButton.addEventListener('click', () => openConfirmation({
-    title: 'recomeçar esta partida?', confirmLabel: 'reiniciar',
+    title: t('confirm.restart.title'), confirmLabel: t('confirm.restart.action'),
     onConfirm: () => prepareRound(currentLevel, { focusTarget: restartButton }), origin: restartButton
   }));
   document.addEventListener('keydown', event => {
@@ -187,11 +191,11 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
 
   const startModal = createModal({
     className: 'modal-start',
-    title: 'vamos jogar!',
+    title: t('start.title'),
     actions: [
-      { label: 'começar', primary: true, onClick: openLevelSelection },
+      { label: t('start.play'), primary: true, onClick: openLevelSelection },
       {
-        label: 'meus recordes',
+        label: t('start.records'),
         primary: false,
         onClick: () => {
           records.open();
@@ -200,7 +204,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
         }
       },
       {
-        label: 'minhas conquistas',
+        label: t('start.achievements'),
         primary: false,
         onClick: () => {
           achievementsUi.open();
@@ -214,24 +218,25 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
 
   const levelModal = createModal({
     className: 'modal-level',
-    title: 'vamos jogar!',
+    title: t('level.select.title'),
     onEscape: () => goToStart(),
     actionsRow: [
-      { label: 'fácil!', className: 'modal-button--easy', onClick: () => prepareRound('easy') },
-      { label: 'médio!', className: 'modal-button--medium', onClick: () => prepareRound('medium') },
-      { label: 'difícil!', className: 'modal-button--hard', onClick: () => prepareRound('hard') }
+      { label: t('level.easy.exclaim'), className: 'modal-button--easy', onClick: () => prepareRound('easy') },
+      { label: t('level.medium.exclaim'), className: 'modal-button--medium', onClick: () => prepareRound('medium') },
+      { label: t('level.hard.exclaim'), className: 'modal-button--hard', onClick: () => prepareRound('hard') }
     ],
     actions: [
-      { label: 'voltar', primary: true, onClick: () => goToStart() }
+      { label: t('nav.back'), primary: true, onClick: () => goToStart() }
     ]
   });
   manager.register(levelModal);
 
-  const records = createRecordsModal({ storage, onExit: () => goToStart(startModal.actionButtons[1]) });
+  const records = createRecordsModal({ storage, i18n, onExit: () => goToStart(startModal.actionButtons[1]) });
   manager.register(records.modal);
 
   const achievementsUi = createAchievementsModal({
     achievementProgress,
+    i18n,
     onExitAchievements: () => goToStart(startModal.actionButtons[2]),
     onExitVictory: () => goToStart(),
     onPlayAgain: openLevelSelection
