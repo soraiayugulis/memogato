@@ -154,7 +154,7 @@ describe('vitória por nível (parte unitária de LV-11/LV-14)', () => {
     test(`LV-11: ${level} vence somente no último de ${expectedPairs} pares`, () => {
       const deck = createDeck(level, seededRandom(77));
       const state = createGameState(expectedPairs);
-      startRound(state, 1000);
+      startRound(state);
 
       const byPair = new Map();
       deck.forEach(card => {
@@ -182,7 +182,7 @@ describe('vitória por nível (parte unitária de LV-11/LV-14)', () => {
   test('LV-14: regras de seleção preservadas no nível difícil', () => {
     const deck = createDeck('hard', seededRandom(31));
     const state = createGameState(12);
-    startRound(state, 0);
+    startRound(state);
 
     const [a, b] = deck;
     assert.equal(selectCard(state, deck, a.key, 100).type, 'first-card-selected');
