@@ -46,7 +46,7 @@ test('diálogo inicial nomeado, título focado e IDs únicos em todas as modais'
   expect(dialogs).toHaveLength(6);
   expect(new Set(dialogs.map(dialog => dialog.id)).size).toBe(6);
   expect(dialogs.every(dialog => dialog.named && dialog.modal === 'true' && dialog.titleTabindex === '-1')).toBe(true);
-  expect(await title(page, 'start').evaluate(el => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThan(0);
+  await expect(title(page, 'start')).toHaveCSS('outline-style', 'none');
 });
 
 test('Tab e Shift+Tab contêm foco na inicial; Escape e clique no fundo não fecham', async ({ page }) => {

@@ -200,9 +200,8 @@ body {
   font-weight: 700;
 }
 
-.modal-title:focus-visible {
-  outline: 3px solid var(--color-gray-700);
-  outline-offset: 4px;
+.modal-title:focus {
+  outline: none;
 }
 
 .modal-body {
