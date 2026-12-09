@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pairGroups } from './pairs.js';
 
 const modal = (page, name) => page.locator(`.modal-${name}`);
 const title = (page, name) => modal(page, name).locator('.modal-title');
@@ -13,15 +14,7 @@ async function playEasy(page) {
 async function win(page) {
   await playEasy(page);
   const cards = page.locator('.memory-card');
-  const groups = await cards.evaluateAll(elements => {
-    const pairs = new Map();
-    elements.forEach((card, index) => {
-      const id = card.dataset.framework;
-      if (!pairs.has(id)) pairs.set(id, []);
-      pairs.get(id).push(index);
-    });
-    return [...pairs.values()];
-  });
+  const groups = await pairGroups(page);
   for (const [first, second] of groups) {
     await cards.nth(first).click();
     await cards.nth(second).click();
