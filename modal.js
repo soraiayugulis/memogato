@@ -82,7 +82,7 @@ export function createModalManager() {
     } else {
       backgroundState.forEach((inert, element) => { element.inert = inert; });
       backgroundState.clear();
-      if (focused.closest('.modal-overlay')) focused.blur();
+      if (focused instanceof Element && focused.closest('.modal-overlay')) focused.blur();
     }
   }
 
