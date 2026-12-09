@@ -12,6 +12,8 @@ O jogo continua 100% estático (HTML + CSS + JS puro, ES modules), funcionando i
 
 **Supersessão parcial (dez/2026):** a regra de top-5 **global** (Regra 3) e o formato de payload em array plano (Regra 4) foram substituídos por top-5 **por nível** e payload agrupado `{ easy, medium, hard }`, com reset do legado na primeira leitura. As decisões anteriores permanecem registradas abaixo. Ver `docs/spec-record-by-difficult.md`.
 
+**Supersessão parcial — controles de partida (dez/2026):** o cronômetro inicia na primeira seleção válida de carta e desconta pausas durante confirmações de desistência/reinício. Recordes anteriores permanecem sem migração ou recálculo. As decisões anteriores sobre o início do cronômetro são preservadas abaixo como histórico. Ver `docs/spec-game-control.md`.
+
 ## Escopo
 
 ### Dentro do escopo
