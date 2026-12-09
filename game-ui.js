@@ -403,9 +403,6 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
 
   function renderAchievements() {
     const { snapshot, persistenceStatus } = achievementProgress.getSnapshot();
-    const counter = document.createElement('p');
-    counter.className = 'achievement-counter';
-    counter.textContent = `${Object.keys(snapshot.unlockedAt).length} de ${ACHIEVEMENTS.length}`;
     const list = document.createElement('ul');
     list.className = 'achievement-list';
     for (const achievement of ACHIEVEMENTS) {
@@ -416,8 +413,8 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
     }
     const note = document.createElement('p');
     note.className = 'achievement-note';
-    note.textContent = 'o progresso conta a partir da chegada das conquistas. dados anteriores não entram na contagem.';
-    achievementsModal.body.replaceChildren(counter, list, note);
+    note.textContent = 'continue jogando para descobrir mais conquistas!';
+    achievementsModal.body.replaceChildren(list, note);
     appendProgressWarning(achievementsModal.body, persistenceStatus);
   }
 

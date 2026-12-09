@@ -210,27 +210,29 @@ body {
 }
 
 .achievement-text {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.achievement-state {
-  color: var(--color-gray-700);
-  font-size: .85rem;
+  text-align: center;
 }
 
 .achievement-name {
   margin: 4px 0;
+  padding-inline-end: 8px;
+  font-size: 1.125rem;
   font-weight: 700;
+  text-align: center;
 }
 
 .modal-achievements .modal-panel {
   width: min(440px, 94vw);
+  padding-inline: clamp(8px, 4vw, 24px);
   gap: 16px;
 }
 
-.achievement-counter {
-  font-weight: 700;
+.modal-achievements .modal-title {
+  font-size: clamp(1rem, 7.5vw, 2.5rem);
+  white-space: nowrap;
 }
 
 .achievement-note,

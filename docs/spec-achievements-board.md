@@ -30,7 +30,7 @@ Regras funcionais aprovadas vêm do estudo. A seção 12 registra a aprovação 
 ### Incluído — aprovado
 
 - Exatamente três conquistas, concedidas por conclusões posteriores à disponibilização da feature.
-- Álbum acessível pela inicial, cartões não interativos, contador global e aviso na vitória.
+- Álbum acessível pela inicial, cartões não interativos, sem contador visível e com aviso na vitória.
 - Persistência local independente de recordes; deduplicação de uma mesma conclusão.
 - Estado de sessão utilizável quando a gravação falhar, sem impedir a vitória.
 - Proteção contra revelação antecipada no conteúdo renderizado e acessível.
@@ -50,7 +50,7 @@ Ordem fixa, sem mover cartões desbloqueados para o início. IDs abaixo são a p
 
 | Posição | ID proposto | Nome revelado | Descrição revelada | Condição |
 |---|---|---|---|---|
-| 1 | `first-hard-completion` | `desafio aceito!` | `você concluiu o difícil pela primeira vez!` | `hard >= 1` |
+| 1 | `first-hard-completion` | `desafio aceito!` | `você concluiu o nível difícil pela primeira vez!` | `hard >= 1` |
 | 2 | `five-games-one-level` | `de novo, de novo!` | `você concluiu cinco partidas no mesmo nível!` | `easy >= 5` ou `medium >= 5` ou `hard >= 5` |
 | 3 | `all-levels-played` | `de tudo um pouco!` | `você concluiu uma partida em cada nível!` | Todos os três contadores `>= 1` |
 
@@ -160,17 +160,18 @@ Não introduzir coordenação, locks ou mesclagem via evento `storage` sem ampli
 ### 7.1 Inicial e álbum — aprovado
 
 - Inserir `minhas conquistas` depois de `meus recordes`; preservar `começar` como ação primária.
-- Abrir somente a modal do álbum, com título `minhas conquistas`, contador `<quantidade> de 3`, três cartões em lista vertical e botão `voltar` para a inicial.
+- Abrir somente a modal do álbum, com título `minhas conquistas` em linha única, sem corte ou reticências; tipografia responsiva deve permitir que caiba em 320px.
+- Exibir três cartões em lista vertical e botão `voltar` para a inicial, sem contador global ou progresso individual visível.
 - Ordem dos cartões segue o catálogo. Coroa à esquerda e texto à direita. Cartões não são botões nem entram na ordem de tabulação.
-- Contador só considera conquistas desbloqueadas; nenhum contador de nível é exposto.
-- Informar no álbum que o registro começou com a disponibilização da funcionalidade. Texto proposto: `o progresso conta a partir da chegada das conquistas. dados anteriores não entram na contagem.`
+- Rodapé: `continue jogando para descobrir mais conquistas!`. Não exibir o aviso anterior sobre início da contagem; a regra de contagem permanece inalterada.
+- Esses ajustes visuais foram solicitados pelo usuário após a primeira validação web da fase 5 e substituem a apresentação anteriormente aprovada.
 
 ### 7.2 Conteúdo permitido — aprovado
 
-- Bloqueado: `continue jogando pra descobrir...` e estado acessível `conquista ainda não descoberta`.
-- Desbloqueado: imagem original, nome e descrição do catálogo e estado acessível `conquista desbloqueada`.
+- Bloqueado: somente `conquista ainda não descoberta`, além da coroa cinza decorativa; sem mensagem complementar.
+- Desbloqueado: imagem original, nome e descrição do catálogo, sem o rótulo `conquista desbloqueada`. Nome ligeiramente maior que a descrição, centralizado com leve deslocamento para a esquerda; descrição centralizada na coluna de texto.
 - Não inserir conteúdo secreto em texto oculto, atributos `title`, `alt`, `aria-label`, IDs DOM descritivos, atributos `data-*` ou tooltips do cartão bloqueado.
-- Se o estado é informado em texto adjacente, a imagem é decorativa, com alternativa vazia; a máscara CSS também não substitui o texto de estado.
+- As coroas são decorativas, com alternativa vazia ou `aria-hidden`; o conteúdo textual permitido identifica a descoberta sem rótulo adicional nos cartões revelados.
 - O componente recebe apenas conteúdo genérico no estado bloqueado; não precisa receber o nome real para escondê-lo depois.
 
 ### 7.3 Vitória — aprovado, com determinismo proposto Q5
@@ -220,7 +221,7 @@ Os cenários abaixo definem comportamento esperado, não testes já implementado
 
 | ID | Dado | Quando | Então |
 |---|---|---|---|
-| AB-01 | Ausência de progresso e ranking antigo preenchido | Abrir álbum | `0 de 3`, três mensagens genéricas, nenhuma importação |
+| AB-01 | Ausência de progresso e ranking antigo preenchido | Abrir álbum | Três cartões com somente `conquista ainda não descoberta`, sem contador ou importação |
 | AB-02 | Inicial aberta | Acionar minhas conquistas e depois voltar | Somente uma modal visível por vez; inicial restaurada |
 | AB-03 | Cartão bloqueado | Inspecionar DOM e árvore acessível | Nenhum nome, descrição, condição ou nível-alvo secreto renderizado |
 | AB-04 | Progresso zerado | Iniciar, abandonar ou falhar preparação | Todos os contadores permanecem zero |

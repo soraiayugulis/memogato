@@ -4,7 +4,7 @@ export const ACHIEVEMENTS = Object.freeze([
   Object.freeze({
     id: 'first-hard-completion',
     name: 'desafio aceito!',
-    description: 'você concluiu o difícil pela primeira vez!',
+    description: 'você concluiu o nível difícil pela primeira vez!',
     isSatisfied: completions => completions.hard >= 1
   }),
   Object.freeze({

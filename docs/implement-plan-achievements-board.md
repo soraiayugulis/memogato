@@ -1,11 +1,11 @@
 # MemoGato — Plano de implementação: Achievements Board
 
-## Status: In Progress — fases 0–4 concluídas e aprovadas; continuidade para fase 5 pendente
-## Commit Authorization: Authorized — somente commit da fase 4; fases 0–3 já commitadas
+## Status: In Progress — fase 5 parcialmente verificada; aceitação manual/Android bloqueada
+## Commit Authorization: Authorized — checkpoint web/visual da fase 5; aceitação manual permanece pendente
 ## Specification: `docs/spec-achievements-board.md` — aprovada pelo usuário
 ## Agent Instructions: seguir Spec-Driven Development, TDD e `cascade-response-spec`
 
-Este plano transforma a especificação aprovada em entregas incrementais para o álbum de três conquistas. **Plano e matriz Android aprovados; continuidade para a fase 4 autorizada pelo usuário.** A execução desta rodada limita-se à fase 4; fases seguintes dependem de seus gates e da continuidade solicitada pelo usuário. Commits, push, PR e merge exigem suas respectivas autorizações; não são ações automáticas ao concluir uma fase.
+Este plano transforma a especificação aprovada em entregas incrementais para o álbum de três conquistas. **Continuidade para a fase 5 e execução específica de `build:web` autorizadas pelo usuário.** Verificações web concluídas; zoom real, leitores de tela e Android continuam pendentes por indisponibilidade do ambiente manual. Não encerrar a fase nem declarar aceitação Android sem essas evidências. Commits, sync, APK, instalação, push, PR e merge continuam exigindo suas respectivas autorizações.
 
 Base: análise da `main` em `f0fafc2`, complementada pela leitura dos testes UI e da configuração Android. O projeto usa JavaScript ES modules sem framework, `node:test`, Playwright e Capacitor. Não adicionar dependências para esta feature.
 
@@ -219,8 +219,8 @@ Para anunciar novidades sem duplicação: título da vitória recebe foco; mensa
 **Arquivos:** `achievement-card.js`, `styles.css`, `tests/ui/achievement-card.spec.js`.
 
 **Testes antes do componente:**
-- Bloqueado renderiza somente mensagem e estado genéricos, sem nomes reais em texto/atributos/descendentes ocultos.
-- Revelado usa textos exatos, coroa original decorativa e estado textual; nenhum botão/tabstop ou data.
+- Bloqueado renderiza somente `conquista ainda não descoberta`, sem nomes reais em texto/atributos/descendentes ocultos.
+- Revelado usa nome e descrição exatos e coroa original decorativa, sem rótulo de estado, botão/tabstop ou data.
 - Cartão não acessa storage; múltiplos cartões não geram IDs duplicados.
 
 Implementar lista vertical, coroa à esquerda, texto à direita e máscara cinza opaca como candidata. Prever comparação com filtro na fase 5 sem adicionar seletor de tratamento ao produto. Estilos específicos não alteram dimensões de recordes. Texto não herda baixa opacidade da coroa.
@@ -231,12 +231,12 @@ Implementar lista vertical, coroa à esquerda, texto à direita e máscara cinza
 
 **Passos TDD:**
 1. Acrescentar teste falho para terceiro botão após recordes, mantendo começar primário.
-2. Adicionar estado de navegação do álbum e modal com contador, lista e voltar; renderizar snapshot em memória sempre ao abrir.
+2. Adicionar estado de navegação do álbum e modal com lista e voltar, sem contador; renderizar snapshot em memória sempre ao abrir.
 3. Usar modelo genérico para bloqueados, sem serializar catálogo ou IDs secretos no DOM.
-4. Exibir aviso aprovado de início da contagem; estado de storage no álbum deve ser o mesmo da vitória.
+4. Exibir rodapé aprovado `continue jogando para descobrir mais conquistas!`; estado de storage no álbum deve ser o mesmo da vitória.
 5. Completar testes de foco/retorno e Escape do álbum.
 
-**Testes:** AB-01–03, AB-13–14, AB-20–22; três mensagens genéricas no estado vazio e contadores de `0 de 3` a `3 de 3`. Testar nomes secretos no álbum inteiro, não apenas no texto visível.
+**Testes:** AB-01–03, AB-13–14, AB-20–22; três mensagens genéricas no estado vazio, sem contador, e nomes revelados nos estados parciais/completo. Testar nomes secretos no álbum inteiro, não apenas no texto visível. Apresentação ajustada após a primeira validação da fase 5; evidências históricas abaixo preservam o comportamento da entrega original.
 
 ### 4.3 Integrar conclusão e avisos
 
@@ -339,18 +339,18 @@ Testar vitória fora do top-5; limpar ranking de cada nível sem tocar o snapsho
 
 - [x] Baseline unitária/UI reproduzida e débitos de ranking legado corrigidos.
 - [x] Matriz Android/WebView de testes registrada e aceita, sem confundir minSdk com suporte; aparelhos/providers concretos serão registrados na fase 5.
-- [ ] Três conquistas e textos exatos, contagem exclusiva de conclusões posteriores à feature.
-- [x] Limiares, desbloqueio múltiplo, ordem e primeira data cobertos no domínio (fase 1); integração UI permanece nas fases 4–5.
+- [x] Três conquistas e textos exatos, contagem exclusiva de conclusões posteriores à feature coberta no domínio e na web.
+- [x] Limiares, desbloqueio múltiplo, ordem e primeira data cobertos no domínio e integração UI.
 - [x] Snapshot estrito e independente; nenhum overwrite de dados inválidos/inacessíveis no controlador (fase 2).
-- [x] Duplicatas, cancelamentos e escrita falha não geram contagem dupla no controlador (fase 2); integração em vitória permanece na fase 4.
-- [ ] Álbum sem dicas em DOM/atributos/acessibilidade e sem progresso individual.
-- [ ] Avisos singular/múltiplo e falhas corretos, sem resíduos na vitória seguinte.
-- [ ] Limpar qualquer ranking preserva integralmente o álbum.
-- [x] Semântica das modais existentes, restauração de foco e isolamento do fundo cobertos em Chromium (fase 3); álbum e validação com leitor de tela/Android permanecem nas fases 4–5.
-- [ ] Coroa aprovada visualmente no navegador e Android; 320px/200%/paisagem validados.
-- [ ] Pacote contém módulos/assets e funciona offline no Android-alvo.
-- [ ] Testes completos e validação manual registrados com resultados reais.
-- [ ] Usuário revisou entrega antes de qualquer commit.
+- [x] Duplicatas, cancelamentos e escrita falha não geram contagem dupla no controlador e integração web.
+- [x] Álbum sem dicas em DOM/atributos/semântica acessível e sem progresso individual; leitura com tecnologia assistiva real permanece pendente.
+- [x] Avisos singular/múltiplo e falhas corretos na web, sem resíduos na vitória seguinte.
+- [x] Limpar cada ranking preserva integralmente o álbum na integração web.
+- [x] Semântica das cinco modais, restauração de foco e isolamento do fundo cobertos em Chromium; leitor de tela/Android permanecem pendentes.
+- [ ] Aceitação visual final: máscara aprovada pelo usuário somente no desktop; 320px/paisagem automatizados; zoom real de 200% e WebView pendentes.
+- [ ] Pacote web contém módulos/assets e passou na integração; offline no Android-alvo ainda não verificado.
+- [ ] Testes completos e validação manual integral registrados com resultados reais; etapa manual bloqueada.
+- [x] Usuário revisou os ajustes visuais e autorizou checkpoint web da fase 5; aceitação manual integral continua pendente.
 
 ## 12. Evidências e status de execução
 
@@ -462,13 +462,39 @@ Na fase 5, registrar para cada execução: modelo/AVD, Android/API, build, níve
 - Resultado final `npm run test:all`: **138 unitários e 95 UI passaram**, sem skips. São 3 novos testes de cartão e 15 de integração/manifesto; expectativas de smoke/teclado adaptadas a três ações e cinco modais.
 - Pendentes da fase 5: aprovação visual da coroa, 320px/zoom real, leitores de tela, pacote/offline e Android. Nenhum build, sync, APK, remoção de `www` ou teste Android executado; build destrutivo exige autorização específica.
 
-### 12.7 Autorizações e continuidade
+### 12.7 Fase 5 — web verificada; aceitação integral bloqueada
 
-- Fases 0–4 concluídas; fase 5 não iniciada.
-- Commits anteriores na branch única: `bf26a94`, `bbe78a1`, `11c6b99` e `b994f1d` (fases 0–3).
-- Fase 4 revisada e aprovada pelo usuário, com commit separado autorizado na mesma branch. A autorização não se estende a commits futuros, push ou merge.
-- Continuidade para a fase 5 pendente. Build destrutivo, sync e APK continuam dependendo de autorização específica; nenhuma remoção de `www` ou limpeza de dados foi executada.
+- Criado `tests/ui/achievement-acceptance.spec.js` com 12 cenários: álbuns bloqueado/completo em 320×568, 320×480, 568×320 e 1024×768; duas vitórias com múltiplos desbloqueios e falha de escrita em telas pequenas; contraste; imports/assets no diretório da entrada.
+- Verificados ausência de overflow horizontal, ordem vertical dos cartões, alcance do terceiro botão/voltar por teclado e texto com contraste mínimo de 4,5:1. Não foi necessária alteração de código de produção.
+- `tests/ui/achievements.spec.js` aceita `MEMOGATO_TEST_ENTRY`, permitindo executar os mesmos cenários reais de conclusão/persistência contra fonte e pacote, sem API de debug no produto.
+- `npm test`: **138 passaram**. `npm run test:ui -- --reporter=dot`: **107 passaram**. Nenhum skip.
+- Usuário autorizou explicitamente apagar/recriar `www` via `npm run build:web`; comando executado com sucesso uma vez. `www` permanece ignorado pelo Git. Não houve sync, APK, instalação nem limpeza de dados de app.
+- `MEMOGATO_TEST_ENTRY=/www/index.html npm run test:ui -- achievements.spec.js achievement-acceptance.spec.js --reporter=dot`: **27 passaram**. Inclui integração de vitórias/reload/falhas e validação de módulos, PNG, fontes e ausência de requisições externas no fluxo testado.
+- Inspeção visual em navegador desktop integrado: viewport 405×753, DPR 2, Chromium 150/Electron 43. Comparação temporária entre máscara e filtro foi mostrada na sessão, sem seletor ou mudança no produto; removida após a comparação. Usuário escolheu **manter máscara no desktop**. Aprovação WebView permanece pendente.
+- Zoom real de 200% não executado: ferramenta recusou envio do atalho por falta de foco mesmo após ativação/clique. Não houve substituição por CSS zoom ou viewport menor apresentada como equivalente.
+- Android indisponível: `adb devices -l` sem aparelho e `avdmanager list avd` sem AVD. Nenhuma imagem/SDK foi instalada ou alterada. Não há evidência de execução nos Androids da matriz nem de TalkBack/offline do APK.
+- Usuário informou **sem acesso agora** à validação manual desktop/Android. Leitor de tela real, zoom real, WebView e offline ficam bloqueados, não aprovados implicitamente.
+- Pacote servido localmente e sem dependências externas no fluxo testado não comprova APK offline nem primeira visita web offline. Esses critérios continuam abertos.
 
-## 13. Revisão necessária
+### 12.8 Revisão visual solicitada após a validação web
 
-**Fase 4 aprovada e commit autorizado. Solicitar continuidade antes de iniciar a fase 5.** Aprovação não autoriza push, merge, remoção de `www`, limpeza de dados ou funcionalidades fora da especificação.
+- Título `minhas conquistas` em linha única, com tamanho responsivo e sem corte/reticências. Removido contador; rodapé substituído por `continue jogando para descobrir mais conquistas!`.
+- Cartão bloqueado contém somente `conquista ainda não descoberta`. Revelado não mostra rótulo de estado; nome em 18px centralizado com deslocamento visual de 4px para a esquerda e descrição em 16px centralizada, preservando a coroa à esquerda.
+- Primeira descrição alterada para `você concluiu o nível difícil pela primeira vez!`. Demais nomes/descrições preservados para revisão. IDs, condições, contadores internos e formato persistido não foram alterados.
+- TDD confirmou quebra do título, textos antigos, contador, fonte de mesmo tamanho, alinhamento e descrição antiga antes das respectivas mudanças.
+- Regressão atual na fonte: **138 unitários e 107 UI passaram**, sem skips. Testes verificam linha única e ausência de overflow nas dimensões de aceitação, conteúdo exato e alinhamentos distintos de nome/descrição.
+- `www` não foi recriado após esses ajustes: os 27 testes de pacote da seção anterior correspondem à versão anterior, não certificam esta revisão. Novo build destrutivo exige nova autorização específica.
+- Segunda página com outras conquistas foi apenas analisada para responder à dúvida do usuário; não foi implementada. Futuras regras exigirão política de migração compatível com a validação estrita dos snapshots existentes.
+
+### 12.9 Autorizações e continuidade
+
+- Fases 0–4 concluídas e commitadas na branch única: `bf26a94`, `bbe78a1`, `11c6b99`, `b994f1d` e `cad62da`.
+- Fase 5 em andamento: parte web verificada; aceitação manual/Android bloqueada. Usuário aprovou o resultado visual e autorizou o commit parcial dos ajustes e testes web na mesma branch; isso não encerra a fase nem autoriza push, build ou commits futuros.
+- A autorização específica de `build:web` foi utilizada nesta rodada; não se estende a nova remoção, sync, APK, instalação ou limpeza de dados.
+
+## 13. Pendências para encerrar a fase 5
+
+1. Quando houver acesso, validar zoom real de 200% pelo navegador e leitor de tela desktop: inicial, cartões sem dicas, retorno de foco e aviso de vitória anunciado uma vez. Registrar navegador/SO/tecnologia assistiva e resultados reais.
+2. Disponibilizar aparelho/AVD de teste compatível com a matriz aceita e confirmar autorizações específicas para build/sync/APK/instalação, sem apagar dados existentes. Registrar modelo, API, patch de segurança e provider/versão do WebView.
+3. Validar máscara, TalkBack, navegação, persistência, limpeza de recordes independente e APK offline após instalação, incluindo fechar/reabrir sem rede.
+4. Após as validações pendentes, submeter a aceitação integral da fase 5 à revisão. O commit parcial web/visual foi autorizado; commits complementares exigem nova autorização. Não declarar a fase concluída apenas pelos testes web verdes.
