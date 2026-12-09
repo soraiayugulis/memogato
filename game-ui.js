@@ -6,6 +6,8 @@ import {
   selectCard,
   resolveMismatch,
   startRound,
+  pauseRound,
+  resumeRound,
   saveRound
 } from './scripts.js';
 import { createAchievementProgress } from './achievement-progress.js';
@@ -29,7 +31,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
   let achievementRound = null;
   const board = document.querySelector('.memory-game');
 
-  const VIEW = { START: 'start', LEVEL: 'level', PREPARING: 'preparing', PLAYING: 'playing', RECORDS: 'records', ACHIEVEMENTS: 'achievements', VICTORY: 'victory' };
+  const VIEW = { START: 'start', LEVEL: 'level', PREPARING: 'preparing', PLAYING: 'playing', RECORDS: 'records', ACHIEVEMENTS: 'achievements', VICTORY: 'victory', CONFIRMING: 'confirming' };
   let view = VIEW.START;
   let state = null;
   let currentLevel = null;
@@ -41,6 +43,23 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
   let roundToken = 0;
 
   const manager = createModalManager();
+  const controls = document.createElement('div');
+  controls.className = 'game-controls';
+  controls.hidden = true;
+  const [quitButton, restartButton] = ['desistir', 'reiniciar'].map(label => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'modal-button';
+    button.textContent = label;
+    controls.appendChild(button);
+    return button;
+  });
+  document.body.appendChild(controls);
+
+  function setView(next) {
+    view = next;
+    controls.hidden = view !== VIEW.PLAYING;
+  }
 
   function cancelRound() {
     achievementProgress.cancelRound(achievementRound);
@@ -61,21 +80,23 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
 
   function goToStart(focusTarget = startModal.actionButtons[0]) {
     cancelRound();
-    view = VIEW.START;
+    setView(VIEW.START);
     manager.showOnly(startModal, focusTarget);
   }
 
   function openLevelSelection() {
     cancelRound();
-    view = VIEW.LEVEL;
+    setView(VIEW.LEVEL);
     manager.showOnly(levelModal);
   }
 
-  async function prepareRound(levelId) {
+  async function prepareRound(levelId, { focusTarget } = {}) {
+    clearTimeout(mismatchTimer);
+    mismatchTimer = null;
     achievementProgress.cancelRound(achievementRound);
     achievementRound = null;
     const token = ++roundToken;
-    view = VIEW.PREPARING;
+    setView(VIEW.PREPARING);
     manager.showOnly(null);
 
     const level = LEVELS[levelId];
@@ -104,10 +125,65 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
 
     state = createGameState(level.pairs);
     currentLevel = levelId;
-    view = VIEW.PLAYING;
+    setView(VIEW.PLAYING);
     startRound(state);
     achievementRound = achievementProgress.beginRound(levelId);
+    focusTarget?.focus();
   }
+
+  let pendingConfirm = null;
+  let confirmationOrigin = null;
+  const confirmModal = createModal({
+    className: 'modal-confirm',
+    title: 'desistir da partida?',
+    onEscape: closeConfirmation,
+    actions: [
+      { label: 'cancelar', primary: true, onClick: closeConfirmation },
+      { label: 'desistir', onClick: () => {
+        if (view !== VIEW.CONFIRMING || !pendingConfirm) return;
+        const confirm = pendingConfirm;
+        pendingConfirm = null;
+        confirm();
+      } }
+    ]
+  });
+  manager.register(confirmModal);
+
+  function openConfirmation({ title, confirmLabel, onConfirm, origin }) {
+    if (view !== VIEW.PLAYING) return;
+    confirmModal.titleElement.textContent = title;
+    confirmModal.actionButtons[1].textContent = confirmLabel;
+    pendingConfirm = onConfirm;
+    confirmationOrigin = origin;
+    setView(VIEW.CONFIRMING);
+    pauseRound(state);
+    manager.showOnly(confirmModal, confirmModal.actionButtons[0]);
+  }
+
+  function closeConfirmation() {
+    if (view !== VIEW.CONFIRMING) return;
+    pendingConfirm = null;
+    manager.showOnly(null);
+    setView(VIEW.PLAYING);
+    resumeRound(state);
+    confirmationOrigin.focus();
+  }
+
+  function confirmQuit() {
+    openConfirmation({
+      title: 'desistir da partida?', confirmLabel: 'desistir',
+      onConfirm: () => goToStart(), origin: quitButton
+    });
+  }
+
+  quitButton.addEventListener('click', confirmQuit);
+  restartButton.addEventListener('click', () => openConfirmation({
+    title: 'recomeçar esta partida?', confirmLabel: 'reiniciar',
+    onConfirm: () => prepareRound(currentLevel, { focusTarget: restartButton }), origin: restartButton
+  }));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && view === VIEW.PLAYING && !manager.active) confirmQuit();
+  });
 
   const startModal = createModal({
     className: 'modal-start',
@@ -119,7 +195,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
         primary: false,
         onClick: () => {
           records.open();
-          view = VIEW.RECORDS;
+          setView(VIEW.RECORDS);
           manager.showOnly(records.modal);
         }
       },
@@ -128,7 +204,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
         primary: false,
         onClick: () => {
           achievementsUi.open();
-          view = VIEW.ACHIEVEMENTS;
+          setView(VIEW.ACHIEVEMENTS);
           manager.showOnly(achievementsUi.achievementsModal);
         }
       }
@@ -192,7 +268,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
           level: currentLevel
         });
         achievementsUi.renderVictory(progressResult);
-        view = VIEW.VICTORY;
+        setView(VIEW.VICTORY);
         manager.showOnly(achievementsUi.victoryModal);
       }
       return;
@@ -222,7 +298,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
     if (card && board.contains(card)) handleCardClick.call(card);
   });
 
-  view = VIEW.START;
+  setView(VIEW.START);
   manager.showOnly(startModal);
 }
 
