@@ -43,7 +43,9 @@ async function finishRound(page) {
 }
 
 async function storedRankings(page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('memogato.rankings') || '[]'));
+  return page.evaluate(() => JSON.parse(
+    localStorage.getItem('memogato.rankings') || '{"easy":[],"medium":[],"hard":[]}'
+  ));
 }
 
 test.describe('LV-01/LV-38: início abre seleção de nível', () => {
@@ -55,7 +57,7 @@ test.describe('LV-01/LV-38: início abre seleção de nível', () => {
     await expect(levelModal(page)).toBeVisible();
     await expect(levelModal(page).locator('.modal-title')).toHaveText('vamos jogar!');
     await expect(flipped(page)).toHaveCount(0);
-    expect(await storedRankings(page)).toHaveLength(0);
+    expect(await storedRankings(page)).toEqual({ easy: [], medium: [], hard: [] });
   });
 });
 
@@ -83,7 +85,7 @@ test.describe('LV-02/LV-03: estrutura e retorno da modal de nível', () => {
 
     await expect(levelModal(page)).toBeHidden();
     await expect(startModal(page)).toBeVisible();
-    expect(await storedRankings(page)).toHaveLength(0);
+    expect(await storedRankings(page)).toEqual({ easy: [], medium: [], hard: [] });
   });
 });
 
@@ -96,7 +98,7 @@ test.describe('LV-04: cartas bloqueadas com modal aberta', () => {
     const flippedCount = await flipped(page).count();
     await cards(page).first().dispatchEvent('click');
     expect(await flipped(page).count()).toBe(flippedCount);
-    expect(await storedRankings(page)).toHaveLength(1);
+    expect(Object.values(await storedRankings(page)).flat()).toHaveLength(1);
   });
 });
 
@@ -118,7 +120,7 @@ test.describe('LV-15/LV-31/LV-32: seleção obrigatória no replay', () => {
     await victoryModal(page).getByRole('button', { name: 'mais uma vez!' }).click();
     await expect(victoryModal(page)).toBeHidden();
     await expect(levelModal(page)).toBeVisible();
-    expect((await storedRankings(page)).length).toBe(1);
+    expect(Object.values(await storedRankings(page)).flat()).toHaveLength(1);
   });
 
   test('voltar na seleção aberta por mais uma vez! retorna à inicial', async ({ page }) => {
@@ -131,19 +133,27 @@ test.describe('LV-15/LV-31/LV-32: seleção obrigatória no replay', () => {
 
     await expect(levelModal(page)).toBeHidden();
     await expect(startModal(page)).toBeVisible();
-    expect(await storedRankings(page)).toHaveLength(1);
+    expect(Object.values(await storedRankings(page)).flat()).toHaveLength(1);
   });
 });
 
 test.describe('LV-16: vitória persiste o nível jogado', () => {
   for (const level of ['easy', 'medium', 'hard']) {
-    test(`registro gravado com level "${level}"`, async ({ page }) => {
+    test(`registro gravado somente na lista "${level}"`, async ({ page }) => {
       await openLevelModal(page);
       await chooseLevel(page, level);
       await finishRound(page);
 
-      const [record] = await storedRankings(page);
-      expect(record.level).toBe(level);
+      const rankings = await storedRankings(page);
+      expect(rankings[level]).toHaveLength(1);
+      for (const other of Object.keys(LEVEL_BUTTON).filter(id => id !== level)) {
+        expect(rankings[other]).toEqual([]);
+      }
+      expect(rankings[level][0]).toEqual({
+        date: expect.any(String),
+        attempts: LEVEL_CARDS[level] / 2,
+        durationMs: expect.any(Number)
+      });
     });
   }
 });
@@ -165,7 +175,9 @@ test.describe('LV-33: matriz de nove transições após vitória', () => {
         await finishRound(page);
 
         const rankings = await storedRankings(page);
-        expect(rankings.map(r => r.level).sort()).toEqual([next, previous].sort());
+        for (const level of Object.keys(LEVEL_BUTTON)) {
+          expect(rankings[level]).toHaveLength(Number(level === previous) + Number(level === next));
+        }
       });
     }
   }
@@ -180,7 +192,7 @@ test.describe('LV-34/LV-35: cancelamentos e navegação entre modais', () => {
       await levelModal(page).getByRole('button', { name: 'voltar' }).click();
       await expect(startModal(page)).toBeVisible();
     }
-    expect(await storedRankings(page)).toHaveLength(0);
+    expect(await storedRankings(page)).toEqual({ easy: [], medium: [], hard: [] });
 
     await startModal(page).getByRole('button', { name: 'começar' }).click();
     await chooseLevel(page, 'easy');
@@ -208,8 +220,9 @@ test.describe('LV-34/LV-35: cancelamentos e navegação entre modais', () => {
     await finishRound(page);
 
     const rankings = await storedRankings(page);
-    expect(rankings).toHaveLength(2);
-    expect(rankings.map(r => r.level)).toEqual(['medium', 'easy']);
+    expect(rankings.medium).toHaveLength(1);
+    expect(rankings.easy).toHaveLength(1);
+    expect(rankings.hard).toEqual([]);
   });
 });
 
@@ -233,7 +246,7 @@ test.describe('LV-36: espera na seleção não conta na duração', () => {
     await cards(page).nth(second).click();
     await expect(victoryModal(page)).toBeVisible();
 
-    const [record] = await storedRankings(page);
+    const { easy: [record] } = await storedRankings(page);
     expect(record.durationMs).toBeLessThan(30000);
   });
 });
@@ -245,7 +258,7 @@ test.describe('LV-37: vitória não duplica resultado', () => {
     await finishRound(page);
 
     await cards(page).first().dispatchEvent('click');
-    expect(await storedRankings(page)).toHaveLength(1);
+    expect(Object.values(await storedRankings(page)).flat()).toHaveLength(1);
   });
 });
 
@@ -264,7 +277,7 @@ test.describe('LV-41/LV-42: falha de imagem retorna à inicial', () => {
       await expect(startModal(page)).toBeVisible();
       await expect(levelModal(page)).toBeHidden();
       await expect(cards(page)).toHaveCount(0);
-      expect(await storedRankings(page)).toHaveLength(0);
+      expect(await storedRankings(page)).toEqual({ easy: [], medium: [], hard: [] });
 
       await page.unroute('**/img/memogato-*.jpeg');
       await startModal(page).getByRole('button', { name: 'começar' }).click();
@@ -278,7 +291,7 @@ test.describe('LV-41/LV-42: falha de imagem retorna à inicial', () => {
 
       await expect(startModal(page)).toBeVisible();
       await expect(cards(page)).toHaveCount(0);
-      expect(await storedRankings(page)).toHaveLength(0);
+      expect(await storedRankings(page)).toEqual({ easy: [], medium: [], hard: [] });
     });
   }
 
@@ -290,7 +303,7 @@ test.describe('LV-41/LV-42: falha de imagem retorna à inicial', () => {
 
     await expect(startModal(page)).toBeVisible();
     await expect(cards(page)).toHaveCount(0);
-    expect(await storedRankings(page)).toHaveLength(0);
+    expect(await storedRankings(page)).toEqual({ easy: [], medium: [], hard: [] });
 
     await startModal(page).getByRole('button', { name: 'começar' }).click();
     await expect(levelModal(page)).toBeVisible();
@@ -308,7 +321,7 @@ test.describe('FL-01: retorno direto da vitória à inicial', () => {
       await expect(victoryModal(page)).toBeHidden();
       await expect(startModal(page)).toBeVisible();
       await expect(levelModal(page)).toBeHidden();
-      expect(await storedRankings(page)).toHaveLength(1);
+      expect(Object.values(await storedRankings(page)).flat()).toHaveLength(1);
 
       await startModal(page).getByRole('button', { name: 'começar' }).click();
       await expect(levelModal(page)).toBeVisible();

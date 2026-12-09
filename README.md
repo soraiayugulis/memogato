@@ -2,7 +2,7 @@
 
 **MemoGato** é um jogo da memória com tema de gatos, desenvolvido em **JavaScript puro** (ES Modules), HTML5 e CSS3 — sem frameworks nem dependências de runtime.
 
-Três níveis de dificuldade, flip 3D, tipografia Fredoka e ranking local das 5 melhores rodadas priorizando a maior dificuldade (menos viradas em menos tempo dentro do mesmo nível).
+Três níveis de dificuldade, flip 3D, tipografia Fredoka, ranking local das 5 melhores rodadas por nível e álbum local de conquistas descobertas ao concluir partidas.
 
 ## Screenshots
 
@@ -28,18 +28,31 @@ Três níveis de dificuldade, flip 3D, tipografia Fredoka e ranking local das 5 
 
 <img src="img/screenshots/memogato-screen-win.png" alt="Modal de vitória" width="600">
 
-*Vitória: "muito bem!" com opções de jogar mais uma vez ou voltar.*
+*Vitória: "muito bem!", aviso de nova conquista e opções de jogar mais uma vez ou voltar.*
 
 <img src="img/screenshots/memogato-screen-records.png" alt="Modal de recordes" width="600">
 
-*Recordes: top-5 por dificuldade com coluna nível, coroa no primeiro lugar e duração (mm:ss).*
+*Recordes: top-5 por dificuldade, com abas para consultar e limpar cada nível separadamente.*
+
+<img src="img/screenshots/memogato-screen-achievements.png" alt="Álbum com desafio aceito! desbloqueado e duas conquistas ainda não descobertas" width="600">
+
+*Conquistas: descubra os cartões conforme joga, sem revelar antecipadamente suas condições.*
 
 ## Como Jogar
 
 1. Clique em **começar** na modal inicial e escolha a dificuldade: **fácil!** (6 pares), **médio!** (9 pares) ou **difícil!** (12 pares). Toda partida exige nova escolha.
 2. Vire duas cartas por tentativa: pares permanecem abertos; erros desviram após 1,5s.
-3. Encontre todos os pares do nível. Cada rodada registrada no ranking soma tentativas + segundos — quanto menor, melhor; níveis maiores têm prioridade.
-4. Veja suas 5 melhores rodadas em **meus recordes** (persistido em `localStorage`).
+3. Encontre todos os pares do nível. Cada rodada registrada no ranking soma tentativas + segundos — quanto menor, melhor, dentro da dificuldade selecionada.
+4. Veja suas 5 melhores rodadas por dificuldade em **meus recordes** (persistido em `localStorage`).
+5. Abra **minhas conquistas** na inicial para consultar o álbum. Os três cartões revelam nome e descrição somente após o desbloqueio; novas descobertas são anunciadas na vitória, sem abrir outra modal.
+
+## Conquistas e progresso local
+
+- Conclua partidas e explore as dificuldades para fazer novas descobertas.
+- O álbum começa com três cartões bloqueados. Cada descoberta revela seu nome e descrição e é anunciada na vitória.
+- Recordes e conquistas ficam salvos no próprio navegador ou aparelho, sem conta ou sincronização entre dispositivos.
+- Limpar os recordes não apaga as conquistas. Limpar os dados do navegador/app pode apagar ambos.
+- Se não for possível salvar o progresso, o jogo avisa que as novas descobertas podem ser perdidas ao fechar.
 
 ## Rodando o jogo
 
@@ -58,7 +71,7 @@ npm run test:all  # unitários + UI
 
 ## Gerando o APK de debug (Android)
 
-Empacotado com [Capacitor](https://capacitorjs.com/). Pré-requisitos: Node.js, JDK 17+, Android SDK.
+Empacotado com [Capacitor](https://capacitorjs.com/). Pré-requisitos: Node.js, JDK 21 e Android SDK compatível com o projeto gerado pelo Capacitor.
 
 ```bash
 npm install         # tooling do Capacitor
@@ -74,9 +87,13 @@ APK em `android/app/build/outputs/apk/debug/app-debug.apk` (`adb install`).
 |---------|------------------|
 | `index.html` | Contêiner do tabuleiro — as cartas são renderizadas por rodada conforme o nível |
 | `scripts.js` | Lógica pura testável: níveis, seleção de imagens, máquina de estados, `selectCard`, tentativas, cronômetro, ranking e persistência |
-| `game-ui.js` | DOM: componente de modal reutilizável (inicial/nível/recordes/vitória), navegação, reconstrução do tabuleiro e binding dos eventos |
+| `game-ui.js` | Modais acessíveis (inicial/nível/recordes/conquistas/vitória), navegação, tabuleiro e integração das conclusões |
+| `achievements.js` | Catálogo, regras puras e validação do progresso |
+| `achievement-progress.js` | Persistência independente, identidade de partida, deduplicação e retry |
+| `achievement-card.js` | Cartão não interativo, sem revelar conteúdo bloqueado |
+| `level-tabs.js` | Abas acessíveis de dificuldade dos recordes |
 | `styles.css` | Layout responsivo, flip 3D, `@font-face` Fredoka local e modais |
-| `fonts/` | Fredoka (woff2) empacotada localmente — funciona offline no APK |
+| `fonts/` | Fredoka (woff2) empacotada localmente, sem dependência de CDN |
 | `img/` | Catálogo das 12 frentes (`memogato-a` a `l`), verso, coroa do top 1 e screenshots |
 | `tests/` | Testes `node:test` da lógica, da rodada, do ranking e dos níveis |
 | `tests/ui/` | Suíte Playwright em navegador real: fluxos, matriz de transições, grids e falhas de imagem |
