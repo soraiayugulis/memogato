@@ -1,7 +1,7 @@
 # MemoGato — Plano de implementação: Achievements Board
 
 ## Status: In Progress — fase 5 parcialmente verificada; aceitação manual/Android bloqueada
-## Commit Authorization: Authorized — checkpoint web/visual da fase 5; aceitação manual permanece pendente
+## Commit Authorization: Authorized — atualização documental e push da branch solicitados pelo usuário; aceitação manual permanece pendente
 ## Specification: `docs/spec-achievements-board.md` — aprovada pelo usuário
 ## Agent Instructions: seguir Spec-Driven Development, TDD e `cascade-response-spec`
 
@@ -483,14 +483,34 @@ Na fase 5, registrar para cada execução: modelo/AVD, Android/API, build, níve
 - Primeira descrição alterada para `você concluiu o nível difícil pela primeira vez!`. Demais nomes/descrições preservados para revisão. IDs, condições, contadores internos e formato persistido não foram alterados.
 - TDD confirmou quebra do título, textos antigos, contador, fonte de mesmo tamanho, alinhamento e descrição antiga antes das respectivas mudanças.
 - Regressão atual na fonte: **138 unitários e 107 UI passaram**, sem skips. Testes verificam linha única e ausência de overflow nas dimensões de aceitação, conteúdo exato e alinhamentos distintos de nome/descrição.
-- `www` não foi recriado após esses ajustes: os 27 testes de pacote da seção anterior correspondem à versão anterior, não certificam esta revisão. Novo build destrutivo exige nova autorização específica.
+- No checkpoint desta revisão, `www` ainda correspondia à versão anterior. Posteriormente, o usuário autorizou nova geração de APK com rebuild e sync; o pacote atualizado foi validado conforme seção 12.9.
 - Segunda página com outras conquistas foi apenas analisada para responder à dúvida do usuário; não foi implementada. Futuras regras exigirão política de migração compatível com a validação estrita dos snapshots existentes.
 
-### 12.9 Autorizações e continuidade
+### 12.9 APK debug com revisão visual atualizada
+
+- Usuário solicitou APK debug e autorizou especificamente `npm run apk:debug`, incluindo apagar/recriar `www`, sincronizar assets Android e executar `assembleDebug`, sem instalação ou limpeza de dados.
+- Build sobre o código de `d48bc52`: **BUILD SUCCESSFUL**. Nenhuma alteração de SDK/configuração necessária. Gradle registrou aviso de deprecações para compatibilidade futura com Gradle 10, sem impedir o build.
+- Artefato: `android/app/build/outputs/apk/debug/app-debug.apk`, aproximadamente 14 MB; pacote `com.sysout.memogato`, versão `1.0`/código `1`, minSdk 26 e targetSdk 37. `aapt` confirmou `application-debuggable`.
+- `apksigner verify --verbose` confirmou assinatura válida v2; conferidos os três módulos de conquistas, `game-ui.js`, CSS, coroa PNG e duas fontes dentro de `assets/public` do APK.
+- SHA-256: `52ec1d6661627d757d49da0aed1b035e2e23608ba2b973e6b493d38e02804102`.
+- Após o rebuild, **27 testes passaram contra `/www/index.html`**, incluindo os ajustes visuais atuais. Isso não substitui execução do APK em aparelho.
+- Nenhuma instalação, teste TalkBack/offline Android, commit ou push nesta geração. Aceitação manual da fase 5 continua pendente.
+
+### 12.10 README e screenshots do produto
+
+- README revisado para apresentar o jogo, suas regras, uso e desenvolvimento, sem relatório de entrega. Contagens de testes, evidências do APK e pendências permanecem neste plano.
+- Oito screenshots atuais em 375×667 CSS px / DPR 2 (PNG 750×1334), capturados em contexto de navegador isolado, sem semear progresso ou alterar dados do usuário.
+- Inicial capturada após navegação real por mouse, sem anel de foco ou hover; indicador de teclado do produto preservado. Álbum capturado após concluir uma partida difícil: primeiro cartão desbloqueado e dois ainda bloqueados, com as coroas carregadas antes da captura.
+- Difícil capturado com 11 das 24 cartas abertas. A mesma partida foi concluída por cliques reais, concedendo `desafio aceito!`; a vitória com a conquista foi capturada sem alterar catálogo, regras ou progresso artificialmente.
+- Screenshots conferidos visualmente; nenhuma alteração de código de produção para obter as imagens. Usuário revisou e aprovou README/capturas, autorizando concluir commits/push e enviar a descrição do PR.
+
+### 12.11 Autorizações e continuidade
+
+- Checkpoint web/visual registrado em `d48bc52`. Usuário autorizou atualizar README/documentação, commitar as evidências pendentes e fazer push de `feature/achievements-baseline` para `origin`. Solicitou descrição de PR, não criação automática do PR. Essa autorização não encerra a fase 5.
 
 - Fases 0–4 concluídas e commitadas na branch única: `bf26a94`, `bbe78a1`, `11c6b99`, `b994f1d` e `cad62da`.
 - Fase 5 em andamento: parte web verificada; aceitação manual/Android bloqueada. Usuário aprovou o resultado visual e autorizou o commit parcial dos ajustes e testes web na mesma branch; isso não encerra a fase nem autoriza push, build ou commits futuros.
-- A autorização específica de `build:web` foi utilizada nesta rodada; não se estende a nova remoção, sync, APK, instalação ou limpeza de dados.
+- Autorizações específicas de `build:web` e depois `apk:debug` foram utilizadas nas respectivas gerações; não se estendem a novas execuções, instalação ou limpeza de dados.
 
 ## 13. Pendências para encerrar a fase 5
 
