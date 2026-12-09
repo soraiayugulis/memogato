@@ -99,14 +99,14 @@ test.describe('LV-39: estilos computados dos botões de nível', () => {
 });
 
 test.describe('LV-05: título da modal de nível', () => {
-  test('título na mesma altura visual da modal inicial', async ({ page }) => {
-    await page.goto('/index.html');
-    const startTitle = await startModal(page).locator('.modal-title').boundingBox();
+  test('painel dimensionado pelo conteúdo, sem espaço vertical morto', async ({ page }) => {
+    await openLevelModal(page);
+    const panelBox = await levelModal(page).locator('.modal-panel').boundingBox();
+    const titleBox = await levelModal(page).locator('.modal-title').boundingBox();
+    const rowBox = await levelModal(page).locator('.modal-actions-row').boundingBox();
 
-    await startModal(page).getByRole('button', { name: 'começar' }).click();
-    const levelTitle = await levelModal(page).locator('.modal-title').boundingBox();
-
-    expect(Math.abs(startTitle.y - levelTitle.y)).toBeLessThanOrEqual(4);
+    expect(panelBox.height).toBeLessThan(280);
+    expect(rowBox.y - (titleBox.y + titleBox.height)).toBeLessThanOrEqual(40);
   });
 });
 
