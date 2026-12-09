@@ -19,6 +19,8 @@ export function createGameState(totalPairs = 6) {
     attempts: 0,
     roundStartedAt: null,
     lastDurationMs: null,
+    pausedAt: null,
+    pausedMs: 0,
     totalPairs
   };
 }
@@ -27,10 +29,23 @@ function now() {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }
 
-export function startRound(state, timestamp = now()) {
+export function startRound(state) {
   state.attempts = 0;
-  state.roundStartedAt = timestamp;
+  state.roundStartedAt = null;
   state.lastDurationMs = null;
+  state.pausedAt = null;
+  state.pausedMs = 0;
+}
+
+export function pauseRound(state, timestamp = now()) {
+  if (state.roundStartedAt === null || state.pausedAt !== null || state.phase === PHASES.COMPLETED) return;
+  state.pausedAt = timestamp;
+}
+
+export function resumeRound(state, timestamp = now()) {
+  if (state.pausedAt === null) return;
+  state.pausedMs += timestamp - state.pausedAt;
+  state.pausedAt = null;
 }
 
 function findCard(cards, cardKey) {
@@ -69,6 +84,7 @@ export function selectCard(state, cards, cardKey, timestamp = now()) {
   }
 
   if (!state.hasFlippedCard) {
+    if (state.roundStartedAt === null) state.roundStartedAt = timestamp;
     state.hasFlippedCard = true;
     state.firstCard = cardKey;
     state.phase = PHASES.ONE_FLIPPED;
@@ -101,7 +117,7 @@ export function selectCard(state, cards, cardKey, timestamp = now()) {
   if (isVictory) {
     state.phase = PHASES.COMPLETED;
     if (state.roundStartedAt !== null) {
-      state.lastDurationMs = timestamp - state.roundStartedAt;
+      state.lastDurationMs = timestamp - state.roundStartedAt - state.pausedMs;
     }
     return { type: 'victory', cardKeys, matchedPairs: state.matchedPairs };
   }

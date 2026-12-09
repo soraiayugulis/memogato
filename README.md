@@ -2,7 +2,7 @@
 
 **MemoGato** é um jogo da memória com tema de gatos, desenvolvido em **JavaScript puro** (ES Modules), HTML5 e CSS3 — sem frameworks nem dependências de runtime.
 
-Três níveis de dificuldade, flip 3D, tipografia Fredoka, ranking local das 5 melhores rodadas por nível e álbum local de conquistas descobertas ao concluir partidas.
+Três níveis de dificuldade, flip 3D, feedback animado de pares, controles de partida com confirmação, tipografia Fredoka, ranking local das 5 melhores rodadas por nível e álbum local de conquistas descobertas ao concluir partidas. As animações respeitam a preferência de movimento reduzido do sistema.
 
 ## Screenshots
 
@@ -46,6 +46,15 @@ Três níveis de dificuldade, flip 3D, tipografia Fredoka, ranking local das 5 m
 4. Veja suas 5 melhores rodadas por dificuldade em **meus recordes** (persistido em `localStorage`).
 5. Abra **minhas conquistas** na inicial para consultar o álbum. Os três cartões revelam nome e descrição somente após o desbloqueio; novas descobertas são anunciadas na vitória, sem abrir outra modal.
 
+## Controles e tempo de partida
+
+- **Desistir**, no canto inferior esquerdo, abre uma confirmação para abandonar a rodada e voltar à inicial, sem gravar recorde ou conclusão.
+- **Reiniciar**, no canto inferior direito, abre uma confirmação para começar novamente no mesmo nível, zerando cartas e tentativas.
+- Nas confirmações, a ação aparece primeiro com fundo preto e **cancelar** abaixo com fundo branco. O foco inicial fica em cancelar; cancelar devolve o foco ao controle de origem.
+- No navegador, Escape durante a partida abre a confirmação de desistência; outro Escape cancela.
+- O cronômetro começa na primeira seleção válida de carta e desconta o tempo com confirmação aberta. A espera antes do primeiro clique não conta.
+- Recordes anteriores à mudança foram medidos com o cronômetro antigo. Eles permanecem no ranking sem migração ou recálculo.
+
 ## Conquistas e progresso local
 
 - Conclua partidas e explore as dificuldades para fazer novas descobertas.
@@ -87,12 +96,12 @@ APK em `android/app/build/outputs/apk/debug/app-debug.apk` (`adb install`).
 |---------|------------------|
 | `index.html` | Contêiner do tabuleiro — as cartas são renderizadas por rodada conforme o nível |
 | `scripts.js` | Lógica pura testável: níveis, seleção de imagens, máquina de estados, `selectCard`, tentativas, cronômetro, ranking e persistência |
-| `game-ui.js` | Modais acessíveis (inicial/nível/recordes/conquistas/vitória), navegação, tabuleiro e integração das conclusões |
+| `game-ui.js` | Modais acessíveis, confirmação de desistência/reinício, navegação, foco, pausa do cronômetro, tabuleiro e integração das conclusões |
 | `achievements.js` | Catálogo, regras puras e validação do progresso |
 | `achievement-progress.js` | Persistência independente, identidade de partida, deduplicação e retry |
 | `achievement-card.js` | Cartão não interativo, sem revelar conteúdo bloqueado |
 | `level-tabs.js` | Abas acessíveis de dificuldade dos recordes |
-| `styles.css` | Layout responsivo, flip 3D, `@font-face` Fredoka local e modais |
+| `styles.css` | Layout responsivo com safe-area, controles flutuantes, flip 3D, shake de match, movimento reduzido, Fredoka local e modais |
 | `fonts/` | Fredoka (woff2) empacotada localmente, sem dependência de CDN |
 | `img/` | Catálogo das 12 frentes (`memogato-a` a `l`), verso, coroa do top 1 e screenshots |
 | `tests/` | Testes `node:test` da lógica, da rodada, do ranking e dos níveis |

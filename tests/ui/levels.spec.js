@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pairGroups } from './pairs.js';
 
 const LEVEL_BUTTON = { easy: 'fácil!', medium: 'médio!', hard: 'difícil!' };
 const LEVEL_CARDS = { easy: 12, medium: 18, hard: 24 };
@@ -20,18 +21,6 @@ async function chooseLevel(page, level) {
   await levelModal(page).getByRole('button', { name: LEVEL_BUTTON[level] }).click();
   await expect(levelModal(page)).toBeHidden();
   await expect(cards(page)).toHaveCount(LEVEL_CARDS[level]);
-}
-
-async function pairGroups(page) {
-  return cards(page).evaluateAll(elements => {
-    const groups = new Map();
-    elements.forEach((el, index) => {
-      const key = el.dataset.framework;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(index);
-    });
-    return [...groups.values()];
-  });
 }
 
 async function finishRound(page) {

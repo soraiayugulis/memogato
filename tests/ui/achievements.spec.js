@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pairGroups } from './pairs.js';
 
 const KEY = 'memogato.progress.v1';
 const DATE = '2026-12-07T10:00:00.000Z';
@@ -45,15 +46,7 @@ async function play(page, level = 'easy') {
   await expect(modal(page, 'level')).toBeHidden();
   const cards = page.locator('.memory-card');
   await expect(cards).toHaveCount({ easy: 12, medium: 18, hard: 24 }[level]);
-  const pairs = await cards.evaluateAll(elements => {
-    const groups = new Map();
-    elements.forEach((el, index) => {
-      const id = el.dataset.framework;
-      if (!groups.has(id)) groups.set(id, []);
-      groups.get(id).push(index);
-    });
-    return [...groups.values()];
-  });
+  const pairs = await pairGroups(page);
   for (const [first, second] of pairs) {
     await cards.nth(first).click();
     await cards.nth(second).click();
