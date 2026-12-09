@@ -1,3 +1,15 @@
+export function appendProgressWarning(parent, status) {
+  const messages = {
+    'pending-write': 'não foi possível salvar seu progresso. ele permanece disponível nesta sessão.',
+    temporary: 'não foi possível carregar seu progresso salvo. nesta sessão, novas conquistas não serão salvas.'
+  };
+  if (!messages[status]) return;
+  const warning = document.createElement('p');
+  warning.className = 'achievement-warning';
+  warning.textContent = messages[status];
+  parent.appendChild(warning);
+}
+
 export function createAchievementCard(model) {
   const card = document.createElement('li');
   card.className = 'achievement-card';
