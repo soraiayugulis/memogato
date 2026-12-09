@@ -129,6 +129,22 @@ test('confirmação recalcula controles e Escape cancela sem sair de recordes', 
   await expect(modal(page, 'records')).toBeVisible();
 });
 
+test('confirmação usa o nível da aba inicial quando não é médio', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('memogato.rankings', JSON.stringify({
+      easy: [{ date: '2026-12-07T10:00:00.000Z', attempts: 10, durationMs: 5000 }], medium: [], hard: []
+    }));
+  });
+  await page.goto('/index.html');
+  await button(page, 'start', 'meus recordes').click();
+  await expect(modal(page, 'records').getByRole('tab', { name: 'fácil', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await button(page, 'records', 'limpar este nível').click();
+  await expect(modal(page, 'records').locator('.records-confirm')).toHaveText('apagar os recordes do fácil?');
+  await button(page, 'records', 'apagar').click();
+  await expect(modal(page, 'records').locator('.records-empty')).toHaveText('nenhum recorde no fácil ainda. vamos jogar?');
+  await expect(button(page, 'records', 'limpar este nível')).toBeDisabled();
+});
+
 test('confirmação aceita devolve foco à aba quando limpar fica desabilitado', async ({ page }) => {
   await seedRecords(page);
   await page.goto('/index.html');
