@@ -47,7 +47,7 @@ A rede de segurança são os specs Playwright existentes + novos testes unitári
 export const LOCALES = Object.freeze(['pt-BR', 'en']);
 
 export function createI18n(locale, fallback = 'pt-BR')
-// → { t(key, params?), locale, plural(count, key) }
+// → { t(key, params?), locale, plural(count, key, params?) }
 ```
 
 Regras:

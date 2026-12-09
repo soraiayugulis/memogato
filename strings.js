@@ -1,0 +1,170 @@
+export const LOCALES = Object.freeze(['pt-BR', 'en']);
+
+const STRINGS = {
+  'pt-BR': {
+    'nav.back': 'voltar',
+    'nav.cancel': 'cancelar',
+
+    'controls.quit': 'desistir',
+    'controls.restart': 'reiniciar',
+
+    'confirm.quit.title': 'desistir da partida?',
+    'confirm.quit.action': 'desistir',
+    'confirm.restart.title': 'recomeçar esta partida?',
+    'confirm.restart.action': 'reiniciar',
+
+    'start.title': 'vamos jogar!',
+    'start.play': 'começar',
+    'start.records': 'meus recordes',
+    'start.achievements': 'minhas conquistas',
+
+    'level.select.title': 'vamos jogar!',
+    'level.easy': 'fácil',
+    'level.medium': 'médio',
+    'level.hard': 'difícil',
+    'level.easy.exclaim': 'fácil!',
+    'level.medium.exclaim': 'médio!',
+    'level.hard.exclaim': 'difícil!',
+    'level.tabs.label': 'dificuldade',
+
+    'records.title': 'meus recordes',
+    'records.empty': 'nenhum recorde no nível {level} ainda. vamos jogar?',
+    'records.col.date': 'data',
+    'records.col.attempts': 'tentativas',
+    'records.col.time': 'tempo',
+    'records.clear': 'limpar este nível',
+    'records.clear.confirm': 'apagar os recordes do nível {level}?',
+    'records.clear.yes': 'apagar',
+    'records.rank': '#{n}',
+    'records.first.alt': 'primeiro lugar',
+
+    'achievements.title': 'minhas conquistas',
+    'achievements.note': 'continue jogando para descobrir mais conquistas!',
+    'achievement.locked': 'conquista ainda não descoberta',
+    'warning.pendingWrite': 'não foi possível salvar seu progresso. ele permanece disponível nesta sessão.',
+    'warning.temporary': 'não foi possível carregar seu progresso salvo. nesta sessão, novas conquistas não serão salvas.',
+
+    'victory.title': 'muito bem!',
+    'victory.again': 'mais uma vez!',
+    'victory.new.one': 'nova conquista: {name}',
+    'victory.new.other': '{n} novas conquistas!',
+
+    'card.frontAlt': 'Memogato {letter}',
+    'card.backAlt': 'Verso da carta',
+
+    'app.boardLabel': 'Tabuleiro do jogo da memória',
+
+    'achievement.first-hard-completion.name': 'desafio aceito!',
+    'achievement.first-hard-completion.description': 'você concluiu o nível difícil pela primeira vez!',
+    'achievement.five-games-one-level.name': 'de novo, de novo!',
+    'achievement.five-games-one-level.description': 'você concluiu cinco partidas no mesmo nível!',
+    'achievement.all-levels-played.name': 'de tudo um pouco!',
+    'achievement.all-levels-played.description': 'você concluiu uma partida em cada nível!'
+  },
+  'en': {
+    'nav.back': 'back',
+    'nav.cancel': 'cancel',
+
+    'controls.quit': 'quit',
+    'controls.restart': 'restart',
+
+    'confirm.quit.title': 'quit the game?',
+    'confirm.quit.action': 'quit',
+    'confirm.restart.title': 'restart this game?',
+    'confirm.restart.action': 'restart',
+
+    'start.title': "let's play!",
+    'start.play': 'start',
+    'start.records': 'my records',
+    'start.achievements': 'my achievements',
+
+    'level.select.title': "let's play!",
+    'level.easy': 'easy',
+    'level.medium': 'medium',
+    'level.hard': 'hard',
+    'level.easy.exclaim': 'easy!',
+    'level.medium.exclaim': 'medium!',
+    'level.hard.exclaim': 'hard!',
+    'level.tabs.label': 'difficulty',
+
+    'records.title': 'my records',
+    'records.empty': "no records on level {level} yet. let's play?",
+    'records.col.date': 'date',
+    'records.col.attempts': 'attempts',
+    'records.col.time': 'time',
+    'records.clear': 'clear this level',
+    'records.clear.confirm': 'erase the {level} level records?',
+    'records.clear.yes': 'erase',
+    'records.rank': '#{n}',
+    'records.first.alt': 'first place',
+
+    'achievements.title': 'my achievements',
+    'achievements.note': 'keep playing to discover more achievements!',
+    'achievement.locked': 'achievement not yet discovered',
+    'warning.pendingWrite': 'could not save your progress. it remains available this session.',
+    'warning.temporary': 'could not load your saved progress. this session, new achievements will not be saved.',
+
+    'victory.title': 'well done!',
+    'victory.again': 'once more!',
+    'victory.new.one': 'new achievement: {name}',
+    'victory.new.other': '{n} new achievements!',
+
+    'card.frontAlt': 'Memogato {letter}',
+    'card.backAlt': 'Card back',
+
+    'app.boardLabel': 'Memory game board',
+
+    'achievement.first-hard-completion.name': 'challenge accepted!',
+    'achievement.first-hard-completion.description': 'you completed the hard level for the first time!',
+    'achievement.five-games-one-level.name': 'again, again!',
+    'achievement.five-games-one-level.description': 'you completed five games on the same level!',
+    'achievement.all-levels-played.name': 'a bit of everything!',
+    'achievement.all-levels-played.description': 'you completed a game on each level!'
+  }
+};
+
+function resolveLocale(locale, fallback) {
+  if (locale && STRINGS[locale]) return locale;
+  if (locale) {
+    const base = locale.split('-')[0];
+    const match = LOCALES.find(supported => supported === base || supported.startsWith(`${base}-`));
+    if (match) return match;
+  }
+  return fallback;
+}
+
+function interpolate(template, params) {
+  return template.replace(/\{(\w+)\}/g, (placeholder, name) =>
+    params && params[name] !== undefined ? String(params[name]) : placeholder
+  );
+}
+
+export function createI18n(locale, fallback = 'pt-BR') {
+  const requested = locale ?? (typeof navigator !== 'undefined' ? navigator.language : undefined);
+  const effective = resolveLocale(requested, fallback);
+
+  function lookup(key) {
+    return STRINGS[effective][key] ?? STRINGS[fallback][key] ?? null;
+  }
+
+  function t(key, params) {
+    const template = lookup(key);
+    if (template === null) {
+      console.warn(`memogato: missing i18n key "${key}"`);
+      return key;
+    }
+    return interpolate(template, params);
+  }
+
+  function plural(count, key, params = {}) {
+    const category = new Intl.PluralRules(effective).select(count);
+    const template = lookup(`${key}.${category}`) ?? lookup(`${key}.other`);
+    if (template === null) {
+      console.warn(`memogato: missing i18n key "${key}.${category}"`);
+      return key;
+    }
+    return interpolate(template, { n: count, ...params });
+  }
+
+  return { t, plural, locale: effective };
+}
