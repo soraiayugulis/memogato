@@ -41,7 +41,6 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
   let roundToken = 0;
 
   const manager = createModalManager();
-  const showOnly = manager.showOnly;
 
   function cancelRound() {
     achievementProgress.cancelRound(achievementRound);
@@ -63,13 +62,13 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
   function goToStart(focusTarget = startModal.actionButtons[0]) {
     cancelRound();
     view = VIEW.START;
-    showOnly(startModal, focusTarget);
+    manager.showOnly(startModal, focusTarget);
   }
 
   function openLevelSelection() {
     cancelRound();
     view = VIEW.LEVEL;
-    showOnly(levelModal);
+    manager.showOnly(levelModal);
   }
 
   async function prepareRound(levelId) {
@@ -77,7 +76,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
     achievementRound = null;
     const token = ++roundToken;
     view = VIEW.PREPARING;
-    showOnly(null);
+    manager.showOnly(null);
 
     const level = LEVELS[levelId];
     const deck = createDeck(levelId, random);
@@ -121,7 +120,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
         onClick: () => {
           records.open();
           view = VIEW.RECORDS;
-          showOnly(records.modal);
+          manager.showOnly(records.modal);
         }
       },
       {
@@ -130,7 +129,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
         onClick: () => {
           achievementsUi.open();
           view = VIEW.ACHIEVEMENTS;
-          showOnly(achievementsUi.achievementsModal);
+          manager.showOnly(achievementsUi.achievementsModal);
         }
       }
     ]
@@ -194,7 +193,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
         });
         achievementsUi.renderVictory(progressResult);
         view = VIEW.VICTORY;
-        showOnly(achievementsUi.victoryModal);
+        manager.showOnly(achievementsUi.victoryModal);
       }
       return;
     }
@@ -224,7 +223,7 @@ export function bootstrapMemoryGame(random = Math.random, storage) {
   });
 
   view = VIEW.START;
-  showOnly(startModal);
+  manager.showOnly(startModal);
 }
 
 if (typeof document !== 'undefined') {

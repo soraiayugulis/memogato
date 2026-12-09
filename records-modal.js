@@ -13,7 +13,7 @@ export function createRecordsModal({ storage, onExit }) {
   let recordsLevel = 'medium';
   let recordsPanelEl = null;
   let recordsTabsEl = null;
-  let recordsRankings = null;
+  let recordsRankings = { easy: [], medium: [], hard: [] };
   let clearConfirmationOpen = false;
 
   function renderLevelPanel(panel, levelId, rounds) {
