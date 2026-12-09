@@ -15,8 +15,7 @@ async function renderCards(page, models) {
 test('bloqueado ignora metadados secretos e expõe somente conteúdo genérico', async ({ page }) => {
   await renderCards(page, [{ unlocked: false, name: 'desafio aceito!', description: 'difícil pela primeira vez', id: 'first-hard-completion' }]);
   const card = page.getByRole('listitem');
-  await expect(card).toContainText('continue jogando pra descobrir...');
-  await expect(card).toContainText('conquista ainda não descoberta');
+  await expect(card).toHaveText('conquista ainda não descoberta');
   const html = await card.evaluate(el => el.outerHTML);
   expect(html).not.toMatch(/desafio aceito|difícil|first-hard-completion/);
   expect(await card.locator('.achievement-crown--locked').evaluate(el => ({
@@ -29,7 +28,18 @@ test('revelado usa PNG original decorativo e texto literal, sem ações, datas o
   const card = page.getByRole('listitem');
   await expect(card).toContainText('<img id="unsafe">');
   await expect(card).toContainText('descrição revelada');
-  await expect(card).toContainText('conquista desbloqueada');
+  const sizes = await card.evaluate(el => ({
+    name: parseFloat(getComputedStyle(el.querySelector('.achievement-name')).fontSize),
+    description: parseFloat(getComputedStyle(el.querySelector('.achievement-description')).fontSize),
+    nameAlign: getComputedStyle(el.querySelector('.achievement-name')).textAlign,
+    nameEndPadding: parseFloat(getComputedStyle(el.querySelector('.achievement-name')).paddingInlineEnd),
+    descriptionAlign: getComputedStyle(el.querySelector('.achievement-description')).textAlign
+  }));
+  expect(sizes.name).toBeGreaterThan(sizes.description);
+  expect(sizes.nameAlign).toBe('center');
+  expect(sizes.nameEndPadding).toBe(8);
+  expect(sizes.descriptionAlign).toBe('center');
+  await expect(card).not.toContainText('conquista desbloqueada');
   await expect(card.locator('img')).toHaveAttribute('src', 'img/memogato-crown.png');
   await expect(card.locator('img')).toHaveAttribute('alt', '');
   await expect(card.locator('#unsafe, button, a, [tabindex], [id], time')).toHaveCount(0);

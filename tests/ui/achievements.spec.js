@@ -34,7 +34,7 @@ async function setup(page, options = {}) {
       get() { throw new Error('storage unavailable'); }
     });
   }, { key: KEY, options });
-  await page.goto('/index.html');
+  await page.goto(process.env.MEMOGATO_TEST_ENTRY || '/index.html');
 }
 
 async function play(page, level = 'easy') {
@@ -75,11 +75,13 @@ test('AB-01/02/03: álbum inicial não importa ranking nem revela condições no
   await setup(page, { rankings: { easy: [], medium: [], hard: [{ date: DATE, attempts: 12, durationMs: 6000 }] } });
   await expect(modal(page, 'start').getByRole('button')).toHaveText(['começar', 'meus recordes', 'minhas conquistas']);
   await album(page);
-  await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveText('0 de 3');
+  await expect(modal(page, 'achievements').locator('.achievement-note')).toHaveText('continue jogando para descobrir mais conquistas!');
+  await expect(modal(page, 'achievements')).not.toContainText('o progresso conta a partir da chegada');
+  await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveCount(0);
+  await expect(modal(page, 'achievements')).not.toContainText(/\b[0-3] de 3\b/);
   await expect(modal(page, 'achievements').getByRole('listitem')).toHaveCount(3);
   const html = await modal(page, 'achievements').evaluate(el => el.outerHTML);
   expect(html).not.toMatch(/first-hard-completion|five-games-one-level|all-levels-played|desafio aceito|de novo, de novo|de tudo um pouco|difícil|médio|fácil/);
-  await expect(modal(page, 'achievements')).toContainText('o progresso conta a partir da chegada das conquistas. dados anteriores não entram na contagem.');
   await expect(modal(page, 'achievements').locator('.modal-title')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'achievements', 'voltar')).toBeFocused();
@@ -99,10 +101,10 @@ test('AB-05/10/13: primeira difícil persiste uma vez; reload mantém álbum sem
   const original = await saved(page);
   expect(original.completions.hard).toBe(1);
   await album(page);
-  await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveText('1 de 3');
+  await expect(modal(page, 'achievements').locator('.achievement-name')).toHaveText(['desafio aceito!']);
   await page.reload();
   await album(page);
-  await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveText('1 de 3');
+  await expect(modal(page, 'achievements').locator('.achievement-name')).toHaveText(['desafio aceito!']);
   await button(page, 'achievements', 'voltar').click();
   await play(page, 'hard');
   await expect(modal(page, 'victory').locator('.achievement-announcement')).toHaveCount(0);
@@ -150,7 +152,7 @@ test('AB-15/16: falha de progresso não impede ranking; álbum mantém memória 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('memogato.rankings')).easy.length)).toBe(1);
   await album(page);
   await expect(modal(page, 'achievements')).toContainText(PENDING);
-  await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveText('1 de 3');
+  await expect(modal(page, 'achievements').locator('.achievement-name')).toHaveText(['de novo, de novo!']);
   await button(page, 'achievements', 'voltar').click();
   await play(page);
   await expect(modal(page, 'victory')).not.toContainText(PENDING);
@@ -166,7 +168,7 @@ test('AB-23: erro só de ranking não impede concessão nem navegação da vitó
   await expect(modal(page, 'victory')).toContainText('nova conquista: desafio aceito!');
   await expect(modal(page, 'victory')).not.toContainText(PENDING);
   await album(page);
-  await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveText('1 de 3');
+  await expect(modal(page, 'achievements').locator('.achievement-name')).toHaveText(['desafio aceito!']);
 });
 
 for (const mode of ['corrupt', 'read', 'getter']) {
@@ -178,7 +180,7 @@ for (const mode of ['corrupt', 'read', 'getter']) {
     await expect(modal(page, 'victory')).toContainText('nova conquista: desafio aceito!');
     await album(page);
     await expect(modal(page, 'achievements')).toContainText(TEMPORARY);
-    await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveText('1 de 3');
+    await expect(modal(page, 'achievements').locator('.achievement-name')).toHaveText(['desafio aceito!']);
     expect(await page.evaluate(() => window.__progressWrites)).toBe(0);
     if (mode !== 'getter') {
       expect(await page.evaluate(key => { window.__readFailure = false; return localStorage.getItem(key); }, KEY)).toBe(original);
@@ -199,7 +201,7 @@ test('AB-14/20: álbum completo mantém ordem e limpar cada ranking preserva sna
     expect(await saved(page)).toEqual(progress);
   }
   await album(page);
-  await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveText('3 de 3');
+  await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveCount(0);
   await expect(modal(page, 'achievements').locator('.achievement-name')).toHaveText(['desafio aceito!', 'de novo, de novo!', 'de tudo um pouco!']);
   expect(await modal(page, 'achievements').evaluate(el => el.outerHTML)).not.toContain(DATE);
   expect(await page.evaluate(() => window.__progressWrites)).toBe(0);

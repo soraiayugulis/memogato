@@ -313,7 +313,7 @@ describe('catálogo de conquistas', () => {
       {
         id: 'first-hard-completion',
         name: 'desafio aceito!',
-        description: 'você concluiu o difícil pela primeira vez!'
+        description: 'você concluiu o nível difícil pela primeira vez!'
       },
       {
         id: 'five-games-one-level',

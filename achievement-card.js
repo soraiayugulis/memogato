@@ -11,10 +11,6 @@ export function createAchievementCard(model) {
   }
   const text = document.createElement('div');
   text.className = 'achievement-text';
-  const state = document.createElement('p');
-  state.className = 'achievement-state';
-  state.textContent = model.unlocked ? 'conquista desbloqueada' : 'conquista ainda não descoberta';
-  text.appendChild(state);
   if (model.unlocked) {
     const name = document.createElement('p');
     name.className = 'achievement-name';
@@ -23,7 +19,7 @@ export function createAchievementCard(model) {
   }
   const description = document.createElement('p');
   description.className = 'achievement-description';
-  description.textContent = model.unlocked ? model.description : 'continue jogando pra descobrir...';
+  description.textContent = model.unlocked ? model.description : 'conquista ainda não descoberta';
   text.appendChild(description);
   card.append(crown, text);
   return card;
