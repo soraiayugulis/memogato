@@ -2,7 +2,7 @@
 
 ## 1. Status e origem
 
-**DRAFT** — não autoriza implementação. Aprovação explícita do usuário é obrigatória antes de implementar.
+**Implementada — aprovada e entregue na branch `feature/i18n`, aguardando merge em `main`.** Todos os fatos I-01…I-13 possuem cobertura executável; `npm run test:all` verde (167 unitários + 141 UI).
 
 Fonte: `docs/study/study-i18n.md`, revisado contra `main` (commit `922e803`) com as 8 decisões da seção 8 do estudo já fechadas pelo usuário.
 

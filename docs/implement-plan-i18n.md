@@ -1,6 +1,6 @@
 # MemoGato — Plano de implementação: Internacionalização (i18n)
 
-## Status: Complete — todas as fases commitadas em `feature/i18n` (`52b8f60` docs, `42135c7` testes, `a214005` strings.js, `7848780` extração+en, specs e2e de locale no commit seguinte). `npm run test:all` verde (167 unitários + 141 UI). Push/PR pendentes de autorização
+## Status: Complete — todas as fases commitadas e push feito em `feature/i18n` (`52b8f60` docs, `42135c7` testes, `a214005` strings.js, `7848780` extração+en, `4a5391c` specs e2e de locale). `npm run test:all` verde (167 unitários + 141 UI); APK debug gerado com `www/strings.js`. PR pendente de criação
 ## Commit Authorization: Not authorized — cada fase exige revisão e autorização explícita antes do commit
 ## Specification: `docs/spec-i18n.md` — aprovada pelo usuário (com ajustes de tradução já incorporados)
 ## Agent Instructions: seguir Spec-Driven Development, TDD e `cascade-response-spec`
