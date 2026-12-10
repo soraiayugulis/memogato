@@ -1,5 +1,4 @@
 import {
-  LEVELS,
   loadRankings,
   clearRankings,
   initialRankingsLevel,
@@ -8,8 +7,10 @@ import {
 } from './scripts.js';
 import { createLevelTabs } from './level-tabs.js';
 import { createModal } from './modal.js';
+import { createI18n } from './strings.js';
 
-export function createRecordsModal({ storage, onExit }) {
+export function createRecordsModal({ storage, i18n = createI18n('pt-BR'), onExit }) {
+  const { t } = i18n;
   let recordsLevel = 'medium';
   let recordsPanelEl = null;
   let recordsTabsEl = null;
@@ -23,7 +24,7 @@ export function createRecordsModal({ storage, onExit }) {
     if (rounds.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'records-empty';
-      empty.textContent = `nenhum recorde no ${LEVELS[levelId].label} ainda. vamos jogar?`;
+      empty.textContent = t('records.empty', { level: t(`level.${levelId}`) });
       panel.appendChild(empty);
       return;
     }
@@ -33,7 +34,7 @@ export function createRecordsModal({ storage, onExit }) {
 
     const head = document.createElement('thead');
     const headRow = document.createElement('tr');
-    ['', 'data', 'tentativas', 'tempo'].forEach(text => {
+    ['', t('records.col.date'), t('records.col.attempts'), t('records.col.time')].forEach(text => {
       const cell = document.createElement('th');
       cell.textContent = text;
       headRow.appendChild(cell);
@@ -51,15 +52,15 @@ export function createRecordsModal({ storage, onExit }) {
         const crown = document.createElement('img');
         crown.className = 'records-crown';
         crown.src = 'img/memogato-crown.png';
-        crown.alt = 'primeiro lugar';
+        crown.alt = t('records.first.alt');
         position.appendChild(crown);
       } else {
-        position.textContent = `${index + 1}º`;
+        position.textContent = t('records.rank', { n: index + 1 });
       }
       row.appendChild(position);
 
       [
-        formatDate(round.date),
+        formatDate(round.date, i18n.locale),
         `${round.attempts}`,
         formatDuration(round.durationMs)
       ].forEach(text => {
@@ -89,10 +90,11 @@ export function createRecordsModal({ storage, onExit }) {
 
     const tabs = createLevelTabs({
       levels: [
-        { id: 'easy', label: 'fácil' },
-        { id: 'medium', label: 'médio' },
-        { id: 'hard', label: 'difícil' }
+        { id: 'easy', label: t('level.easy') },
+        { id: 'medium', label: t('level.medium') },
+        { id: 'hard', label: t('level.hard') }
       ],
+      ariaLabel: t('level.tabs.label'),
       selected: recordsLevel,
       onChange: levelId => {
         recordsLevel = levelId;
@@ -113,7 +115,7 @@ export function createRecordsModal({ storage, onExit }) {
 
     const message = document.createElement('p');
     message.className = 'records-confirm';
-    message.textContent = `apagar os recordes do ${LEVELS[recordsLevel].label}?`;
+    message.textContent = t('records.clear.confirm', { level: t(`level.${recordsLevel}`) });
 
     const confirmActions = document.createElement('div');
     confirmActions.className = 'modal-actions';
@@ -121,13 +123,13 @@ export function createRecordsModal({ storage, onExit }) {
     const cancelButton = document.createElement('button');
     cancelButton.type = 'button';
     cancelButton.className = 'modal-button modal-button--primary';
-    cancelButton.textContent = 'cancelar';
+    cancelButton.textContent = t('nav.cancel');
     cancelButton.addEventListener('click', () => closeClearConfirmation(false));
 
     const eraseButton = document.createElement('button');
     eraseButton.type = 'button';
     eraseButton.className = 'modal-button';
-    eraseButton.textContent = 'apagar';
+    eraseButton.textContent = t('records.clear.yes');
     eraseButton.addEventListener('click', () => closeClearConfirmation(true));
 
     confirmActions.append(cancelButton, eraseButton);
@@ -154,18 +156,18 @@ export function createRecordsModal({ storage, onExit }) {
 
   const recordsModal = createModal({
     className: 'modal-records',
-    title: 'meus recordes',
+    title: t('records.title'),
     onEscape: () => {
       if (clearConfirmationOpen) closeClearConfirmation(false);
       else onExit();
     },
     actions: [
       {
-        label: 'limpar este nível',
+        label: t('records.clear'),
         primary: false,
         onClick: showClearConfirmation
       },
-      { label: 'voltar', primary: true, onClick: onExit }
+      { label: t('nav.back'), primary: true, onClick: onExit }
     ]
   });
   const clearRecordsButton = recordsModal.actionButtons[0];
