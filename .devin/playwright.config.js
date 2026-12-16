@@ -13,6 +13,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
+    locale: 'pt-BR',
     viewport: { width: 1440, height: 900 }
   },
   webServer: {

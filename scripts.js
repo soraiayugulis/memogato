@@ -146,9 +146,9 @@ export function createShuffleOrders(cardCount, random = Math.random) {
 }
 
 export const LEVELS = Object.freeze({
-  easy: Object.freeze({ id: 'easy', label: 'fácil', pairs: 6, rows: 3, columns: 4, priority: 1 }),
-  medium: Object.freeze({ id: 'medium', label: 'médio', pairs: 9, rows: 6, columns: 3, priority: 2 }),
-  hard: Object.freeze({ id: 'hard', label: 'difícil', pairs: 12, rows: 6, columns: 4, priority: 3 })
+  easy: Object.freeze({ id: 'easy', pairs: 6, rows: 3, columns: 4, priority: 1 }),
+  medium: Object.freeze({ id: 'medium', pairs: 9, rows: 6, columns: 3, priority: 2 }),
+  hard: Object.freeze({ id: 'hard', pairs: 12, rows: 6, columns: 4, priority: 3 })
 });
 
 export const CARD_CATALOG = Object.freeze(
@@ -172,7 +172,7 @@ function shuffledCopy(items, random) {
 export function selectLevelImages(levelId, random = Math.random) {
   const level = LEVELS[levelId];
   if (!level) {
-    throw new Error(`memogato: nível desconhecido "${levelId}"`);
+    throw new Error(`memogato: unknown level "${levelId}"`);
   }
   if (levelId === 'easy') {
     return [...EASY_COLOR_SETS[random() < 0.5 ? 0 : 1]];
@@ -220,7 +220,7 @@ function persistRankings(storage, rankings) {
     storage.setItem(RANKING_KEY, JSON.stringify(rankings));
     return true;
   } catch (error) {
-    console.error('memogato: falha ao salvar recorde', error);
+    console.error('memogato: failed to save record', error);
     return false;
   }
 }
@@ -288,10 +288,6 @@ export function formatDuration(durationMs) {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
-export function formatDate(isoDate) {
-  const date = new Date(isoDate);
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = String(date.getFullYear()).slice(-2);
-  return `${day}/${month}/${year}`;
+export function formatDate(isoDate, locale = 'pt-BR') {
+  return new Date(isoDate).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: '2-digit' });
 }

@@ -308,22 +308,22 @@ describe('validação estrita do snapshot', () => {
 });
 
 describe('catálogo de conquistas', () => {
-  test('AB-20: mantém exatamente três IDs e textos na ordem aprovada', () => {
-    assert.deepEqual(ACHIEVEMENTS.map(({ id, name, description }) => ({ id, name, description })), [
+  test('AB-20: mantém exatamente três IDs e chaves de texto na ordem aprovada', () => {
+    assert.deepEqual(ACHIEVEMENTS.map(({ id, nameKey, descriptionKey }) => ({ id, nameKey, descriptionKey })), [
       {
         id: 'first-hard-completion',
-        name: 'desafio aceito!',
-        description: 'você concluiu o nível difícil pela primeira vez!'
+        nameKey: 'achievement.first-hard-completion.name',
+        descriptionKey: 'achievement.first-hard-completion.description'
       },
       {
         id: 'five-games-one-level',
-        name: 'de novo, de novo!',
-        description: 'você concluiu cinco partidas no mesmo nível!'
+        nameKey: 'achievement.five-games-one-level.name',
+        descriptionKey: 'achievement.five-games-one-level.description'
       },
       {
         id: 'all-levels-played',
-        name: 'de tudo um pouco!',
-        description: 'você concluiu uma partida em cada nível!'
+        nameKey: 'achievement.all-levels-played.name',
+        descriptionKey: 'achievement.all-levels-played.description'
       }
     ]);
     assert.ok(Object.isFrozen(ACHIEVEMENTS));

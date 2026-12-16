@@ -1,16 +1,22 @@
-export function appendProgressWarning(parent, status) {
-  const messages = {
-    'pending-write': 'não foi possível salvar seu progresso. ele permanece disponível nesta sessão.',
-    temporary: 'não foi possível carregar seu progresso salvo. nesta sessão, novas conquistas não serão salvas.'
-  };
-  if (!messages[status]) return;
+import { createI18n } from './strings.js';
+
+const defaultT = createI18n('pt-BR').t;
+
+const WARNING_KEYS = {
+  'pending-write': 'warning.pendingWrite',
+  temporary: 'warning.temporary'
+};
+
+export function appendProgressWarning(parent, status, t = defaultT) {
+  const key = WARNING_KEYS[status];
+  if (!key) return;
   const warning = document.createElement('p');
   warning.className = 'achievement-warning';
-  warning.textContent = messages[status];
+  warning.textContent = t(key);
   parent.appendChild(warning);
 }
 
-export function createAchievementCard(model) {
+export function createAchievementCard(model, t = defaultT) {
   const card = document.createElement('li');
   card.className = 'achievement-card';
   const crown = document.createElement(model.unlocked ? 'img' : 'span');
@@ -31,7 +37,7 @@ export function createAchievementCard(model) {
   }
   const description = document.createElement('p');
   description.className = 'achievement-description';
-  description.textContent = model.unlocked ? model.description : 'conquista ainda não descoberta';
+  description.textContent = model.unlocked ? model.description : t('achievement.locked');
   text.appendChild(description);
   card.append(crown, text);
   return card;

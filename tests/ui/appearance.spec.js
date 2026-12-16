@@ -208,8 +208,8 @@ test.describe('LV-24/LV-25/LV-40: modal de recordes por dificuldade', () => {
       const rows = recordsModal(page).locator('.records-list tbody tr');
       await expect(rows).toHaveCount(2);
       await expect(rows.first().locator('img.records-crown')).toBeVisible();
-      expect(await rows.first().locator('td').first().textContent()).not.toContain('1º');
-      await expect(rows.nth(1).locator('td').first()).toHaveText('2º');
+      expect(await rows.first().locator('td').first().textContent()).not.toContain('#1');
+      await expect(rows.nth(1).locator('td').first()).toHaveText('#2');
     }
   });
 
@@ -225,7 +225,7 @@ test.describe('LV-24/LV-25/LV-40: modal de recordes por dificuldade', () => {
       await recordsModal(page).getByRole('tab', { name: label, exact: true }).click();
       await expect(recordsModal(page).locator('.records-list tbody tr')).toHaveCount(0);
       await expect(recordsModal(page).locator('.records-empty'))
-        .toHaveText(`nenhum recorde no ${label} ainda. vamos jogar?`);
+        .toHaveText(`nenhum recorde no nível ${label} ainda. vamos jogar?`);
     }
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('memogato.rankings'))))
       .toEqual({ easy: [], medium: [], hard: [] });
