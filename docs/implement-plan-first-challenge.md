@@ -1,7 +1,7 @@
 # MemoGato — Plano de implementação do primeiro desafio
 
-## Status: In Planning
-## Commit Authorization: Not Authorized
+## Status: Implementado na branch `feature/first-challenge`
+## Commit Authorization: Autorizado
 ## Specification: [spec-first-challenge.md](./spec-first-challenge.md)
 ## Agent Instructions: seguir TDD, `cascade-response-spec`, `global_rules` e não iniciar implementação sem autorização explícita.
 

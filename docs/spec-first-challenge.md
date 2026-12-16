@@ -2,7 +2,7 @@
 
 ## Status
 
-**Especificação consolidada — decisões de produto e contratos observáveis confirmados nesta revisão.** Este documento não autoriza implementação; ela depende de solicitação explícita. Não inclui plano de implementação ou outros desafios.
+**Implementado na branch `feature/first-challenge`.** Especificação consolidada — decisões de produto e contratos observáveis confirmados nesta revisão. Divergência registrada: o FAB foi posicionado no canto superior esquerdo (a spec original previa inferior direito), por decisão de produto durante a validação manual.
 
 Fontes: [estrutura de desafios](study/study-estrutura-desafios.md), [adapter diário](study/study-desafio-diario.md) e decisões de produto desta revisão.
 
