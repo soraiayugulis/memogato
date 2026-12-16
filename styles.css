@@ -492,6 +492,24 @@ body {
   transition: transform .5s, translate .5s;
 }
 
+.memory-game--escuridao {
+  padding: 8px;
+  border-radius: 8px;
+  background-color: var(--color-black);
+  background-image: url("img/memogato-snip-black.jpeg");
+  background-size: cover;
+  background-position: center;
+}
+
+.memory-game--escuridao .memory-card {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .4);
+}
+
+.memory-game--escuridao .memory-card:hover {
+  outline: 2px solid rgba(255, 255, 255, .75);
+  outline-offset: 1px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .memory-card,
   .memory-card:active { transition: none; }

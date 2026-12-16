@@ -1,0 +1,165 @@
+import { test, expect } from '@playwright/test';
+import { pairGroups, cardIdentities } from './pairs.js';
+
+const startModal = page => page.locator('.modal-overlay.modal-start');
+const fab = page => startModal(page).locator('.challenge-fab');
+const cards = page => page.locator('.memory-card');
+const board = page => page.locator('.memory-game');
+const controls = page => page.locator('.game-controls');
+const confirmation = page => page.locator('.modal-confirm');
+const confirmAction = (page, label) => confirmation(page).getByRole('button', { name: label, exact: true });
+const resultModal = page => page.locator('.modal-overlay.modal-eco-result');
+
+async function startEscuridao(page) {
+  await page.goto('/index.html?desafio=escuridao');
+  await expect(fab(page)).toBeVisible();
+  await fab(page).click();
+  await expect(cards(page)).toHaveCount(12);
+  await expect(controls(page)).toBeVisible();
+}
+
+async function finishEscuridao(page, groups) {
+  for (const [first, second] of groups) {
+    await cards(page).nth(first).dispatchEvent('click');
+    await cards(page).nth(second).dispatchEvent('click');
+    await page.clock.runFor(1600);
+  }
+  await expect(resultModal(page)).toBeVisible();
+}
+
+test('FAB exibe o desafio do dia conforme a agenda/override', async ({ page }) => {
+  await page.goto('/index.html?desafio=escuridao');
+  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toHaveText('desafio escuridão');
+});
+
+test('clique no FAB inicia escuridão com 12 cartas black em grid 4x3', async ({ page }) => {
+  await startEscuridao(page);
+  await expect(startModal(page)).toBeHidden();
+  const grid = await board(page).evaluate(el => ({
+    cols: el.style.getPropertyValue('--grid-cols'),
+    rows: el.style.getPropertyValue('--grid-rows')
+  }));
+  expect(grid).toEqual({ cols: '4', rows: '3' });
+  const groups = await pairGroups(page);
+  expect(groups).toHaveLength(6);
+  for (const group of groups) expect(group).toHaveLength(2);
+  const identities = await cardIdentities(page);
+  expect(identities.every(id => id.startsWith('memogato-black-'))).toBe(true);
+});
+
+test('ESC-AC-02: mismatch do escuridão observa 1500ms e fecha sem trocar posições', async ({ page }) => {
+  await page.clock.install();
+  await startEscuridao(page);
+  const groups = await pairGroups(page);
+  const [first] = groups[0];
+  const other = groups[1][0];
+  const before = await cardIdentities(page);
+  const classes = () => page.locator('.memory-card').evaluateAll(els => els.map(el => el.className));
+
+  await cards(page).nth(first).dispatchEvent('click');
+  await cards(page).nth(other).dispatchEvent('click');
+
+  await page.clock.runFor(1400);
+  expect((await classes())[first]).toContain('flip');
+  expect((await classes())[other]).toContain('flip');
+  expect(await cardIdentities(page)).toEqual(before);
+
+  const third = groups[2][0];
+  await cards(page).nth(third).dispatchEvent('click');
+  expect((await classes())[third]).not.toContain('flip');
+
+  await page.clock.runFor(100);
+  expect((await classes()).every(c => !c.includes('flip'))).toBe(true);
+  expect(await cardIdentities(page)).toEqual(before);
+
+  await cards(page).nth(third).dispatchEvent('click');
+  expect((await classes())[third]).toContain('flip');
+});
+
+test('tema escuro aplica fundo/verso pretos e é removido ao voltar', async ({ page }) => {
+  await startEscuridao(page);
+  await expect(board(page)).toHaveClass(/memory-game--escuridao/);
+  const backs = await page.locator('.memory-card .back-face').evaluateAll(imgs => imgs.map(img => img.getAttribute('src')));
+  expect(backs.every(src => src.endsWith('memogato-back-black.jpeg'))).toBe(true);
+
+  await controls(page).getByRole('button', { name: 'desistir' }).click();
+  await confirmAction(page, 'desistir').click();
+  await expect(startModal(page)).toBeVisible();
+  await expect(board(page)).not.toHaveClass(/memory-game--escuridao/);
+  await expect(fab(page)).toBeEnabled();
+});
+
+test('restart mantém tema, tabuleiro inicial e zera métricas', async ({ page }) => {
+  await page.clock.install();
+  await startEscuridao(page);
+  const initial = await cardIdentities(page);
+  await cards(page).first().dispatchEvent('click');
+  await controls(page).getByRole('button', { name: 'reiniciar' }).click();
+  await confirmAction(page, 'reiniciar').click();
+  await expect(cards(page)).toHaveCount(12);
+  await expect(page.locator('.memory-card.flip')).toHaveCount(0);
+  expect(await cardIdentities(page)).toEqual(initial);
+  await expect(board(page)).toHaveClass(/memory-game--escuridao/);
+});
+
+test('vitória grava challengeId escuridao, exibe resumo e restaura tema claro', async ({ page }) => {
+  await page.clock.install();
+  await startEscuridao(page);
+  await finishEscuridao(page, await pairGroups(page));
+
+  const body = await resultModal(page).locator('.modal-body').textContent();
+  expect(body).toContain('6 tentativas');
+  expect(body).toMatch(/\d{2}:\d{2}/);
+
+  await resultModal(page).getByRole('button', { name: 'voltar' }).click();
+  await expect(startModal(page)).toBeVisible();
+  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toHaveText('concluído hoje');
+  await expect(board(page)).not.toHaveClass(/memory-game--escuridao/);
+  await expect(startModal(page).getByRole('button', { name: 'começar', exact: true })).toBeFocused();
+
+  const daily = await page.evaluate(() => {
+    const d = new Date();
+    const key = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    return { key, raw: JSON.parse(localStorage.getItem('memogato.daily.v1')) };
+  });
+  expect(daily.raw).toEqual({ version: 1, completions: { [daily.key]: { challengeId: 'escuridao', ruleVersion: 1 } } });
+  expect(await page.evaluate(() => [
+    localStorage.getItem('memogato.rankings'),
+    localStorage.getItem('memogato.progress.v1')
+  ])).toEqual([null, null]);
+});
+
+test('limpar-diario=1 limpa a conclusão do dia para testes', async ({ page }) => {
+  await page.addInitScript(`(() => {
+    const d = new Date();
+    const key = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { [key]: { challengeId: 'eco', ruleVersion: 1 } } }));
+  })()`);
+  await page.goto('/index.html?desafio=escuridao');
+  await expect(fab(page)).toBeDisabled();
+  await page.goto('/index.html?desafio=escuridao&limpar-diario=1');
+  await expect(fab(page)).toBeEnabled();
+});
+
+test('falha de imagem no preload volta à inicial sem tema e sem bloquear o dia', async ({ page }) => {
+  await page.route('**/img/memogato-back-black.jpeg', route => route.abort());
+  await page.goto('/index.html?desafio=escuridao');
+  await fab(page).click();
+  await expect(startModal(page)).toBeVisible();
+  await expect(cards(page)).toHaveCount(0);
+  await expect(board(page)).not.toHaveClass(/memory-game--escuridao/);
+  await expect(startModal(page).locator('.challenge-notice')).toBeVisible();
+  await expect(fab(page)).toBeEnabled();
+});
+
+test('ESC-AC-10: carta fechada localizável e sem identidade exposta', async ({ page }) => {
+  await startEscuridao(page);
+  const alts = await page.locator('.memory-card .front-face').evaluateAll(imgs => imgs.map(img => img.getAttribute('alt')));
+  expect(alts.every(alt => alt === '')).toBe(true);
+  const box = await cards(page).first().boundingBox();
+  expect(box.width).toBeGreaterThan(20);
+  const shadow = await cards(page).first().evaluate(el => getComputedStyle(el).boxShadow);
+  expect(shadow).not.toBe('none');
+});

@@ -10,7 +10,7 @@ const confirmAction = (page, label) => confirmation(page).getByRole('button', { 
 const resultModal = page => page.locator('.modal-overlay.modal-eco-result');
 
 async function startEco(page) {
-  await page.goto('/index.html');
+  await page.goto('/index.html?desafio=eco');
   await expect(fab(page)).toBeVisible();
   await fab(page).click();
   await expect(cards(page)).toHaveCount(18);
@@ -35,7 +35,7 @@ function todayKeySeed() {
 }
 
 test('FAB habilitado informa desafio disponível e fica após as ações existentes', async ({ page }) => {
-  await page.goto('/index.html');
+  await page.goto('/index.html?desafio=eco');
   await expect(fab(page)).toBeVisible();
   await expect(fab(page)).toBeEnabled();
   await expect(fab(page)).toHaveText('desafio eco');
@@ -52,7 +52,7 @@ test('FAB habilitado informa desafio disponível e fica após as ações existen
 
 test('FAB desabilitado informa conclusão do dia e sai da navegação sequencial', async ({ page }) => {
   await page.addInitScript(todayKeySeed());
-  await page.goto('/index.html');
+  await page.goto('/index.html?desafio=eco');
   await expect(fab(page)).toBeVisible();
   await expect(fab(page)).toBeDisabled();
   await expect(fab(page)).toHaveText('concluído hoje');
@@ -73,7 +73,7 @@ test('clique no FAB inicia partida eco com 18 cartas em grid 6x3 sem instruçõe
 });
 
 test('duplo toque no FAB inicia apenas uma sessão', async ({ page }) => {
-  await page.goto('/index.html');
+  await page.goto('/index.html?desafio=eco');
   await fab(page).dispatchEvent('click');
   await fab(page).dispatchEvent('click');
   await expect(cards(page)).toHaveCount(18);
@@ -212,7 +212,7 @@ test('conclusão persistida mantém FAB desabilitado ao reabrir; outra data reab
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.addInitScript(todayKeySeed());
-  await page.goto('/index.html');
+  await page.goto('/index.html?desafio=eco');
   await expect(fab(page)).toBeDisabled();
   await context.close();
 
@@ -221,7 +221,7 @@ test('conclusão persistida mantém FAB desabilitado ao reabrir; outra data reab
   await page2.addInitScript(`(() => {
     localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { '2000-01-01': { challengeId: 'eco', ruleVersion: 1 } } }));
   })()`);
-  await page2.goto('/index.html');
+  await page2.goto('/index.html?desafio=eco');
   await expect(fab(page2)).toBeEnabled();
   await context2.close();
 });
@@ -237,7 +237,7 @@ test('payload inválido permanece inalterado e resumo avisa memória temporária
 
 test('falha de imagem no preload volta à inicial com aviso e acesso preservado', async ({ page }) => {
   await page.route('**/img/memogato-back.jpeg', route => route.abort());
-  await page.goto('/index.html');
+  await page.goto('/index.html?desafio=eco');
   await fab(page).click();
   await expect(startModal(page)).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
@@ -262,7 +262,7 @@ test('confirmação pausa métricas mas não a resolução de mismatch', async (
 for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
   test(`ECO-AC-29: FAB e controles não cobrem ações nem cartas em ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto('/index.html');
+    await page.goto('/index.html?desafio=eco');
     const fabBox = await fab(page).boundingBox();
     expect(fabBox.width).toBeGreaterThanOrEqual(44);
     expect(fabBox.height).toBeGreaterThanOrEqual(44);

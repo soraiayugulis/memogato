@@ -11,7 +11,7 @@ import {
   saveRound,
   formatDuration
 } from './scripts.js';
-import { createEcoSession } from './challenge-session.js';
+import { createChallengeSession } from './challenge-session.js';
 import { createDailyChallengeProgress } from './daily-challenge.js';
 import { createAchievementProgress } from './achievement-progress.js';
 import { createModal, createModalManager } from './modal.js';
@@ -30,6 +30,10 @@ function resolveStorage(storage) {
 }
 
 const ECO_CONFIG = Object.freeze({ id: 'eco', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
+const ESCURIDAO_CONFIG = Object.freeze({ id: 'escuridao', rows: 3, columns: 4, pairCount: 6 });
+const CHALLENGE_CONFIGS = Object.freeze({ eco: ECO_CONFIG, escuridao: ESCURIDAO_CONFIG });
+const CHALLENGE_BACK_IMAGES = Object.freeze({ escuridao: 'img/memogato-back-black.jpeg' });
+const ESCURIDAO_THEME_CLASS = 'memory-game--escuridao';
 const ECO_OBSERVE_MS = 1000;
 const ECO_RESOLVE_MS = 500;
 
@@ -38,7 +42,9 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   const { t } = i18n;
   document.documentElement.lang = i18n.locale;
   const achievementProgress = createAchievementProgress({ storage });
-  const daily = createDailyChallengeProgress({ storage, now });
+  const devParams = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+  const daily = createDailyChallengeProgress({ storage, now, challengeOverride: devParams.get('desafio') });
+  if (devParams.get('limpar-diario') === '1') daily.clear(daily.currentDateKey());
   let achievementRound = null;
   const board = document.querySelector('.memory-game');
   board.setAttribute('aria-label', t('app.boardLabel'));
@@ -53,9 +59,10 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   let metadataByElement = new Map();
   let mismatchTimer = null;
   let roundToken = 0;
-  let ecoSession = null;
-  let ecoDateKey = null;
-  let ecoTimers = [];
+  let challengeSession = null;
+  let challengeDateKey = null;
+  let challengeId = null;
+  let challengeTimers = [];
   let midnightTimer = null;
 
   const manager = createModalManager();
@@ -77,9 +84,9 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     controls.hidden = view !== VIEW.PLAYING;
   }
 
-  function clearEcoTimers() {
-    ecoTimers.forEach(clearTimeout);
-    ecoTimers = [];
+  function clearChallengeTimers() {
+    challengeTimers.forEach(clearTimeout);
+    challengeTimers = [];
   }
 
   function cancelRound() {
@@ -90,16 +97,18 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
       clearTimeout(mismatchTimer);
       mismatchTimer = null;
     }
-    ecoSession?.cancel();
-    ecoSession = null;
-    ecoDateKey = null;
-    clearEcoTimers();
+    challengeSession?.cancel();
+    challengeSession = null;
+    challengeDateKey = null;
+    challengeId = null;
+    clearChallengeTimers();
     state = null;
     currentLevel = null;
     cardMetadata = [];
     logicCards = [];
     metadataByKey = new Map();
     metadataByElement = new Map();
+    board.classList.remove(ESCURIDAO_THEME_CLASS);
     board.replaceChildren();
   }
 
@@ -117,7 +126,9 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   function updateFab() {
     const available = daily.isAvailable();
     fab.disabled = !available;
-    fab.textContent = available ? t('challenge.fab.available') : t('challenge.fab.done');
+    fab.textContent = available
+      ? t('challenge.fab.available', { name: t(`challenge.name.${daily.offeredChallengeId()}`) })
+      : t('challenge.fab.done');
   }
 
   function goToStart(focusTarget = startModal.actionButtons[0]) {
@@ -145,6 +156,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
 
     const level = LEVELS[levelId];
     const deck = createDeck(levelId, random);
+    board.classList.remove(ESCURIDAO_THEME_CLASS);
     const elements = deck.map(card => createCardElement(card, t));
 
     try {
@@ -214,12 +226,12 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   }
 
   function pauseMetrics() {
-    if (ecoSession) ecoSession.pause();
+    if (challengeSession) challengeSession.pause();
     else if (state) pauseRound(state);
   }
 
   function resumeMetrics() {
-    if (ecoSession) ecoSession.resume();
+    if (challengeSession) challengeSession.resume();
     else if (state) resumeRound(state);
   }
 
@@ -234,7 +246,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   restartButton.addEventListener('click', () => openConfirmation({
     title: t('confirm.restart.title'), confirmLabel: t('confirm.restart.action'),
     onConfirm: () => {
-      if (ecoSession) restartEcoRound();
+      if (challengeSession) restartChallengeRound();
       else prepareRound(currentLevel, { focusTarget: restartButton });
     },
     origin: restartButton
@@ -288,25 +300,25 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     const dateKey = daily.currentDateKey();
     fab.disabled = true;
     notice.hidden = true;
-    prepareEcoRound(dateKey);
+    prepareChallengeRound(dateKey, daily.offeredChallengeId());
   });
   startModal.overlay.querySelector('.modal-panel').appendChild(fab);
 
-  const ecoResultModal = createModal({
+  const challengeResultModal = createModal({
     className: 'modal-eco-result',
     title: t('challenge.result.title'),
     actions: [
       { label: 'voltar', primary: true, onClick: () => goToStart() }
     ]
   });
-  manager.register(ecoResultModal);
+  manager.register(challengeResultModal);
 
-  function renderEcoBoard() {
-    board.replaceChildren(...ecoSession.snapshot().order.map(key => metadataByKey.get(key).element));
+  function renderChallengeBoard() {
+    board.replaceChildren(...challengeSession.snapshot().order.map(key => metadataByKey.get(key).element));
   }
 
-  async function prepareEcoRound(dateKey) {
-    clearEcoTimers();
+  async function prepareChallengeRound(dateKey, offeredId) {
+    clearChallengeTimers();
     clearTimeout(mismatchTimer);
     mismatchTimer = null;
     achievementProgress.cancelRound(achievementRound);
@@ -315,10 +327,12 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     setView(VIEW.PREPARING);
     manager.showOnly(null);
 
-    const session = createEcoSession({ config: ECO_CONFIG, random });
+    const config = CHALLENGE_CONFIGS[offeredId];
+    const session = createChallengeSession({ config, random });
     const initial = session.snapshot();
     const cardByKey = new Map(initial.cards.map(card => [card.key, card]));
-    const elementByKey = new Map(initial.cards.map(card => [card.key, createCardElement(card, t)]));
+    const backSrc = CHALLENGE_BACK_IMAGES[offeredId];
+    const elementByKey = new Map(initial.cards.map(card => [card.key, createCardElement(card, t, backSrc)]));
     elementByKey.forEach(element => {
       element.querySelector('.front-face').alt = '';
     });
@@ -335,8 +349,9 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     }
     if (token !== roundToken) return;
 
-    board.style.setProperty('--grid-cols', ECO_CONFIG.columns);
-    board.style.setProperty('--grid-rows', ECO_CONFIG.rows);
+    board.style.setProperty('--grid-cols', config.columns);
+    board.style.setProperty('--grid-rows', config.rows);
+    board.classList.toggle(ESCURIDAO_THEME_CLASS, offeredId === 'escuridao');
     board.replaceChildren(...initial.order.map(key => elementByKey.get(key)));
     cardMetadata = initial.order.map(key => ({
       element: elementByKey.get(key),
@@ -349,19 +364,20 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
 
     state = null;
     currentLevel = null;
-    ecoSession = session;
-    ecoDateKey = dateKey;
+    challengeSession = session;
+    challengeDateKey = dateKey;
+    challengeId = config.id;
     setView(VIEW.PLAYING);
   }
 
-  function restartEcoRound() {
-    clearEcoTimers();
-    ecoSession.restart();
+  function restartChallengeRound() {
+    clearChallengeTimers();
+    challengeSession.restart();
     cardMetadata.forEach(({ element }) => {
       element.classList.remove('flip', 'matched', 'eco-swapping');
       element.style.translate = '';
     });
-    renderEcoBoard();
+    renderChallengeBoard();
     manager.showOnly(null);
     setView(VIEW.PLAYING);
     restartButton.focus();
@@ -374,9 +390,9 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   function scheduleEcoSwap(keys) {
     const token = roundToken;
     const [keyA, keyB] = keys;
-    ecoTimers.push(setTimeout(() => {
-      if (token !== roundToken || !ecoSession) return;
-      ecoSession.beginMismatchResolution();
+    challengeTimers.push(setTimeout(() => {
+      if (token !== roundToken || !challengeSession) return;
+      challengeSession.beginMismatchResolution();
       const elA = metadataByKey.get(keyA).element;
       const elB = metadataByKey.get(keyB).element;
       if (prefersReducedMotion()) {
@@ -396,12 +412,12 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
         elA.classList.remove('flip');
         elB.classList.remove('flip');
       }
-      ecoTimers.push(setTimeout(() => {
-        if (token !== roundToken || !ecoSession) return;
-        ecoSession.completeMismatchResolution();
+      challengeTimers.push(setTimeout(() => {
+        if (token !== roundToken || !challengeSession) return;
+        challengeSession.completeMismatchResolution();
         if (!prefersReducedMotion()) {
           [elA, elB].forEach(el => { el.style.transition = 'none'; });
-          renderEcoBoard();
+          renderChallengeBoard();
           [elA, elB].forEach(el => {
             el.style.translate = '';
             el.classList.remove('eco-swapping');
@@ -409,31 +425,42 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
           void board.offsetHeight;
           [elA, elB].forEach(el => { el.style.transition = ''; });
         } else {
-          renderEcoBoard();
+          renderChallengeBoard();
         }
       }, ECO_RESOLVE_MS));
     }, ECO_OBSERVE_MS));
   }
 
-  function finishEco(result) {
-    const { persisted } = daily.complete(ecoDateKey);
-    ecoSession = null;
-    ecoDateKey = null;
+  function scheduleEscuridaoClose(keys) {
+    const token = roundToken;
+    challengeTimers.push(setTimeout(() => {
+      if (token !== roundToken || !challengeSession) return;
+      challengeSession.beginMismatchResolution();
+      challengeSession.completeMismatchResolution();
+      keys.forEach(key => metadataByKey.get(key)?.element.classList.remove('flip'));
+    }, UNFLIP_DELAY_MS));
+  }
+
+  function finishChallenge(result) {
+    const { persisted } = daily.complete(challengeDateKey, result.challengeId);
+    challengeSession = null;
+    challengeDateKey = null;
+    challengeId = null;
     const stats = document.createElement('p');
     stats.textContent = t('challenge.result.stats', { attempts: result.attempts, duration: formatDuration(result.durationMs) });
-    ecoResultModal.body.replaceChildren(stats);
+    challengeResultModal.body.replaceChildren(stats);
     if (!persisted) {
       const warning = document.createElement('p');
       warning.className = 'eco-result-warning';
       warning.textContent = t('challenge.result.notSaved');
-      ecoResultModal.body.appendChild(warning);
+      challengeResultModal.body.appendChild(warning);
     }
     setView('eco-result');
-    manager.showOnly(ecoResultModal, ecoResultModal.actionButtons[0]);
+    manager.showOnly(challengeResultModal, challengeResultModal.actionButtons[0]);
   }
 
-  function handleEcoClick(clickedCard) {
-    const outcome = ecoSession.select(clickedCard.key);
+  function handleChallengeClick(clickedCard) {
+    const outcome = challengeSession.select(clickedCard.key);
     if (outcome.type === 'ignored') return;
 
     clickedCard.element.classList.add('flip');
@@ -445,11 +472,14 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
         element.classList.add('matched');
         element.addEventListener('animationend', () => element.classList.remove('matched'), { once: true });
       });
-      if (outcome.type === 'victory') finishEco(outcome.result);
+      if (outcome.type === 'victory') finishChallenge(outcome.result);
       return;
     }
 
-    if (outcome.type === 'mismatch') scheduleEcoSwap(outcome.keys);
+    if (outcome.type === 'mismatch') {
+      if (challengeId === 'eco') scheduleEcoSwap(outcome.keys);
+      else scheduleEscuridaoClose(outcome.keys);
+    }
   }
 
   const levelModal = createModal({
@@ -484,7 +514,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     if (view !== VIEW.PLAYING) return;
     const clickedCard = metadataByElement.get(this);
     if (!clickedCard) return;
-    if (ecoSession) return handleEcoClick(clickedCard);
+    if (challengeSession) return handleChallengeClick(clickedCard);
     if (!state) return;
 
     const outcome = selectCard(state, logicCards, clickedCard.key);
@@ -535,7 +565,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
 
   board.addEventListener('error', event => {
     if (view === VIEW.PLAYING && board.contains(event.target)) {
-      if (ecoSession) {
+      if (challengeSession) {
         notice.textContent = t('challenge.notice.loadFailed');
         notice.hidden = false;
       }

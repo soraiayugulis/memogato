@@ -2,7 +2,7 @@ import { createI18n } from './strings.js';
 
 const defaultT = createI18n('pt-BR').t;
 
-export function createCardElement(card, t = defaultT) {
+export function createCardElement(card, t = defaultT, backSrc = 'img/memogato-back.jpeg') {
   const element = document.createElement('div');
   element.className = 'memory-card';
 
@@ -13,7 +13,7 @@ export function createCardElement(card, t = defaultT) {
 
   const back = document.createElement('img');
   back.className = 'back-face';
-  back.src = 'img/memogato-back.jpeg';
+  back.src = backSrc;
   back.alt = t('card.backAlt');
 
   element.append(front, back);
