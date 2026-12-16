@@ -2,7 +2,7 @@
 
 ## Status
 
-**Aprovada** — decisões de produto fechadas nesta revisão. Próximo passo: plano de implementação (`implement-plan-…`); nenhum código antes da aprovação desse plano.
+**Implementada na branch `feature/daily-challenge-escuridao`.** Especificação consolidada — decisões de produto e contratos observáveis confirmados nesta revisão.
 
 Fontes: [estrutura de desafios](study/study-estrutura-desafios.md) (seção 4.2, perguntas ESC), [adapter diário](study/study-desafio-diario.md) e [spec do primeiro desafio](spec-first-challenge.md), implementada em `challenge-session.js`, `daily-challenge.js` e `game-ui.js`.
 

@@ -1,7 +1,7 @@
 # MemoGato — Plano de implementação do desafio diário `escuridão`
 
-## Status: In Planning
-## Commit Authorization: Not Authorized
+## Status: Implementado na branch `feature/daily-challenge-escuridao` (uma branch, um commit por fase)
+## Commit Authorization: Autorizado
 ## Specification: [spec-daily-challenge-escuridao.md](./spec-daily-challenge-escuridao.md)
 ## Agent Instructions: seguir TDD, `cascade-response-spec`, `global_rules` e não iniciar implementação sem autorização explícita.
 

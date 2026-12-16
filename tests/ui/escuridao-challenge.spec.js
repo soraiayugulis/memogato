@@ -163,3 +163,19 @@ test('ESC-AC-10: carta fechada localizável e sem identidade exposta', async ({ 
   const shadow = await cards(page).first().evaluate(el => getComputedStyle(el).boxShadow);
   expect(shadow).not.toBe('none');
 });
+
+for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
+  test(`ESC-AC-18: cartas legíveis e controles sem sobreposição em ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await startEscuridao(page);
+    const group = await controls(page).boundingBox();
+    for (const box of await cards(page).evaluateAll(els => els.map(el => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    }))) {
+      expect(box.width).toBeGreaterThan(20);
+      expect(group.x < box.x + box.width && group.x + group.width > box.x
+        && group.y < box.y + box.height && group.y + group.height > box.y).toBe(false);
+    }
+  });
+}
