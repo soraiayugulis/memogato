@@ -66,7 +66,7 @@ async function saved(page) {
 
 test('AB-01/02/03: álbum inicial não importa ranking nem revela condições no DOM', async ({ page }) => {
   await setup(page, { rankings: { easy: [], medium: [], hard: [{ date: DATE, attempts: 12, durationMs: 6000 }] } });
-  await expect(modal(page, 'start').getByRole('button')).toHaveText(['começar', 'meus recordes', 'minhas conquistas']);
+  await expect(modal(page, 'start').getByRole('button')).toHaveText(['começar', 'meus recordes', 'minhas conquistas', 'desafio eco']);
   await album(page);
   await expect(modal(page, 'achievements').locator('.achievement-note')).toHaveText('continue jogando para descobrir mais conquistas!');
   await expect(modal(page, 'achievements')).not.toContainText('o progresso conta a partir da chegada');

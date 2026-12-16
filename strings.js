@@ -49,6 +49,13 @@ const STRINGS = {
     'victory.new.one': 'nova conquista: {name}',
     'victory.new.other': '{n} novas conquistas!',
 
+    'challenge.fab.available': 'desafio eco',
+    'challenge.fab.done': 'concluído hoje',
+    'challenge.notice.loadFailed': 'não foi possível carregar o desafio. tente novamente.',
+    'challenge.result.title': 'desafio concluído!',
+    'challenge.result.stats': '{attempts} tentativas · {duration}',
+    'challenge.result.notSaved': 'a conclusão vale só nesta sessão e não foi salva de forma durável.',
+
     'card.frontAlt': 'Memogato {letter}',
     'card.backAlt': 'Verso da carta',
 
@@ -108,6 +115,13 @@ const STRINGS = {
     'victory.again': 'once more!',
     'victory.new.one': 'new achievement: {name}',
     'victory.new.other': '{n} new achievements!',
+
+    'challenge.fab.available': 'eco challenge',
+    'challenge.fab.done': 'done today',
+    'challenge.notice.loadFailed': 'could not load the challenge. try again.',
+    'challenge.result.title': 'challenge completed!',
+    'challenge.result.stats': '{attempts} attempts · {duration}',
+    'challenge.result.notSaved': 'the completion only counts for this session and was not saved durably.',
 
     'card.frontAlt': 'Memogato {letter}',
     'card.backAlt': 'Card back',

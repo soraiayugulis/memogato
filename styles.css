@@ -444,9 +444,58 @@ body {
   outline-offset: 3px;
 }
 
+.challenge-fab {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  z-index: 11;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 3px solid var(--color-black);
+  border-radius: 8px;
+  background: var(--color-black);
+  color: var(--color-white);
+  font-family: 'Fredoka', Arial, Helvetica, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.challenge-fab:disabled {
+  background: var(--color-gray-500);
+  border-color: var(--color-gray-500);
+  cursor: default;
+}
+
+.challenge-fab:focus-visible {
+  outline: 3px solid var(--color-gray-700);
+  outline-offset: 3px;
+}
+
+.challenge-notice {
+  color: var(--color-gray-700);
+  font-size: .9rem;
+}
+
+.challenge-notice[hidden] {
+  display: none;
+}
+
+.eco-result-warning {
+  color: var(--color-gray-700);
+  font-size: .9rem;
+}
+
+.memory-card.eco-swapping {
+  transition: transform .5s, translate .5s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .memory-card,
   .memory-card:active { transition: none; }
   .memory-card:not(.flip):active { transform: none; }
   .memory-card.matched { animation: none; }
+  .memory-card.eco-swapping { transition: none; }
 }

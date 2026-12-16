@@ -43,8 +43,8 @@ test('diálogo inicial nomeado, título focado e IDs únicos em todas as modais'
       titleTabindex: document.getElementById(id)?.getAttribute('tabindex')
     };
   }));
-  expect(dialogs).toHaveLength(6);
-  expect(new Set(dialogs.map(dialog => dialog.id)).size).toBe(6);
+  expect(dialogs).toHaveLength(7);
+  expect(new Set(dialogs.map(dialog => dialog.id)).size).toBe(7);
   expect(dialogs.every(dialog => dialog.named && dialog.modal === 'true' && dialog.titleTabindex === '-1')).toBe(true);
   await expect(title(page, 'start')).toHaveCSS('outline-style', 'none');
 });
@@ -59,7 +59,11 @@ test('Tab e Shift+Tab contêm foco na inicial; Escape e clique no fundo não fec
   await page.keyboard.press('Tab');
   await expect(button(page, 'start', 'minhas conquistas')).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(modal(page, 'start').locator('.challenge-fab')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(button(page, 'start', 'começar')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(modal(page, 'start').locator('.challenge-fab')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(button(page, 'start', 'minhas conquistas')).toBeFocused();
   await page.keyboard.press('Escape');
