@@ -446,8 +446,8 @@ body {
 
 .challenge-fab {
   position: fixed;
-  right: calc(12px + env(safe-area-inset-right, 0px));
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  top: calc(12px + env(safe-area-inset-top, 0px));
   z-index: 11;
   width: auto;
   min-width: 44px;
