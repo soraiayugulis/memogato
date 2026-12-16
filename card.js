@@ -9,7 +9,7 @@ export function createCardElement(card, t = defaultT) {
   const front = document.createElement('img');
   front.className = 'front-face';
   front.src = `img/${card.imageId}.jpeg`;
-  front.alt = t('card.frontAlt', { letter: card.imageId.replace('memogato-', '').toUpperCase() });
+  front.alt = t('card.frontAlt', { letter: card.imageId.split('-').pop().toUpperCase() });
 
   const back = document.createElement('img');
   back.className = 'back-face';
