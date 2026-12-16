@@ -183,14 +183,17 @@ export function selectLevelImages(levelId, random = Math.random) {
   return [...CARD_CATALOG];
 }
 
-export function createDeck(levelId, random = Math.random) {
-  const images = selectLevelImages(levelId, random);
+export function createDeckFromImages(images, random = Math.random) {
   const pairedCards = images.flatMap(imageId => [
     { pairId: imageId, imageId },
     { pairId: imageId, imageId }
   ]);
   return shuffledCopy(pairedCards, random)
     .map((card, index) => ({ ...card, key: `card-${index}` }));
+}
+
+export function createDeck(levelId, random = Math.random) {
+  return createDeckFromImages(selectLevelImages(levelId, random), random);
 }
 
 export const RANKING_KEY = 'memogato.rankings';
