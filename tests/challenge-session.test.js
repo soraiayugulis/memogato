@@ -1,0 +1,296 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createEcoSession } from '../challenge-session.js';
+
+const ECO_CONFIG = Object.freeze({
+  id: 'eco',
+  level: 'medium',
+  rows: 6,
+  columns: 3,
+  pairCount: 9
+});
+
+function seededRandom(seed = 42) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+}
+
+function makeSession(overrides = {}) {
+  return createEcoSession({ config: ECO_CONFIG, random: seededRandom(), ...overrides });
+}
+
+function pairsOf(snapshot) {
+  const byPair = new Map();
+  for (const card of snapshot.cards) {
+    const group = byPair.get(card.pairId) || [];
+    group.push(card.key);
+    byPair.set(card.pairId, group);
+  }
+  return [...byPair.values()];
+}
+
+function playAllPairs(session, startTs = 0) {
+  let ts = startTs;
+  const outcomes = [];
+  for (const [first, second] of pairsOf(session.snapshot())) {
+    session.select(first, ts);
+    outcomes.push(session.select(second, (ts += 100)));
+    ts += 100;
+  }
+  return outcomes;
+}
+
+test('configuração ausente ou inválida falha explicitamente', () => {
+  assert.throws(() => createEcoSession(), /config/);
+  assert.throws(() => createEcoSession({}), /config/);
+  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, id: 'outro' } }), /id/);
+  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, level: 'hard' } }), /level|pairCount/);
+  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, columns: 4 } }), /grade|comporta/);
+  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, pairCount: 8 } }), /pairCount/);
+});
+
+test('ECO-AC-01: sessão tem 18 cartas, 9 pares, 2 instâncias e chaves únicas', () => {
+  const snapshot = makeSession().snapshot();
+  assert.equal(snapshot.cards.length, 18);
+  assert.equal(snapshot.order.length, 18);
+  assert.equal(new Set(snapshot.order).size, 18);
+  const pairs = pairsOf(snapshot);
+  assert.equal(pairs.length, 9);
+  for (const pair of pairs) assert.equal(pair.length, 2);
+});
+
+test('ECO-AC-01: mesma fonte aleatória produz mesma composição e ordem', () => {
+  const a = createEcoSession({ config: ECO_CONFIG, random: seededRandom(7) }).snapshot();
+  const b = createEcoSession({ config: ECO_CONFIG, random: seededRandom(7) }).snapshot();
+  assert.deepEqual(a.order, b.order);
+  assert.deepEqual(a.cards, b.cards);
+});
+
+test('ECO-AC-02: primeira seleção revela carta sem contar tentativa e inicia cronômetro', () => {
+  const session = makeSession();
+  const [first] = session.snapshot().order;
+  const outcome = session.select(first, 1000);
+  assert.equal(outcome.type, 'first');
+  assert.equal(session.snapshot().attempts, 0);
+  assert.deepEqual(session.snapshot().openKeys, [first]);
+});
+
+test('segunda seleção válida conta uma tentativa', () => {
+  const session = makeSession();
+  const [[first, second]] = pairsOf(session.snapshot());
+  session.select(first, 0);
+  const outcome = session.select(second, 100);
+  assert.equal(outcome.type, 'match');
+  assert.equal(session.snapshot().attempts, 1);
+  assert.deepEqual(session.snapshot().matchedKeys, [first, second]);
+  assert.deepEqual(session.snapshot().openKeys, []);
+});
+
+test('ECO-AC-07: mesma carta, casada ou desconhecida são ignoradas sem métricas', () => {
+  const session = makeSession();
+  const [[first, second]] = pairsOf(session.snapshot());
+  assert.equal(session.select('desconhecida', 0).type, 'ignored');
+  session.select(first, 0);
+  assert.equal(session.select(first, 10).type, 'ignored');
+  session.select(second, 20);
+  assert.equal(session.select(first, 30).type, 'ignored');
+  assert.equal(session.snapshot().attempts, 1);
+});
+
+test('ECO-AC-09: nono match produz sucesso único com tentativas e duração', () => {
+  const session = makeSession();
+  const outcomes = playAllPairs(session, 1000);
+  const victories = outcomes.filter(o => o.type === 'victory');
+  assert.equal(victories.length, 1);
+  const { result } = victories[0];
+  assert.equal(result.challengeId, 'eco');
+  assert.equal(result.ruleVersion, 1);
+  assert.equal(result.status, 'completed');
+  assert.equal(result.attempts, 9);
+  assert.equal(result.durationMs, 1700);
+  assert.equal(session.snapshot().phase, 'completed');
+  assert.equal(session.select(session.snapshot().order[0], 99999).type, 'ignored');
+});
+
+test('pausa e retomada descontam tempo pausado; fora de ordem não alteram duração', () => {
+  const session = makeSession();
+  session.pause(0);
+  session.resume(0);
+  session.resume(0);
+
+  const [[first, second]] = pairsOf(session.snapshot());
+  session.select(first, 1000);
+  session.pause(2000);
+  session.pause(2500);
+  session.resume(4000);
+  session.resume(4500);
+  const outcome = session.select(second, 5000);
+  assert.equal(outcome.type, 'match');
+
+  const matched = new Set(session.snapshot().matchedKeys);
+  let ts = 6000;
+  let victory = null;
+  for (const [a, b] of pairsOf(session.snapshot())) {
+    if (matched.has(a)) continue;
+    session.select(a, ts);
+    const last = session.select(b, (ts += 100));
+    ts += 100;
+    if (last.type === 'victory') victory = last;
+  }
+  assert.ok(victory);
+  // última seleção em 7500; duração = 7500 - 1000 - (4000-2000) = 4500
+  assert.equal(victory.result.durationMs, 4500);
+});
+
+test('sessão cancelada não pode ser reativada', () => {
+  const session = makeSession();
+  session.cancel();
+  assert.equal(session.snapshot().phase, 'cancelled');
+  assert.equal(session.select(session.snapshot().order[0], 0).type, 'ignored');
+  session.cancel();
+  assert.equal(session.snapshot().phase, 'cancelled');
+});
+
+test('snapshot retorna cópias que não permitem mutação externa', () => {
+  const session = makeSession();
+  const snapshot = session.snapshot();
+  snapshot.order[0] = 'adulterado';
+  snapshot.cards[0].pairId = 'adulterado';
+  snapshot.openKeys.push('adulterado');
+  const fresh = session.snapshot();
+  assert.notEqual(fresh.order[0], 'adulterado');
+  assert.notEqual(fresh.cards[0].pairId, 'adulterado');
+  assert.equal(fresh.openKeys.length, 0);
+});
+
+function mismatchPair(snapshot) {
+  const seen = new Map();
+  for (const key of snapshot.order) {
+    const card = snapshot.cards.find(c => c.key === key);
+    const existing = seen.get(card.pairId);
+    if (existing !== undefined) return [existing, key];
+    seen.set(card.pairId, key);
+  }
+  throw new Error('sem par de mismatch');
+}
+
+function differentPairKeys(snapshot) {
+  const [a, b] = snapshot.order;
+  const cardA = snapshot.cards.find(c => c.key === a);
+  const other = snapshot.order.find(key => {
+    const card = snapshot.cards.find(c => c.key === key);
+    return card.pairId !== cardA.pairId;
+  });
+  return [a, other];
+}
+
+test('mismatch entra em observação sem trocar a ordem', () => {
+  const session = makeSession();
+  const before = session.snapshot().order;
+  const [a, b] = differentPairKeys(session.snapshot());
+  session.select(a, 0);
+  const outcome = session.select(b, 100);
+  assert.equal(outcome.type, 'mismatch');
+  assert.equal(session.snapshot().phase, 'observing');
+  assert.deepEqual(session.snapshot().order, before);
+  assert.deepEqual(session.snapshot().openKeys, [a, b]);
+  assert.deepEqual(session.snapshot().pendingMismatch.keys, [a, b]);
+});
+
+test('ECO-AC-05: seleção durante observação e resolução é ignorada', () => {
+  const session = makeSession();
+  const [a, b] = differentPairKeys(session.snapshot());
+  session.select(a, 0);
+  session.select(b, 100);
+  const third = session.snapshot().order.find(k => k !== a && k !== b);
+  assert.equal(session.select(third, 200).type, 'ignored');
+  session.beginMismatchResolution();
+  assert.equal(session.select(third, 300).type, 'ignored');
+  assert.equal(session.snapshot().attempts, 1);
+});
+
+test('ECO-AC-04: conclusão troca só as duas posições, fecha e libera seleção', () => {
+  const session = makeSession();
+  const before = [...session.snapshot().order];
+  const [a, b] = differentPairKeys(session.snapshot());
+  session.select(a, 0);
+  session.select(b, 100);
+  session.beginMismatchResolution();
+  assert.equal(session.snapshot().phase, 'resolving');
+  assert.deepEqual(session.snapshot().order, before);
+
+  session.completeMismatchResolution();
+  const after = session.snapshot();
+  assert.equal(after.phase, 'awaiting-selection');
+  assert.equal(after.openKeys.length, 0);
+  assert.equal(after.pendingMismatch, null);
+  const expected = [...before];
+  expected[before.indexOf(a)] = b;
+  expected[before.indexOf(b)] = a;
+  assert.deepEqual(after.order, expected);
+
+  const third = after.order.find(k => k !== a && k !== b);
+  assert.equal(session.select(third, 500).type, 'first');
+});
+
+test('ECO-AC-06: início/conclusão repetidos ou fora de ordem são ignorados', () => {
+  const session = makeSession();
+  const [a, b] = differentPairKeys(session.snapshot());
+  assert.equal(session.beginMismatchResolution().type, 'ignored');
+  assert.equal(session.completeMismatchResolution().type, 'ignored');
+
+  session.select(a, 0);
+  session.select(b, 100);
+  assert.equal(session.completeMismatchResolution().type, 'ignored');
+  session.beginMismatchResolution();
+  assert.equal(session.beginMismatchResolution().type, 'ignored');
+  session.completeMismatchResolution();
+  const expected = [...session.snapshot().order];
+  assert.equal(session.completeMismatchResolution().type, 'ignored');
+  assert.deepEqual(session.snapshot().order, expected);
+});
+
+test('ECO-AC-10: restart restaura ordem inicial, chaves e zera métricas', () => {
+  const session = makeSession();
+  const initial = session.snapshot();
+  const [a, b] = differentPairKeys(initial);
+  session.select(a, 0);
+  session.select(b, 100);
+  session.beginMismatchResolution();
+
+  session.restart();
+  const restarted = session.snapshot();
+  assert.equal(restarted.phase, 'awaiting-selection');
+  assert.deepEqual(restarted.order, initial.order);
+  assert.deepEqual(restarted.cards, initial.cards);
+  assert.equal(restarted.attempts, 0);
+  assert.equal(restarted.openKeys.length, 0);
+  assert.equal(restarted.matchedKeys.length, 0);
+  assert.equal(restarted.pendingMismatch, null);
+  assert.equal(restarted.result, null);
+});
+
+test('restart durante resolução invalida efeito pendente sem troca', () => {
+  const session = makeSession();
+  const before = [...session.snapshot().order];
+  const [a, b] = differentPairKeys(session.snapshot());
+  session.select(a, 0);
+  session.select(b, 100);
+  session.beginMismatchResolution();
+  session.restart();
+  assert.equal(session.completeMismatchResolution().type, 'ignored');
+  assert.deepEqual(session.snapshot().order, before);
+});
+
+test('restart após vitória não é permitido e cancelamento permanece', () => {
+  const session = makeSession();
+  playAllPairs(session, 0);
+  assert.equal(session.snapshot().phase, 'completed');
+  session.restart();
+  assert.equal(session.snapshot().phase, 'completed');
+  session.cancel();
+  assert.equal(session.snapshot().phase, 'completed');
+});
