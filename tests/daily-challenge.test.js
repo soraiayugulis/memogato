@@ -5,6 +5,7 @@ import {
   dateKeyForLocalDate,
   isValidDateKey,
   isValidDailyPayload,
+  challengeForDateKey,
   DAILY_STORAGE_KEY
 } from '../daily-challenge.js';
 
@@ -58,8 +59,10 @@ test('isValidDailyPayload exige envelope version 1 com conclusões reconhecidas'
   assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-02-29': { challengeId: 'eco', ruleVersion: 1 } } }), false);
   assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'outro', ruleVersion: 1 } } }), false);
   assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'eco', ruleVersion: 2 } } }), false);
+  assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'escuridao', ruleVersion: 2 } } }), false);
   assert.equal(isValidDailyPayload({ version: 1, completions: {} }), true);
   assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'eco', ruleVersion: 1 } } }), true);
+  assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'escuridao', ruleVersion: 1 } } }), true);
 });
 
 test('payload válido carrega conclusões e isCompleted responde por data', () => {
@@ -72,15 +75,20 @@ test('payload válido carrega conclusões e isCompleted responde por data', () =
   assert.equal(progress.isAvailable(), true);
 });
 
-test('payload ausente permite gravação normal', () => {
+test('payload ausente permite gravação normal com o desafio informado', () => {
   const storage = memoryStorage();
   const progress = makeProgress({ storage });
-  const outcome = progress.complete('2026-12-14');
+  const outcome = progress.complete('2026-12-14', 'escuridao');
   assert.equal(outcome.persisted, true);
   assert.deepEqual(JSON.parse(storage._map.get(DAILY_STORAGE_KEY)), {
     version: 1,
-    completions: { '2026-12-14': { challengeId: 'eco', ruleVersion: 1 } }
+    completions: { '2026-12-14': { challengeId: 'escuridao', ruleVersion: 1 } }
   });
+});
+
+test('complete rejeita challengeId desconhecido', () => {
+  const progress = makeProgress();
+  assert.throws(() => progress.complete('2026-12-14', 'outro'), /challengeId/);
 });
 
 test('payload inválido ou futuro permanece byte a byte inalterado e conclusão fica em memória', () => {
@@ -88,7 +96,7 @@ test('payload inválido ou futuro permanece byte a byte inalterado e conclusão 
     const storage = memoryStorage({ [DAILY_STORAGE_KEY]: raw });
     const progress = makeProgress({ storage });
     assert.equal(progress.isCompleted('2026-12-14'), false);
-    const outcome = progress.complete('2026-12-14');
+    const outcome = progress.complete('2026-12-14', 'eco');
     assert.equal(outcome.persisted, false);
     assert.equal(progress.isCompleted('2026-12-14'), true);
     assert.equal(storage._map.get(DAILY_STORAGE_KEY), raw);
@@ -97,12 +105,12 @@ test('payload inválido ou futuro permanece byte a byte inalterado e conclusão 
 
 test('storage ausente ou falha de leitura produz conclusão só em memória', () => {
   const progress = createDailyChallengeProgress({ storage: null, now: () => new Date(2026, 11, 14) });
-  assert.equal(progress.complete('2026-12-14').persisted, false);
+  assert.equal(progress.complete('2026-12-14', 'eco').persisted, false);
   assert.equal(progress.isAvailable(), false);
 
   const broken = { getItem() { throw new Error('falha'); }, setItem() { throw new Error('falha'); } };
   const progress2 = createDailyChallengeProgress({ storage: broken, now: () => new Date(2026, 11, 14) });
-  assert.equal(progress2.complete('2026-12-14').persisted, false);
+  assert.equal(progress2.complete('2026-12-14', 'eco').persisted, false);
   assert.equal(progress2.isCompleted('2026-12-14'), true);
 });
 
@@ -110,7 +118,7 @@ test('falha de escrita mantém conclusão em memória e avisa não persistido', 
   const storage = memoryStorage();
   storage.setItem = () => { throw new Error('quota'); };
   const progress = makeProgress({ storage });
-  assert.equal(progress.complete('2026-12-14').persisted, false);
+  assert.equal(progress.complete('2026-12-14', 'eco').persisted, false);
   assert.equal(progress.isCompleted('2026-12-14'), true);
   assert.equal(progress.isAvailable(), false);
 });
@@ -120,8 +128,8 @@ test('gravação preserva conclusões válidas de outras datas e é idempotente'
     [DAILY_STORAGE_KEY]: validPayload({ '2026-12-10': { challengeId: 'eco', ruleVersion: 1 } })
   });
   const progress = makeProgress({ storage });
-  progress.complete('2026-12-14');
-  progress.complete('2026-12-14');
+  progress.complete('2026-12-14', 'eco');
+  progress.complete('2026-12-14', 'eco');
   const saved = JSON.parse(storage._map.get(DAILY_STORAGE_KEY));
   assert.deepEqual(Object.keys(saved.completions).sort(), ['2026-12-10', '2026-12-14']);
 });
@@ -138,7 +146,7 @@ test('retrocesso de relógio não apaga conclusões', () => {
   const storage = memoryStorage();
   let date = new Date(2026, 11, 14, 12);
   const progress = createDailyChallengeProgress({ storage, now: () => date });
-  progress.complete('2026-12-14');
+  progress.complete('2026-12-14', 'eco');
   date = new Date(2026, 11, 10, 12);
   assert.equal(progress.isCompleted('2026-12-14'), true);
   assert.equal(progress.isAvailable(), true);
@@ -151,8 +159,80 @@ test('snapshot expõe data corrente, disponibilidade e durabilidade', () => {
   assert.equal(before.dateKey, '2026-12-14');
   assert.equal(before.isAvailable, true);
   assert.equal(before.durable, true);
-  progress.complete('2026-12-14');
+  progress.complete('2026-12-14', 'eco');
   const after = progress.snapshot();
   assert.equal(after.isAvailable, false);
   assert.deepEqual(after.completions.sort(), ['2026-12-14']);
+});
+
+test('agenda alterna desafios por índice de dia e é determinística', () => {
+  const first = challengeForDateKey('2026-12-14');
+  assert.equal(challengeForDateKey('2026-12-14'), first);
+  assert.notEqual(challengeForDateKey('2026-12-15'), first);
+  assert.equal(challengeForDateKey('2026-12-16'), first);
+  assert.ok(['eco', 'escuridao'].includes(first));
+});
+
+test('agenda não quebra antes da época nem em limites de mês/ano', () => {
+  for (const dateKey of ['2025-12-31', '2026-01-01', '2026-02-28', '2024-02-29', '2027-01-01']) {
+    assert.ok(['eco', 'escuridao'].includes(challengeForDateKey(dateKey)), dateKey);
+  }
+  assert.throws(() => challengeForDateKey('2026-02-30'));
+});
+
+test('datas consecutivas com desafios diferentes gravam entradas corretas', () => {
+  const storage = memoryStorage();
+  const progress = makeProgress({ storage });
+  progress.complete('2026-12-14', 'escuridao');
+  progress.complete('2026-12-15', 'eco');
+  const saved = JSON.parse(storage._map.get(DAILY_STORAGE_KEY));
+  assert.equal(saved.completions['2026-12-14'].challengeId, 'escuridao');
+  assert.equal(saved.completions['2026-12-15'].challengeId, 'eco');
+});
+
+test('payload legado só com eco carrega e nova conclusão preserva entradas', () => {
+  const storage = memoryStorage({
+    [DAILY_STORAGE_KEY]: validPayload({ '2026-12-10': { challengeId: 'eco', ruleVersion: 1 } })
+  });
+  const progress = makeProgress({ storage });
+  progress.complete('2026-12-14', 'escuridao');
+  const saved = JSON.parse(storage._map.get(DAILY_STORAGE_KEY));
+  assert.equal(saved.completions['2026-12-10'].challengeId, 'eco');
+  assert.equal(saved.completions['2026-12-14'].challengeId, 'escuridao');
+});
+
+test('offeredChallengeId segue a agenda do dia corrente', () => {
+  const progress = makeProgress();
+  assert.equal(progress.offeredChallengeId(), challengeForDateKey('2026-12-14'));
+});
+
+test('challengeOverride força o desafio oferecido; inválido é ignorado', () => {
+  const forced = createDailyChallengeProgress({
+    storage: memoryStorage(),
+    now: () => new Date(2026, 11, 14),
+    challengeOverride: 'escuridao'
+  });
+  assert.equal(forced.offeredChallengeId(), 'escuridao');
+
+  const invalid = createDailyChallengeProgress({
+    storage: memoryStorage(),
+    now: () => new Date(2026, 11, 14),
+    challengeOverride: 'outro'
+  });
+  assert.equal(invalid.offeredChallengeId(), challengeForDateKey('2026-12-14'));
+});
+
+test('clear remove só a conclusão da data e persiste quando durável', () => {
+  const storage = memoryStorage({
+    [DAILY_STORAGE_KEY]: validPayload({
+      '2026-12-13': { challengeId: 'eco', ruleVersion: 1 },
+      '2026-12-14': { challengeId: 'escuridao', ruleVersion: 1 }
+    })
+  });
+  const progress = makeProgress({ storage });
+  progress.clear('2026-12-14');
+  assert.equal(progress.isCompleted('2026-12-14'), false);
+  assert.equal(progress.isCompleted('2026-12-13'), true);
+  const saved = JSON.parse(storage._map.get(DAILY_STORAGE_KEY));
+  assert.deepEqual(Object.keys(saved.completions), ['2026-12-13']);
 });

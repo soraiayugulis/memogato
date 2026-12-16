@@ -1,7 +1,13 @@
 export const DAILY_STORAGE_KEY = 'memogato.daily.v1';
 export const DAILY_VERSION = 1;
-export const DAILY_CHALLENGE_ID = 'eco';
-export const DAILY_RULE_VERSION = 1;
+export const DAILY_AGENDA_VERSION = 1;
+export const DAILY_CHALLENGES = Object.freeze({
+  eco: Object.freeze({ ruleVersion: 1 }),
+  escuridao: Object.freeze({ ruleVersion: 1 })
+});
+
+const AGENDA = Object.freeze(Object.keys(DAILY_CHALLENGES));
+const AGENDA_EPOCH_DAY = Date.UTC(2026, 0, 1) / 86400000;
 
 export function dateKeyForLocalDate(date) {
   const year = date.getFullYear();
@@ -17,6 +23,15 @@ export function isValidDateKey(dateKey) {
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
+export function challengeForDateKey(dateKey) {
+  if (!isValidDateKey(dateKey)) {
+    throw new Error(`memogato: dateKey inválido "${dateKey}"`);
+  }
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const dayIndex = Math.floor(Date.UTC(year, month - 1, day) / 86400000 - AGENDA_EPOCH_DAY);
+  return AGENDA[((dayIndex % AGENDA.length) + AGENDA.length) % AGENDA.length];
+}
+
 export function isValidDailyPayload(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
   if (payload.version !== DAILY_VERSION) return false;
@@ -26,12 +41,12 @@ export function isValidDailyPayload(payload) {
     isValidDateKey(dateKey)
     && entry
     && typeof entry === 'object'
-    && entry.challengeId === DAILY_CHALLENGE_ID
-    && entry.ruleVersion === DAILY_RULE_VERSION
+    && DAILY_CHALLENGES[entry.challengeId]
+    && entry.ruleVersion === DAILY_CHALLENGES[entry.challengeId].ruleVersion
   );
 }
 
-export function createDailyChallengeProgress({ storage, now = () => new Date() } = {}) {
+export function createDailyChallengeProgress({ storage, now = () => new Date(), challengeOverride } = {}) {
   const completions = new Map();
   let durable = true;
 
@@ -40,8 +55,8 @@ export function createDailyChallengeProgress({ storage, now = () => new Date() }
     if (raw !== null && raw !== undefined) {
       const parsed = JSON.parse(raw);
       if (isValidDailyPayload(parsed)) {
-        for (const dateKey of Object.keys(parsed.completions)) {
-          completions.set(dateKey, { challengeId: DAILY_CHALLENGE_ID, ruleVersion: DAILY_RULE_VERSION });
+        for (const [dateKey, entry] of Object.entries(parsed.completions)) {
+          completions.set(dateKey, { challengeId: entry.challengeId, ruleVersion: entry.ruleVersion });
         }
       } else {
         durable = false;
@@ -51,8 +66,14 @@ export function createDailyChallengeProgress({ storage, now = () => new Date() }
     durable = false;
   }
 
+  const override = DAILY_CHALLENGES[challengeOverride] ? challengeOverride : null;
+
   function currentDateKey() {
     return dateKeyForLocalDate(now());
+  }
+
+  function offeredChallengeId() {
+    return override ?? challengeForDateKey(currentDateKey());
   }
 
   function isCompleted(dateKey) {
@@ -76,13 +97,23 @@ export function createDailyChallengeProgress({ storage, now = () => new Date() }
     }
   }
 
-  function complete(dateKey) {
+  function complete(dateKey, challengeId) {
     if (!isValidDateKey(dateKey)) {
       throw new Error(`memogato: dateKey inválido "${dateKey}"`);
     }
-    if (!completions.has(dateKey)) {
-      completions.set(dateKey, { challengeId: DAILY_CHALLENGE_ID, ruleVersion: DAILY_RULE_VERSION });
+    if (!DAILY_CHALLENGES[challengeId]) {
+      throw new Error(`memogato: challengeId desconhecido "${challengeId}"`);
     }
+    if (!completions.has(dateKey)) {
+      completions.set(dateKey, { challengeId, ruleVersion: DAILY_CHALLENGES[challengeId].ruleVersion });
+    }
+    if (!durable) return { persisted: false };
+    durable = persist();
+    return { persisted: durable };
+  }
+
+  function clear(dateKey) {
+    if (!completions.delete(dateKey)) return { persisted: durable };
     if (!durable) return { persisted: false };
     durable = persist();
     return { persisted: durable };
@@ -91,11 +122,12 @@ export function createDailyChallengeProgress({ storage, now = () => new Date() }
   function snapshot() {
     return {
       dateKey: currentDateKey(),
+      challengeId: offeredChallengeId(),
       isAvailable: isAvailable(),
       durable,
       completions: [...completions.keys()]
     };
   }
 
-  return { currentDateKey, isAvailable, isCompleted, complete, snapshot };
+  return { currentDateKey, offeredChallengeId, isAvailable, isCompleted, complete, clear, snapshot };
 }
