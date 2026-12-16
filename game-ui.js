@@ -33,7 +33,7 @@ const ECO_CONFIG = Object.freeze({ id: 'eco', level: 'medium', rows: 6, columns:
 const ESCURIDAO_CONFIG = Object.freeze({ id: 'escuridao', rows: 3, columns: 4, pairCount: 6 });
 const CHALLENGE_CONFIGS = Object.freeze({ eco: ECO_CONFIG, escuridao: ESCURIDAO_CONFIG });
 const CHALLENGE_BACK_IMAGES = Object.freeze({ escuridao: 'img/memogato-back-black.jpeg' });
-const ESCURIDAO_THEME_CLASS = 'memory-game--escuridao';
+const ESCURIDAO_THEME_CLASS = 'tema-escuridao';
 const ECO_OBSERVE_MS = 1000;
 const ECO_RESOLVE_MS = 500;
 
@@ -43,6 +43,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   document.documentElement.lang = i18n.locale;
   const achievementProgress = createAchievementProgress({ storage });
   const devParams = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+  const devMode = devParams.get('dev') === '1';
   const daily = createDailyChallengeProgress({ storage, now, challengeOverride: devParams.get('desafio') });
   if (devParams.get('limpar-diario') === '1') daily.clear(daily.currentDateKey());
   let achievementRound = null;
@@ -108,7 +109,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     logicCards = [];
     metadataByKey = new Map();
     metadataByElement = new Map();
-    board.classList.remove(ESCURIDAO_THEME_CLASS);
+    document.body.classList.remove(ESCURIDAO_THEME_CLASS);
     board.replaceChildren();
   }
 
@@ -125,10 +126,17 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
 
   function updateFab() {
     const available = daily.isAvailable();
-    fab.disabled = !available;
-    fab.textContent = available
-      ? t('challenge.fab.available', { name: t(`challenge.name.${daily.offeredChallengeId()}`) })
+    const offeredId = daily.offeredChallengeId();
+    fab.disabled = devMode ? false : !available;
+    fab.textContent = available || devMode
+      ? t('challenge.fab.available', { name: t(`challenge.name.${offeredId}`) })
       : t('challenge.fab.done');
+    if (fabAlt) {
+      const altId = Object.keys(CHALLENGE_CONFIGS).find(id => id !== offeredId);
+      fabAlt.disabled = false;
+      fabAlt.textContent = t('challenge.fab.available', { name: t(`challenge.name.${altId}`) });
+      fabAlt.dataset.challenge = altId;
+    }
   }
 
   function goToStart(focusTarget = startModal.actionButtons[0]) {
@@ -156,7 +164,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
 
     const level = LEVELS[levelId];
     const deck = createDeck(levelId, random);
-    board.classList.remove(ESCURIDAO_THEME_CLASS);
+    document.body.classList.remove(ESCURIDAO_THEME_CLASS);
     const elements = deck.map(card => createCardElement(card, t));
 
     try {
@@ -293,16 +301,33 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   fab.className = 'challenge-fab';
   fab.addEventListener('click', () => {
     if (view !== VIEW.START || fab.disabled) return;
-    if (!daily.isAvailable()) {
+    if (!devMode && !daily.isAvailable()) {
       updateFab();
       return;
     }
     const dateKey = daily.currentDateKey();
     fab.disabled = true;
+    if (fabAlt) fabAlt.disabled = true;
     notice.hidden = true;
     prepareChallengeRound(dateKey, daily.offeredChallengeId());
   });
   startModal.overlay.querySelector('.modal-panel').appendChild(fab);
+
+  let fabAlt = null;
+  if (devMode) {
+    fabAlt = document.createElement('button');
+    fabAlt.type = 'button';
+    fabAlt.className = 'challenge-fab challenge-fab--alt';
+    fabAlt.addEventListener('click', () => {
+      if (view !== VIEW.START || fabAlt.disabled) return;
+      const dateKey = daily.currentDateKey();
+      fab.disabled = true;
+      fabAlt.disabled = true;
+      notice.hidden = true;
+      prepareChallengeRound(dateKey, fabAlt.dataset.challenge);
+    });
+    startModal.overlay.querySelector('.modal-panel').appendChild(fabAlt);
+  }
 
   const challengeResultModal = createModal({
     className: 'modal-eco-result',
@@ -351,7 +376,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
 
     board.style.setProperty('--grid-cols', config.columns);
     board.style.setProperty('--grid-rows', config.rows);
-    board.classList.toggle(ESCURIDAO_THEME_CLASS, offeredId === 'escuridao');
+    document.body.classList.toggle(ESCURIDAO_THEME_CLASS, offeredId === 'escuridao');
     board.replaceChildren(...initial.order.map(key => elementByKey.get(key)));
     cardMetadata = initial.order.map(key => ({
       element: elementByKey.get(key),

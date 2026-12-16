@@ -469,6 +469,10 @@ body {
   cursor: default;
 }
 
+.challenge-fab--alt {
+  top: calc(64px + env(safe-area-inset-top, 0px));
+}
+
 .challenge-fab:focus-visible {
   outline: 3px solid var(--color-gray-700);
   outline-offset: 3px;
@@ -492,20 +496,18 @@ body {
   transition: transform .5s, translate .5s;
 }
 
-.memory-game--escuridao {
-  padding: 8px;
-  border-radius: 8px;
+body.tema-escuridao {
   background-color: var(--color-black);
   background-image: url("img/memogato-snip-black.jpeg");
-  background-size: cover;
-  background-position: center;
+  background-size: clamp(420px, 52vw, 620px);
+  background-repeat: repeat;
 }
 
-.memory-game--escuridao .memory-card {
+body.tema-escuridao .memory-card {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .4);
 }
 
-.memory-game--escuridao .memory-card:hover {
+body.tema-escuridao .memory-card:hover {
   outline: 2px solid rgba(255, 255, 255, .75);
   outline-offset: 1px;
 }

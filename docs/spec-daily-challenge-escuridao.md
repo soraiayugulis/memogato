@@ -14,7 +14,7 @@ Entregar o segundo desafio diário, `escuridão`, reutilizando a fronteira de se
 
 - Nova regra `escuridão` com `ruleVersion` própria, executável pela mesma fronteira de sessão desacoplada de DOM, storage e calendário.
 - Agenda mínima que decide qual desafio é oferecido em cada `dateKey`, com identidade e versões registradas na conclusão.
-- Renomeação do catálogo: `memogato-a…f` → `memogato-white-a…f` e `memogato-g…l` → `memogato-black-g…l`, incluindo arquivos de imagem, `CARD_CATALOG`, `EASY_COLOR_SETS` e toda referência de teste/string.
+- Renomeação do catálogo: `memogato-a…f` → `memogato-black-a…f` e `memogato-g…l` → `memogato-white-g…l`, incluindo arquivos de imagem, `CARD_CATALOG`, `EASY_COLOR_SETS` e toda referência de teste/string.
 - Tema escuro restrito à sessão, restaurado ao desistir, concluir ou falhar no carregamento.
 - FAB e fluxo diário já existentes, agora exibindo o desafio do dia conforme a agenda.
 - Resumo de sucesso com tentativas e duração, igual ao modelo de `eco`.
@@ -35,7 +35,7 @@ Entregar o segundo desafio diário, `escuridão`, reutilizando a fronteira de se
 - `daily-challenge.js` fixa `DAILY_CHALLENGE_ID = 'eco'` e `DAILY_RULE_VERSION = 1`; `isValidDailyPayload` rejeita entradas com outro `challengeId`. Suportar `escuridão` exige generalizar a validação sem afrouxar o schema.
 - `game-ui.js` tem `ECO_CONFIG` congelada, `ecoSession`/`ecoDateKey`/`ecoTimers` e agenda o mismatch com dois `setTimeout` (1000 ms + 500 ms). O adapter diário resolve disponibilidade por `daily.isAvailable()` e o `dateKey` é capturado no toque do FAB.
 - `selectLevelImages('easy')` sorteia entre `a…f` e `g…l`; `escuridão` precisa de seleção fixa de identidades, não desse sorteio.
-- `CARD_CATALOG` contém 12 identidades `memogato-a` a `memogato-l`; as seis últimas (`g…l`) formam o conjunto escuro — o deck do `escuridão`. Neste recorte elas serão renomeadas para `memogato-black-g…l`, e `a…f` para `memogato-white-a…f`, tornando `EASY_COLOR_SETS` autoexplicativo (conjunto branco vs. conjunto preto).
+- `CARD_CATALOG` contém 12 identidades `memogato-a` a `memogato-l`; as seis primeiras (`a…f`) formam o conjunto escuro — o deck do `escuridão`. Neste recorte elas foram renomeadas para `memogato-black-a…f`, e `g…l` para `memogato-white-g…l`, tornando `EASY_COLOR_SETS` autoexplicativo (conjunto branco vs. conjunto preto).
 - Assets novos já presentes no repositório (ainda não comitados): `img/memogato-back-black.jpeg` (verso preto) e `img/memogato-snip-black.jpeg` (fundo preto).
 - `UNFLIP_DELAY_MS = 1500` em `scripts.js` define a janela de observação do mismatch convencional — reutilizada por `escuridão`.
 - O FAB é descendente do painel da primeira modal; o resumo usa `createModal` com ação de voltar; strings vivem em `strings.js` em `pt-BR` e `en`.
@@ -46,20 +46,20 @@ Entregar o segundo desafio diário, `escuridão`, reutilizando a fronteira de se
 |---|---|
 | D-01 | `escuridão` usa memória convencional: mismatch fecha as duas cartas, sem trocar posições. |
 | D-02 | A agenda define um desafio por `dateKey` por rotação fixa: índice de dia desde uma época fixa alterna `eco` e `escuridão`, determinístico para data e `agendaVersion`. |
-| D-03 | O tema escuro vale apenas dentro da sessão: verso preto (`memogato-back-black.jpeg`) e fundo preto (`memogato-snip-black.jpeg`) na área de jogo. Tela inicial, confirmações e resumo mantêm o tema claro existente. |
+| D-03 | O tema escuro vale apenas dentro da sessão: verso preto (`memogato-back-black.jpeg`) e fundo preto (`memogato-snip-black.jpeg`) cobrindo o fundo inteiro da tela de jogo. Tela inicial, confirmações e resumo mantêm o tema claro existente. |
 | D-04 | Registro diário continua sendo uma conclusão por `dateKey`, independente do desafio oferecido; a entrada grava o `challengeId` real e suas versões. |
 | D-05 | Não há derrota por tempo ou erros. Sucesso ao completar todos os pares. |
 | D-06 | Reiniciar restaura composição, chaves e ordem iniciais da sessão; abandonar e entrar de novo faz novo sorteio do mesmo desafio do dia. |
 | D-07 | Mobile prioritário; validação mínima em 360×640, 375×667 e 667×375. |
 | D-08 | A ordem do deck é sorteio por sessão (fonte aleatória injetada), sem seed diária compartilhada — mesmo comportamento de `eco`. |
-| D-09 | Existe um atalho apenas de dev/teste (parâmetro de URL) que força o desafio oferecido e permite limpar a conclusão do dia, sem alterar o comportamento de produção nem persistir exceções. |
-| D-10 | O catálogo é renomeado para `memogato-white-{a…f}` e `memogato-black-{g…l}`: arquivos em `img/`, `CARD_CATALOG`, `EASY_COLOR_SETS` e todas as referências em código, strings e testes passam a usar os nomes novos. O sorteio do nível fácil continua escolhendo entre os dois conjuntos de seis, agora nomeados por cor. |
+| D-09 | Atalhos apenas de dev/teste por parâmetro de URL: `desafio=` força o desafio oferecido, `limpar-diario=1` limpa a conclusão do dia e `dev=1` exibe botões para os dois desafios, ambos jogáveis ignorando o bloqueio diário. Nada disso altera o comportamento de produção nem persiste exceções. |
+| D-10 | O catálogo é renomeado para `memogato-black-{a…f}` e `memogato-white-{g…l}`: arquivos em `img/`, `CARD_CATALOG`, `EASY_COLOR_SETS` e todas as referências em código, strings e testes passam a usar os nomes novos. O sorteio do nível fácil continua escolhendo entre os dois conjuntos de seis, agora nomeados por cor. |
 
 ## 4. Regra escuridão
 
 ### 4.1 Tabuleiro
 
-- Deck fixo das seis identidades do conjunto preto (`memogato-black-g` a `memogato-black-l`), duas instâncias cada: 12 cartas, seis pares.
+- Deck fixo das seis identidades do conjunto preto (`memogato-black-a` a `memogato-black-f`), duas instâncias cada: 12 cartas, seis pares.
 - Grade 3 linhas × 4 colunas (a mesma geometria do nível fácil), sem seletor de dificuldade.
 - A ordem das 12 cartas é sorteada por Fisher–Yates com a fonte aleatória injetada; para a mesma sequência aleatória a geração é reproduzível.
 
@@ -76,7 +76,7 @@ Duração da janela de observação do mismatch: `UNFLIP_DELAY_MS` (1500 ms), o 
 
 ### 4.3 Tema escuro
 
-- Durante a sessão: fundo da área de jogo preto via `memogato-snip-black.jpeg`, verso das cartas via `memogato-back-black.jpeg`, frentes inalteradas.
+- Durante a sessão: fundo da tela de jogo preto via `memogato-snip-black.jpeg`, verso das cartas via `memogato-back-black.jpeg`, frentes inalteradas.
 - Cartas fechadas permanecem localizáveis: borda discreta no verso e indicador de foco/hover contrastante sobre o fundo preto; estado não transmitido só por cor.
 - Controles da partida (desistir, reiniciar) e o cronômetro permanecem legíveis e com contraste adequado sobre o tema.
 - O tema é removido ao voltar à inicial, concluir, desistir ou falhar no preload; nenhum estilo escuro vaza para outras telas.
@@ -111,7 +111,7 @@ Escrever os testes antes da implementação. Relógio controlado para esperas, d
 
 | ID | Dado | Quando | Então |
 |---|---|---|---|
-| ESC-AC-01 | `dateKey` agendado para `escuridão` | Criar sessão | 12 chaves únicas, seis pares de `memogato-black-g…l`, grade 3×4, reproduzível para a mesma aleatoriedade. |
+| ESC-AC-01 | `dateKey` agendado para `escuridão` | Criar sessão | 12 chaves únicas, seis pares de `memogato-black-a…f`, grade 3×4, reproduzível para a mesma aleatoriedade. |
 | ESC-AC-02 | Sessão ativa | Selecionar duas cartas diferentes | Ambas observadas e fechadas **na mesma posição**; nenhuma troca de posições ocorre. |
 | ESC-AC-03 | Janela de observação | Tocar cartas | Entradas ignoradas, sem seleção ou alteração adicional. |
 | ESC-AC-04 | Cinco pares completos | Completar sexto par | Sucesso único com `challengeId: "escuridão"`, `ruleVersion`, tentativas e duração. |

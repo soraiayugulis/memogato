@@ -152,13 +152,13 @@ export const LEVELS = Object.freeze({
 });
 
 export const CARD_SETS = Object.freeze({
-  white: Object.freeze(['a', 'b', 'c', 'd', 'e', 'f'].map(id => `memogato-white-${id}`)),
-  black: Object.freeze(['g', 'h', 'i', 'j', 'k', 'l'].map(id => `memogato-black-${id}`))
+  black: Object.freeze(['a', 'b', 'c', 'd', 'e', 'f'].map(id => `memogato-black-${id}`)),
+  white: Object.freeze(['g', 'h', 'i', 'j', 'k', 'l'].map(id => `memogato-white-${id}`))
 });
 
-export const CARD_CATALOG = Object.freeze([...CARD_SETS.white, ...CARD_SETS.black]);
+export const CARD_CATALOG = Object.freeze([...CARD_SETS.black, ...CARD_SETS.white]);
 
-const EASY_COLOR_SETS = Object.freeze([CARD_SETS.white, CARD_SETS.black]);
+const EASY_COLOR_SETS = Object.freeze([CARD_SETS.black, CARD_SETS.white]);
 
 function shuffledCopy(items, random) {
   const copy = [...items];

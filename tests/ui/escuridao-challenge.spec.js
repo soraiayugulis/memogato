@@ -77,16 +77,18 @@ test('ESC-AC-02: mismatch do escuridão observa 1500ms e fecha sem trocar posiç
   expect((await classes())[third]).toContain('flip');
 });
 
-test('tema escuro aplica fundo/verso pretos e é removido ao voltar', async ({ page }) => {
+test('tema escuro cobre o fundo do jogo e é removido ao voltar', async ({ page }) => {
   await startEscuridao(page);
-  await expect(board(page)).toHaveClass(/memory-game--escuridao/);
+  await expect(page.locator('body')).toHaveClass(/tema-escuridao/);
   const backs = await page.locator('.memory-card .back-face').evaluateAll(imgs => imgs.map(img => img.getAttribute('src')));
   expect(backs.every(src => src.endsWith('memogato-back-black.jpeg'))).toBe(true);
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+  expect(bg).toContain('memogato-snip-black.jpeg');
 
   await controls(page).getByRole('button', { name: 'desistir' }).click();
   await confirmAction(page, 'desistir').click();
   await expect(startModal(page)).toBeVisible();
-  await expect(board(page)).not.toHaveClass(/memory-game--escuridao/);
+  await expect(page.locator('body')).not.toHaveClass(/tema-escuridao/);
   await expect(fab(page)).toBeEnabled();
 });
 
@@ -100,7 +102,7 @@ test('restart mantém tema, tabuleiro inicial e zera métricas', async ({ page }
   await expect(cards(page)).toHaveCount(12);
   await expect(page.locator('.memory-card.flip')).toHaveCount(0);
   expect(await cardIdentities(page)).toEqual(initial);
-  await expect(board(page)).toHaveClass(/memory-game--escuridao/);
+  await expect(page.locator('body')).toHaveClass(/tema-escuridao/);
 });
 
 test('vitória grava challengeId escuridao, exibe resumo e restaura tema claro', async ({ page }) => {
@@ -116,7 +118,7 @@ test('vitória grava challengeId escuridao, exibe resumo e restaura tema claro',
   await expect(startModal(page)).toBeVisible();
   await expect(fab(page)).toBeDisabled();
   await expect(fab(page)).toHaveText('concluído hoje');
-  await expect(board(page)).not.toHaveClass(/memory-game--escuridao/);
+  await expect(page.locator('body')).not.toHaveClass(/tema-escuridao/);
   await expect(startModal(page).getByRole('button', { name: 'começar', exact: true })).toBeFocused();
 
   const daily = await page.evaluate(() => {
@@ -149,9 +151,28 @@ test('falha de imagem no preload volta à inicial sem tema e sem bloquear o dia'
   await fab(page).click();
   await expect(startModal(page)).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
-  await expect(board(page)).not.toHaveClass(/memory-game--escuridao/);
+  await expect(page.locator('body')).not.toHaveClass(/tema-escuridao/);
   await expect(startModal(page).locator('.challenge-notice')).toBeVisible();
   await expect(fab(page)).toBeEnabled();
+});
+
+test('dev=1 exibe botões dos dois desafios e permite jogar ambos sem esperar 24h', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/index.html?dev=1');
+  const mainFab = startModal(page).locator('.challenge-fab:not(.challenge-fab--alt)');
+  const altFab = startModal(page).locator('.challenge-fab--alt');
+  await expect(mainFab).toBeEnabled();
+  await expect(altFab).toBeEnabled();
+  const offered = await mainFab.textContent();
+  const alt = await altFab.textContent();
+  expect([offered, alt].sort()).toEqual(['desafio eco', 'desafio escuridão']);
+
+  await startModal(page).getByRole('button', { name: 'desafio escuridão' }).click();
+  await expect(cards(page)).toHaveCount(12);
+  await finishEscuridao(page, await pairGroups(page));
+  await resultModal(page).getByRole('button', { name: 'voltar' }).click();
+  await expect(mainFab).toBeEnabled();
+  await expect(altFab).toBeEnabled();
 });
 
 test('ESC-AC-10: carta fechada localizável e sem identidade exposta', async ({ page }) => {

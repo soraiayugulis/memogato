@@ -26,8 +26,8 @@ function countBy(cards, key) {
   return counts;
 }
 
-const WHITE_SET = ['memogato-white-a', 'memogato-white-b', 'memogato-white-c', 'memogato-white-d', 'memogato-white-e', 'memogato-white-f'];
-const BLACK_SET = ['memogato-black-g', 'memogato-black-h', 'memogato-black-i', 'memogato-black-j', 'memogato-black-k', 'memogato-black-l'];
+const BLACK_SET = ['memogato-black-a', 'memogato-black-b', 'memogato-black-c', 'memogato-black-d', 'memogato-black-e', 'memogato-black-f'];
+const WHITE_SET = ['memogato-white-g', 'memogato-white-h', 'memogato-white-i', 'memogato-white-j', 'memogato-white-k', 'memogato-white-l'];
 
 describe('configuração dos níveis', () => {
   test('LV-prep: níveis fácil, médio e difícil com pares, linhas e colunas', () => {
@@ -45,21 +45,21 @@ describe('configuração dos níveis', () => {
     );
   });
 
-  test('catálogo contém exatamente as 12 imagens white a–f e black g–l', () => {
+  test('catálogo contém exatamente as 12 imagens black a–f e white g–l', () => {
     assert.equal(CARD_CATALOG.length, 12);
-    assert.deepEqual([...CARD_CATALOG], [...WHITE_SET, ...BLACK_SET]);
+    assert.deepEqual([...CARD_CATALOG], [...BLACK_SET, ...WHITE_SET]);
   });
 });
 
 describe('seleção de imagens por nível', () => {
-  test('LV-07: fácil sorteia conjunto white quando random < 0.5', () => {
+  test('LV-07: fácil sorteia conjunto black quando random < 0.5', () => {
     const images = selectLevelImages('easy', () => 0.1);
-    assert.deepEqual(new Set(images), new Set(WHITE_SET));
+    assert.deepEqual(new Set(images), new Set(BLACK_SET));
   });
 
-  test('LV-07: fácil sorteia conjunto black quando random >= 0.5', () => {
+  test('LV-07: fácil sorteia conjunto white quando random >= 0.5', () => {
     const images = selectLevelImages('easy', () => 0.9);
-    assert.deepEqual(new Set(images), new Set(BLACK_SET));
+    assert.deepEqual(new Set(images), new Set(WHITE_SET));
   });
 
   test('LV-07: fácil nunca mistura black e white e repetição de cor é válida', () => {
