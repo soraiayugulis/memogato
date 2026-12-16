@@ -315,6 +315,9 @@ export function bootstrapMemoryGame(random = Math.random, storage, { now = () =>
     const initial = session.snapshot();
     const cardByKey = new Map(initial.cards.map(card => [card.key, card]));
     const elementByKey = new Map(initial.cards.map(card => [card.key, createCardElement(card)]));
+    elementByKey.forEach(element => {
+      element.querySelector('.front-face').alt = '';
+    });
 
     try {
       await Promise.all([...elementByKey.values()].flatMap(el => [...el.querySelectorAll('img')].map(waitForImage)));

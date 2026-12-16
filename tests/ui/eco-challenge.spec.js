@@ -258,3 +258,44 @@ test('confirmação pausa métricas mas não a resolução de mismatch', async (
   await confirmAction(page, 'cancelar').click();
   await expect(controls(page).getByRole('button', { name: 'desistir' })).toBeFocused();
 });
+
+for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
+  test(`ECO-AC-29: FAB e controles não cobrem ações nem cartas em ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/index.html');
+    const fabBox = await fab(page).boundingBox();
+    expect(fabBox.width).toBeGreaterThanOrEqual(44);
+    expect(fabBox.height).toBeGreaterThanOrEqual(44);
+    for (const button of await startModal(page).locator('.modal-button').all()) {
+      const box = await button.boundingBox();
+      expect(fabBox.x < box.x + box.width && fabBox.x + fabBox.width > box.x
+        && fabBox.y < box.y + box.height && fabBox.y + fabBox.height > box.y).toBe(false);
+    }
+
+    await fab(page).click();
+    await expect(cards(page)).toHaveCount(18);
+    const group = await controls(page).boundingBox();
+    for (const box of await cards(page).evaluateAll(els => els.map(el => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    }))) {
+      expect(group.x < box.x + box.width && group.x + group.width > box.x
+        && group.y < box.y + box.height && group.y + group.height > box.y).toBe(false);
+    }
+  });
+}
+
+test('ECO-AC-30: carta fechada do eco não expõe identidade na árvore acessível', async ({ page }) => {
+  await startEco(page);
+  const alts = await page.locator('.memory-card .front-face').evaluateAll(imgs => imgs.map(img => img.getAttribute('alt')));
+  expect(alts.every(alt => alt === '')).toBe(true);
+  expect(await page.locator('.memory-card [tabindex]').count()).toBe(0);
+  expect(await page.evaluate(() => document.querySelector('.memory-card').tabIndex)).toBe(-1);
+});
+
+test('build inclui os módulos do desafio no pacote web', async ({ request }) => {
+  for (const file of ['challenge-session.js', 'daily-challenge.js']) {
+    const response = await request.get(`/${file}`);
+    expect(response.ok()).toBe(true);
+  }
+});
