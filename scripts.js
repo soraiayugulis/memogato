@@ -151,14 +151,14 @@ export const LEVELS = Object.freeze({
   hard: Object.freeze({ id: 'hard', pairs: 12, rows: 6, columns: 4, priority: 3 })
 });
 
-export const CARD_CATALOG = Object.freeze(
-  ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'].map(id => `memogato-${id}`)
-);
+export const CARD_SETS = Object.freeze({
+  black: Object.freeze(['a', 'b', 'c', 'd', 'e', 'f'].map(id => `memogato-black-${id}`)),
+  white: Object.freeze(['g', 'h', 'i', 'j', 'k', 'l'].map(id => `memogato-white-${id}`))
+});
 
-const EASY_COLOR_SETS = Object.freeze([
-  Object.freeze(CARD_CATALOG.slice(0, 6)),
-  Object.freeze(CARD_CATALOG.slice(6, 12))
-]);
+export const CARD_CATALOG = Object.freeze([...CARD_SETS.black, ...CARD_SETS.white]);
+
+const EASY_COLOR_SETS = Object.freeze([CARD_SETS.black, CARD_SETS.white]);
 
 function shuffledCopy(items, random) {
   const copy = [...items];
@@ -183,14 +183,17 @@ export function selectLevelImages(levelId, random = Math.random) {
   return [...CARD_CATALOG];
 }
 
-export function createDeck(levelId, random = Math.random) {
-  const images = selectLevelImages(levelId, random);
+export function createDeckFromImages(images, random = Math.random) {
   const pairedCards = images.flatMap(imageId => [
     { pairId: imageId, imageId },
     { pairId: imageId, imageId }
   ]);
   return shuffledCopy(pairedCards, random)
     .map((card, index) => ({ ...card, key: `card-${index}` }));
+}
+
+export function createDeck(levelId, random = Math.random) {
+  return createDeckFromImages(selectLevelImages(levelId, random), random);
 }
 
 export const RANKING_KEY = 'memogato.rankings';

@@ -1,32 +1,53 @@
-import { LEVELS, createDeck } from './scripts.js';
+import { LEVELS, CARD_SETS, createDeck, createDeckFromImages } from './scripts.js';
 
 function now() {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }
 
+const CHALLENGE_RULES = Object.freeze({
+  eco: Object.freeze({
+    swapOnMismatch: true,
+    createCards: random => createDeck('medium', random)
+  }),
+  escuridao: Object.freeze({
+    swapOnMismatch: false,
+    createCards: random => createDeckFromImages(CARD_SETS.black, random)
+  })
+});
+
 function validateConfig(config) {
   if (!config || typeof config !== 'object') {
     throw new Error('memogato: config do desafio é obrigatória');
   }
-  const level = LEVELS[config.level];
-  if (config.id !== 'eco') {
+  const rule = CHALLENGE_RULES[config.id];
+  if (!rule) {
     throw new Error(`memogato: id de desafio desconhecido "${config.id}"`);
   }
-  if (!level) {
-    throw new Error(`memogato: level desconhecido "${config.level}"`);
+  if (config.id === 'eco') {
+    const level = LEVELS[config.level];
+    if (!level) {
+      throw new Error(`memogato: level desconhecido "${config.level}"`);
+    }
+    if (config.pairCount !== level.pairs) {
+      throw new Error(`memogato: pairCount ${config.pairCount} incompatível com level "${config.level}"`);
+    }
+  } else if (config.pairCount !== CARD_SETS.black.length) {
+    throw new Error(`memogato: pairCount ${config.pairCount} incompatível com o desafio "${config.id}"`);
   }
-  if (config.pairCount !== level.pairs) {
-    throw new Error(`memogato: pairCount ${config.pairCount} incompatível com level "${config.level}"`);
-  }
-  if (config.rows * config.columns !== level.pairs * 2) {
-    throw new Error(`memogato: grade ${config.rows}x${config.columns} não comporta ${level.pairs * 2} cartas`);
+  if (config.rows * config.columns !== config.pairCount * 2) {
+    throw new Error(`memogato: grade ${config.rows}x${config.columns} não comporta ${config.pairCount * 2} cartas`);
   }
 }
 
-export function createEcoSession({ config, random = Math.random } = {}) {
-  validateConfig(config);
+export function createEcoSession(args = {}) {
+  return createChallengeSession(args);
+}
 
-  const initialCards = createDeck(config.level, random);
+export function createChallengeSession({ config, random = Math.random } = {}) {
+  validateConfig(config);
+  const rule = CHALLENGE_RULES[config.id];
+
+  const initialCards = rule.createCards(random);
   const initialOrder = initialCards.map(card => card.key);
   const cardByKey = new Map(initialCards.map(card => [card.key, card]));
 
@@ -96,12 +117,14 @@ export function createEcoSession({ config, random = Math.random } = {}) {
   function completeMismatchResolution() {
     if (phase !== 'resolving' || !pendingMismatch) return ignored('no-pending-mismatch');
     const [firstKey, secondKey] = pendingMismatch.keys;
-    const next = [...order];
-    const firstIndex = next.indexOf(firstKey);
-    const secondIndex = next.indexOf(secondKey);
-    next[firstIndex] = secondKey;
-    next[secondIndex] = firstKey;
-    order = next;
+    if (rule.swapOnMismatch) {
+      const next = [...order];
+      const firstIndex = next.indexOf(firstKey);
+      const secondIndex = next.indexOf(secondKey);
+      next[firstIndex] = secondKey;
+      next[secondIndex] = firstKey;
+      order = next;
+    }
     openKeys = [];
     pendingMismatch = null;
     phase = 'awaiting-selection';

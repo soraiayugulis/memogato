@@ -26,8 +26,8 @@ function countBy(cards, key) {
   return counts;
 }
 
-const BLACK_SET = ['memogato-a', 'memogato-b', 'memogato-c', 'memogato-d', 'memogato-e', 'memogato-f'];
-const WHITE_SET = ['memogato-g', 'memogato-h', 'memogato-i', 'memogato-j', 'memogato-k', 'memogato-l'];
+const BLACK_SET = ['memogato-black-a', 'memogato-black-b', 'memogato-black-c', 'memogato-black-d', 'memogato-black-e', 'memogato-black-f'];
+const WHITE_SET = ['memogato-white-g', 'memogato-white-h', 'memogato-white-i', 'memogato-white-j', 'memogato-white-k', 'memogato-white-l'];
 
 describe('configuração dos níveis', () => {
   test('LV-prep: níveis fácil, médio e difícil com pares, linhas e colunas', () => {
@@ -45,7 +45,7 @@ describe('configuração dos níveis', () => {
     );
   });
 
-  test('catálogo contém exatamente as 12 imagens de a a l', () => {
+  test('catálogo contém exatamente as 12 imagens black a–f e white g–l', () => {
     assert.equal(CARD_CATALOG.length, 12);
     assert.deepEqual([...CARD_CATALOG], [...BLACK_SET, ...WHITE_SET]);
   });

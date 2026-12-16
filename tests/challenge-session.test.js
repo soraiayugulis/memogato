@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEcoSession } from '../challenge-session.js';
+import { createEcoSession, createChallengeSession } from '../challenge-session.js';
 
 const ECO_CONFIG = Object.freeze({
   id: 'eco',
@@ -8,6 +8,13 @@ const ECO_CONFIG = Object.freeze({
   rows: 6,
   columns: 3,
   pairCount: 9
+});
+
+const ESCURIDAO_CONFIG = Object.freeze({
+  id: 'escuridao',
+  rows: 3,
+  columns: 4,
+  pairCount: 6
 });
 
 function seededRandom(seed = 42) {
@@ -293,4 +300,91 @@ test('restart após vitória não é permitido e cancelamento permanece', () => 
   assert.equal(session.snapshot().phase, 'completed');
   session.cancel();
   assert.equal(session.snapshot().phase, 'completed');
+});
+
+function makeEscuridaoSession(overrides = {}) {
+  return createChallengeSession({ config: ESCURIDAO_CONFIG, random: seededRandom(), ...overrides });
+}
+
+test('ESC-AC-01: escuridão tem 12 cartas, 6 pares de memogato-black-*, grade 3×4', () => {
+  const snapshot = makeEscuridaoSession().snapshot();
+  assert.equal(snapshot.cards.length, 12);
+  assert.equal(new Set(snapshot.order).size, 12);
+  const pairs = pairsOf(snapshot);
+  assert.equal(pairs.length, 6);
+  for (const pair of pairs) assert.equal(pair.length, 2);
+  for (const card of snapshot.cards) assert.match(card.imageId, /^memogato-black-/);
+});
+
+test('ESC-AC-01: escuridão é reproduzível para a mesma fonte aleatória', () => {
+  const a = createChallengeSession({ config: ESCURIDAO_CONFIG, random: seededRandom(7) }).snapshot();
+  const b = createChallengeSession({ config: ESCURIDAO_CONFIG, random: seededRandom(7) }).snapshot();
+  assert.deepEqual(a.order, b.order);
+  assert.deepEqual(a.cards, b.cards);
+});
+
+test('escuridão rejeita configuração incompatível', () => {
+  assert.throws(() => createChallengeSession(), /config/);
+  assert.throws(() => createChallengeSession({ config: { ...ESCURIDAO_CONFIG, pairCount: 9 } }), /pairCount/);
+  assert.throws(() => createChallengeSession({ config: { ...ESCURIDAO_CONFIG, columns: 3 } }), /comporta|grade/);
+  assert.throws(() => createChallengeSession({ config: { id: 'desconhecido', pairCount: 6, rows: 3, columns: 4 } }), /id/);
+});
+
+test('ESC-AC-02: mismatch do escuridão fecha sem trocar posições', () => {
+  const session = makeEscuridaoSession();
+  const before = [...session.snapshot().order];
+  const [a, b] = differentPairKeys(session.snapshot());
+  session.select(a, 0);
+  assert.equal(session.select(b, 100).type, 'mismatch');
+  assert.equal(session.snapshot().phase, 'observing');
+
+  session.beginMismatchResolution();
+  session.completeMismatchResolution();
+  const after = session.snapshot();
+  assert.equal(after.phase, 'awaiting-selection');
+  assert.equal(after.openKeys.length, 0);
+  assert.equal(after.pendingMismatch, null);
+  assert.deepEqual(after.order, before);
+});
+
+test('ESC-AC-03: escuridão ignora seleção durante observação e resolução', () => {
+  const session = makeEscuridaoSession();
+  const [a, b] = differentPairKeys(session.snapshot());
+  session.select(a, 0);
+  session.select(b, 100);
+  const third = session.snapshot().order.find(k => k !== a && k !== b);
+  assert.equal(session.select(third, 200).type, 'ignored');
+  session.beginMismatchResolution();
+  assert.equal(session.select(third, 300).type, 'ignored');
+  assert.equal(session.snapshot().attempts, 1);
+});
+
+test('ESC-AC-04: sexto par emite sucesso único com challengeId escuridao', () => {
+  const session = makeEscuridaoSession();
+  const outcomes = playAllPairs(session, 1000);
+  const victories = outcomes.filter(o => o.type === 'victory');
+  assert.equal(victories.length, 1);
+  const { result } = victories[0];
+  assert.equal(result.challengeId, 'escuridao');
+  assert.equal(result.ruleVersion, 1);
+  assert.equal(result.status, 'completed');
+  assert.equal(result.attempts, 6);
+  assert.equal(session.snapshot().phase, 'completed');
+});
+
+test('ESC-AC-05: restart do escuridão restaura ordem e zera métricas', () => {
+  const session = makeEscuridaoSession();
+  const initial = session.snapshot();
+  const [a, b] = differentPairKeys(initial);
+  session.select(a, 0);
+  session.select(b, 100);
+  session.beginMismatchResolution();
+
+  session.restart();
+  const restarted = session.snapshot();
+  assert.equal(restarted.phase, 'awaiting-selection');
+  assert.deepEqual(restarted.order, initial.order);
+  assert.deepEqual(restarted.cards, initial.cards);
+  assert.equal(restarted.attempts, 0);
+  assert.equal(restarted.pendingMismatch, null);
 });

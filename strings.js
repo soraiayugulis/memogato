@@ -49,7 +49,9 @@ const STRINGS = {
     'victory.new.one': 'nova conquista: {name}',
     'victory.new.other': '{n} novas conquistas!',
 
-    'challenge.fab.available': 'desafio eco',
+    'challenge.name.eco': 'eco',
+    'challenge.name.escuridao': 'escuridão',
+    'challenge.fab.available': 'desafio {name}',
     'challenge.fab.done': 'concluído hoje',
     'challenge.notice.loadFailed': 'não foi possível carregar o desafio. tente novamente.',
     'challenge.result.title': 'desafio concluído!',
@@ -116,7 +118,9 @@ const STRINGS = {
     'victory.new.one': 'new achievement: {name}',
     'victory.new.other': '{n} new achievements!',
 
-    'challenge.fab.available': 'eco challenge',
+    'challenge.name.eco': 'eco',
+    'challenge.name.escuridao': 'darkness',
+    'challenge.fab.available': '{name} challenge',
     'challenge.fab.done': 'done today',
     'challenge.notice.loadFailed': 'could not load the challenge. try again.',
     'challenge.result.title': 'challenge completed!',
