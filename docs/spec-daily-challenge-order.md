@@ -2,9 +2,11 @@
 
 ## 1. Status e referências
 
-**Rascunho para revisão — não implementado.** Requisitos de produto derivados do [estudo consolidado](study/study-desafio-diario-ordem.md). Pendências da seção 12 precisam ser resolvidas antes da aprovação para implementação; este documento não autoriza alterações de código.
+**Requisitos de produto consolidados — não implementado.** Requisitos derivados do [estudo consolidado](study/study-desafio-diario-ordem.md), com ORD-Q-09 aprovada em 21/12/2026. Todas as decisões da seção 12 estão resolvidas; a revisão técnica do plano e a autorização explícita para implementação continuam necessárias. Este documento não autoriza alterações de código.
 
 Base verificada em 16/12/2026: **`origin/main` no commit `a40e427`**, atualizado por fetch. A branch local consultada tem conteúdo versionado idêntico a essa referência, confirmado por `git diff`; não foi necessário trocar de branch ou atualizar a referência local `main`.
+
+**Contexto de publicação:** o projeto ainda não foi lançado e está na v0. Não há clientes publicados nem obrigação de migrar dados de versões anteriores. Identificadores técnicos existentes como `.v1`, `version: 1` e `ruleVersion: 1` descrevem formatos internos, não versões lançadas do produto; este ajuste documental não renomeia esses contratos do código.
 
 Precedentes: [primeiro desafio](spec-first-challenge.md) e [escuridão](spec-daily-challenge-escuridao.md). Decisões específicas abaixo prevalecem sobre hipóteses históricas dos estudos. Nenhuma suíte foi executada nesta etapa documental.
 
@@ -17,7 +19,7 @@ Oferecer o terceiro desafio diário, **ordem**: concluir um jogo da memória res
 - Deck, sequência-alvo, avaliação de ordem, penalidades e resultados distintos de sucesso/falha.
 - Instruções, HUD, reinício, desistência, reentrada, nova tentativa e resumo.
 - Consumo persistente de tentativas, bloqueio por esgotamento e retry de conclusão não salva.
-- Rotação `eco → escuridão → ordem` com vigência explícita e preservação dos registros existentes.
+- Rotação única `eco → escuridão → ordem`, sem transição de agenda ou compatibilidade com versões publicadas.
 - Textos em pt-BR/en e apresentação mobile acessível.
 
 ### Excluído
@@ -32,7 +34,7 @@ Oferecer o terceiro desafio diário, **ordem**: concluir um jogo da memória res
 |---|---|---|
 | `challenge-session.js` | `createChallengeSession` reconhece `eco`/`escuridao`; `createEcoSession` é alias. Estado sem DOM/storage/calendário; último par sempre emite `victory`. | Ordem precisa distinguir tabuleiro finalizado de objetivo cumprido, preservando contratos existentes. |
 | `challenge-session.js` | Validação não-eco depende do conjunto preto; `restart()` restaura disposição inicial e ignora sessão terminal. | Composição e reinício de ordem precisam de tratamento próprio; replay após falha não pode depender de reiniciar um terminal. |
-| `daily-challenge.js` | Data civil local; agenda por índice de dia desde 01/01/2026 e ordem dos dois IDs; `DAILY_AGENDA_VERSION = 1`. | Não substituir a agenda histórica simplesmente mudando o tamanho da lista. |
+| `daily-challenge.js` | Data civil local; agenda por índice de dia desde 01/01/2026 e ordem dos dois IDs; `DAILY_AGENDA_VERSION = 1`. | Expandir para a rotação única de três IDs, mantendo a âncora determinística existente; não criar agenda v2 ou caminho histórico. |
 | `daily-challenge.js` | `memogato.daily.v1` contém `{version: 1, completions: {dateKey: {challengeId, ruleVersion}}}`; conclusão é por data. `durable` fica falso após falha de persistência. | Contador de tentativas e retry de vitória ainda não existem; retry exige escrita real, não repetir o caminho que encerra quando `durable` é falso. |
 | `game-ui.js` | `finishChallenge` chama `daily.complete` incondicionalmente; tokens invalidam callbacks antigos. | Falha de ordem não pode seguir o finalizador de sucesso; consumo e finalização precisam ser idempotentes. |
 | `game-ui.js` | FAB entra direto na partida; `dev=1` mostra somente um botão alternativo e ignora bloqueio diário. | Instruções de ordem são novas; terceiro desafio e atalhos exigem contrato próprio. |
@@ -133,13 +135,54 @@ Ao sair/trocar de tentativa, limpar HUD, timers, classes e mensagens; callbacks 
 - Usar o gerenciador de modais/foco existente; controles de instruções e resultados devem funcionar por teclado. Não tentar focar ação desabilitada após conclusão/esgotamento.
 - Textos em pt-BR/en. Validar 360×640, 375×667 e 667×375, com fonte ampliada, sem sobreposição de HUD, cartas e controles. Preferência por movimento reduzido não altera a regra.
 
-Redação final e decomposição visual de tempo no resumo permanecem pendentes, não são decisões implícitas de implementação.
+### 7.1 Textos aprovados — ORD-Q-09
+
+Aprovados pelo usuário em 21/12/2026:
+
+| Situação | pt-BR | en |
+|---|---|---|
+| Instruções | Encontre os três pares indicados na ordem mostrada. Você pode encontrar outros pares entre eles. Cada par fora de ordem recebe um X e acrescenta 20 segundos. O X não pode ser desfeito: você pode continuar, mas essa tentativa não poderá vencer. Complete todos os pares sem X para cumprir o desafio. Você tem três tentativas por dia; reiniciar também consome uma tentativa. | Find the three indicated pairs in the order shown. You can find other pairs between them. Each out-of-order pair gets an X and adds 20 seconds. An X cannot be undone: you can keep playing, but this attempt can no longer win. Complete all pairs without an X to clear the challenge. You have three attempts per day; restarting also uses an attempt. |
+| Ações iniciais | Começar / Voltar | Start / Back |
+| Contador | Tentativa {n} de 3 | Attempt {n} of 3 |
+| Violação | Par fora de ordem. +20 s. Esta tentativa não poderá vencer, mas você pode continuar. | Pair found out of order. +20 s. This attempt can no longer win, but you can keep playing. |
+| Terceira tentativa | Última tentativa de hoje. Você pode jogar até o fim, mas não poderá reiniciar hoje. | Your last attempt today. You can finish playing, but you cannot restart today. |
+| Falha | Sequência não cumprida | Sequence not completed |
+| Esgotamento | Tentativas esgotadas por hoje. | No attempts left today. |
+| Sucesso | Desafio cumprido! | Challenge completed! |
+| Falha no contador | Não foi possível acessar ou salvar suas tentativas. Nenhuma nova partida foi iniciada. Tente novamente. | Could not access or save your attempts. No new game was started. Try again. |
+| Reinício não salvo | Não foi possível reiniciar. Sua partida foi preservada. | Could not restart. Your current game has been preserved. |
+| Vitória não salva | Desafio cumprido, mas não foi possível salvar. Se fechar o app antes de salvar, esta vitória poderá ser perdida. | Challenge completed, but could not be saved. If you close the app before saving, this win may be lost. |
+| Ações de resultado | Voltar / Tentar novamente / Salvar novamente | Back / Try again / Save again |
+
+Nos resultados, “Tentar novamente” inicia nova partida e consome tentativa; “Salvar novamente” apenas repete a gravação, sem custo. Retry técnico anterior à admissão só consome quando a gravação de consumo for bem-sucedida. O aviso de terceira tentativa refere-se ao saldo do dia corrente; ao mudar o dia, reavaliar disponibilidade conforme §9, sem manter um bloqueio indevido de reinício.
+
+### 7.2 Resumo e layout aprovados
+
+No sucesso e na falha, apresentar separadamente:
+
+| Campo pt-BR | Campo en | Exemplo |
+|---|---|---|
+| Tempo jogado | Play time | 02:14 |
+| Penalidades | Penalties | +00:40 · 2 X |
+| Tempo total | Total time | 02:54 |
+| Jogadas | Moves | 23 |
+
+Os valores são ilustrativos. Destacar o tempo total, mantendo `totalMs = durationMs + penaltyMs`. Na falha, explicitar que o desafio não foi cumprido, independentemente do tempo.
+
+- Sequência-alvo acima da grade, com miniaturas, setas e estados identificados por texto acessível, além de check/X.
+- Tentativa diária, jogadas e tempo total em linha separada da sequência-alvo; permitir quebra de linha quando necessário.
+- Aviso de violação fora da grade, sem cobrir cartas ou interromper a partida.
+- Validar 360×640, 375×667 e 667×375, nos dois idiomas, com texto a **100% e 200%**. A ampliação deve afetar efetivamente o texto, não apenas a escala de captura da imagem.
+- Permitir rolagem vertical com fonte ampliada em vez de sobrepor elementos ou reduzir o texto; manter a sequência-alvo visível durante a interação com o tabuleiro.
+- Não depender apenas de cor e nunca direcionar foco a uma ação desabilitada.
+
+A decisão de apresentação está aprovada; a execução dos testes e a validação visual continuam sendo trabalho futuro de implementação.
 
 ## 8. Persistência e resultado
 
 Persistir consumo por data no dispositivo; reload/reabertura não pode restaurar saldo. Ausência legítima de histórico representa zero consumo; indisponibilidade de leitura não equivale a histórico vazio. Dados inválidos ou versão não suportada não podem ser apagados ou sobrescritos como reparo silencioso.
 
-**Decidido:** o consumo de tentativas usa chave dedicada `memogato.daily-attempts.v1`, com payload `{version: 1, attempts: {dateKey: {challengeId, used}}}`. O `challengeId` registra a qual desafio o consumo se refere; `used` é o número de tentativas consumidas (0–3). `memogato.daily.v1` permanece exclusivo para conclusões e não é estendido — clientes antigos que validam `challengeId` conhecido não são afetados. Dados inválidos ou versão não suportada na chave de tentativas bloqueiam ordem com aviso, sem reparo silencioso. Preservar conclusões existentes e não alterar `memogato.rankings` ou `memogato.progress.v1` no fluxo de ordem.
+**Decidido:** o consumo de tentativas usa chave dedicada `memogato.daily-attempts.v1`, com payload `{version: 1, attempts: {dateKey: {challengeId, used}}}`. O `challengeId` registra a qual desafio o consumo se refere; `used` é o número de tentativas consumidas (0–3). A chave dedicada separa consumo de conclusões por organização, não por compatibilidade com clientes antigos. `memogato.daily.v1` permanece exclusivo para conclusões; seu validador deve reconhecer `ordem`. Não há requisito de migração de versões publicadas nem de preservar compatibilidade com builds anteriores de desenvolvimento. Dados inválidos ou versão não suportada na chave de tentativas bloqueiam ordem com aviso, sem reparo silencioso. Preservar registros válidos no formato adotado e não alterar `memogato.rankings` ou `memogato.progress.v1` no fluxo de ordem.
 
 ### Vitória não salva
 
@@ -153,9 +196,9 @@ Garantia local não implica proteção contra remoção manual de dados, reinsta
 
 ## 9. Calendário e agenda
 
-Manter data civil local como base, sem introduzir UTC. Rotação aprovada: **eco → escuridão → ordem**, com data explícita de início a definir na publicação.
+Manter data civil local como base, sem introduzir UTC. Rotação única aprovada: **eco → escuridão → ordem**.
 
-**Decidido:** a nova rotação é uma agenda versionada com âncora de data (`AGENDA_V2_EPOCH`). Antes da vigência, resolve-se pela rotação histórica de dois IDs desde 01/01/2026; a partir da vigência, resolve-se pela rotação de três IDs ancorada na data de início. Preservar agenda histórica e registros de conclusão/consumo anteriores à vigência. Apenas aumentar o array de dois para três IDs não satisfaz esse requisito.
+**Decidido (contexto v0):** usar a âncora determinística já existente, 01/01/2026, para a rotação de três IDs, começando por eco nessa data. Não criar `AGENDA_V2_EPOCH`, agenda histórica de dois IDs ou data de transição na publicação. Como o produto não foi lançado, não há calendário publicado a preservar retroativamente. A inclusão do terceiro ID altera a projeção do calendário de desenvolvimento, sem invalidar ou reescrever registros válidos de conclusão/consumo. Uma data de vigência de nova agenda não é pendência para aprovação.
 
 **Decidido (virada do dia):** a tentativa ativa preserva o dia capturado na admissão — conclusão e consumo dessa partida gravam no dia original, mesmo após meia-noite. Admissão nova usa sempre o dia corrente. Reinício solicitado após a virada consome tentativa do **novo** dia se houver saldo; sem saldo, bloqueia. Retry de gravação de vitória preserva o dia original do resultado.
 
@@ -184,7 +227,7 @@ Todos os critérios abaixo exigem testes **Given–When–Then**, escritos antes
 | ORD-AC-17 | Sair durante resolução e iniciar outra partida | Timers/HUD antigos não afetam nova sessão nem persistência. |
 | ORD-AC-18 | HUD/resultados em pt-BR/en e viewports definidos | Alvos/contador/tempo corretos, feedback acessível e sem sobreposição ou foco inválido. |
 | ORD-AC-19 | Jogar ordem e depois modos existentes | Rankings/conquistas preservados no desafio; regras, reinício e persistência existentes sem regressão. |
-| ORD-AC-20 | Agenda v2: datas antes/depois da vigência; virada do dia em partida e reinício; falha de gravação no reinício | Agenda antiga preservada retroativamente; conclusão grava no dia da admissão; reinício pós-virada consome o novo dia ou bloqueia; partida preservada quando a gravação falha. |
+| ORD-AC-20 | Rotação única de três IDs desde 01/01/2026; virada do dia em partida e reinício; falha de gravação no reinício | Agenda determinística eco → escuridão → ordem, sem transição histórica; registros válidos não são reescritos; conclusão grava no dia da admissão; reinício pós-virada consome o novo dia ou bloqueia; partida preservada quando a gravação falha. |
 
 Infraestrutura existente: Node `node:test`/`assert` em `tests/*.test.js`, Playwright em `tests/ui` via `.devin/playwright.config.js`. Verificação futura: `npm test` e `npm run test:ui`. Build web usa lista explícita de módulos; eventual arquivo de runtime novo precisa entrar no pacote. Build/sync/APK não foram executados nesta entrega documental.
 
@@ -197,14 +240,14 @@ Este rascunho define comportamento confirmado e invariantes; não obriga arquite
 | ID | Decisão necessária | Referência/alternativa para revisão, não aprovada |
 |---|---|---|
 | ~~ORD-Q-01~~ ✅ | ~~ID de runtime, nome em inglês e campos/eventos da sessão~~ | **Decidido (18/12/2026):** ID `ordem`, `ruleVersion: 1`, nome en `order`; resultado com `violations`, `penaltyMs`, `totalMs`; `attempts` segue como jogadas (§4, §5.3). |
-| ~~ORD-Q-02~~ ✅ | ~~Schema/chave, compatibilidade e migração do consumo/conclusões~~ | **Decidido (18/12/2026):** chave dedicada `memogato.daily-attempts.v1`, payload `{version:1, attempts:{dateKey:{challengeId, used}}}`; `daily.v1` intocado; dados inválidos bloqueiam sem reparo (§8). |
+| ~~ORD-Q-02~~ ✅ | ~~Schema/chave, compatibilidade e migração do consumo/conclusões~~ | **Decidido (18/12/2026):** chave dedicada `memogato.daily-attempts.v1` por separação de responsabilidades, payload `{version:1, attempts:{dateKey:{challengeId, used}}}`; conclusões reconhecem `ordem`; sem migração/compatibilidade com builds anteriores de desenvolvimento; dados inválidos bloqueiam sem reparo (§8). |
 | ~~ORD-Q-03~~ ✅ | ~~Virada do dia em todas as etapas~~ | **Decidido (18/12/2026):** tentativa ativa preserva o dia da admissão; nova admissão usa dia corrente; reinício após virada consome o novo dia; retry de vitória preserva o dia original (§9). |
-| ~~ORD-Q-04~~ ✅ | ~~Vigência, versão e âncora da agenda~~ | **Decidido (18/12/2026):** agenda v2 com âncora de data explícita; antes da vigência mantém rotação de 2 IDs; data de início ainda pendente até a publicação (§9). |
+| ~~ORD-Q-04~~ ✅ | ~~Vigência, versão e âncora da agenda~~ | **Revisado para o contexto v0:** rotação única de três IDs ancorada em 01/01/2026; sem agenda v2, transição histórica ou data de vigência pendente (§9). |
 | ~~ORD-Q-05~~ ✅ | ~~Contador de jogadas no reinício~~ | **Decidido (18/12/2026):** jogadas zeram no reinício; saldo diário nunca zera (§6.3). |
 | ~~ORD-Q-06~~ ✅ | ~~Coincidência de sequência em novo sorteio~~ | **Decidido (18/12/2026):** repetição casual é aceita; novo sorteio é independente, sem impedir coincidência. |
 | ~~ORD-Q-07~~ ✅ | ~~Falha técnica ao tentar reiniciar~~ | **Decidido (18/12/2026):** preserva e retoma a partida em andamento; nunca libera tentativa não persistida (§6.2). |
 | ~~ORD-Q-08~~ ✅ | ~~Concorrência e garantias de consumo~~ | **Decidido (18/12/2026):** limite é best-effort por instância; sem garantia global entre abas. `localStorage` sem CAS é aceito. |
-| ORD-Q-09 | Textos finais, resumo e validação visual | Incluir aviso na terceira tentativa, decomposição do tempo e tamanhos com fonte ampliada. |
+| ORD-Q-09 — resolvida | Textos finais, resumo e validação visual | **Aprovado (21/12/2026):** textos pt-BR/en em §7.1; resumo com tempo jogado, penalidades, tempo total destacado e jogadas; layout e validação nos três viewports com texto a 100% e 200%, permitindo rolagem vertical sem sobreposição (§7.2). Validação executável ainda não realizada. |
 | ~~ORD-Q-10~~ ✅ | ~~Atalhos dev/teste~~ | **Decidido (18/12/2026):** `desafio=ordem` como override; `dev=1` bypassa também o limite de tentativas; `limpar-diario=1` limpa conclusão e consumo do dia (§6.1). |
 
 Após revisão dessas decisões, atualizar os contratos e completar ORD-AC-20 antes de aprovar implementação em TDD. Nenhum teste ou código de produção integra esta entrega.
