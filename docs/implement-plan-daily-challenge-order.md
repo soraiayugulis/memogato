@@ -352,3 +352,10 @@ Implementação e um commit por fase autorizados explicitamente pelo usuário em
 - Contrato técnico: ordem acrescenta evento `failure`/resultado `status: 'failed'`; sucesso mantém `victory`/`status: 'completed'`. Snapshot de ordem expõe `targets: [{pairId, status}]`, `nextTargetId`, `violations`, `penaltyMs`, `durationMs`, `totalMs`; status de alvo `pending`, `fulfilled` ou `violated`. `snapshot(timestamp)` permite medir tempo corrente sem efeito colateral.
 - Admissão captura a data na confirmação do consumo após preload; mudança de oferta retorna à entrada com aviso, sem cobrança. Reinício mantém o desafio ativo, mas consome no dia corrente.
 - Próxima etapa: testes vermelhos da sessão de ordem.
+
+### Fase 1 — concluída
+
+- Sessão `ordem` com deck médio, três alvos, estados independentes, penalidade e terminal de falha, mantendo contratos dos desafios anteriores.
+- Reinício muda a disposição atual mesmo com fonte aleatória constante; preserva composição/alvos e zera métricas. Snapshot aceita timestamp e retorna cópias dos estados.
+- TDD: oito testes novos inicialmente falharam por ID desconhecido; após implementação, `npm test` aprovou 220 testes.
+- Próxima etapa: contador persistente e retry de conclusão.

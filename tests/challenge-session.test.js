@@ -302,6 +302,125 @@ test('restart após vitória não é permitido e cancelamento permanece', () => 
   assert.equal(session.snapshot().phase, 'completed');
 });
 
+const ORDEM_CONFIG = Object.freeze({ id: 'ordem', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
+
+function makeOrdemSession(random = seededRandom()) {
+  return createChallengeSession({ config: ORDEM_CONFIG, random });
+}
+
+function ordemFixture(random) {
+  const session = makeOrdemSession(random);
+  const initial = session.snapshot(0);
+  const targets = initial.targets.map(target => target.pairId);
+  const free = [...new Set(initial.cards.map(card => card.pairId))].filter(id => !targets.includes(id));
+  let timestamp = 1000;
+  const match = id => {
+    const keys = initial.cards.filter(card => card.pairId === id).map(card => card.key);
+    session.select(keys[0], timestamp);
+    return session.select(keys[1], timestamp += 100);
+  };
+  return { session, initial, targets, free, match };
+}
+
+test('ORD-AC-01: dado random controlado, gerar ordem reproduz nove pares e três alvos presentes', () => {
+  const a = makeOrdemSession().snapshot(0);
+  const b = makeOrdemSession().snapshot(0);
+  assert.deepEqual(a, b);
+  assert.equal(a.cards.length, 18);
+  assert.equal(new Set(a.order).size, 18);
+  assert.equal(pairsOf(a).length, 9);
+  assert.equal(new Set(a.targets.map(target => target.pairId)).size, 3);
+  for (const target of a.targets) {
+    assert.ok(a.cards.some(card => card.pairId === target.pairId));
+    assert.equal(target.status, 'pending');
+  }
+  assert.equal(a.durationMs, 0);
+  assert.equal(a.nextTargetId, a.targets[0].pairId);
+  assert.throws(() => createChallengeSession({ config: { ...ORDEM_CONFIG, pairCount: 6 } }));
+  assert.throws(() => createChallengeSession({ config: { ...ORDEM_CONFIG, rows: 3, columns: 6 } }));
+});
+
+for (const [sequence, violations] of [[[0, 1, 2], 0], [[1, 0, 2], 1], [[2, 1, 0], 2], [[0, 2, 1], 1]]) {
+  test(`ORD-AC-02/04/05/07: dados alvos A-I-B, completar ${sequence} termina com ${violations} X só no nono par`, () => {
+    const { session, targets, free, match } = ordemFixture();
+    match(free[0]);
+    for (const index of sequence) assert.equal(match(targets[index]).type, 'match');
+    assert.equal(session.snapshot(1500).result, null);
+    assert.equal(session.snapshot(1500).nextTargetId, null);
+    let last;
+    for (const id of free.slice(1)) last = match(id);
+    assert.equal(last.type, violations ? 'failure' : 'victory');
+    assert.equal(last.result.status, violations ? 'failed' : 'completed');
+    assert.equal(last.result.attempts, 9);
+    assert.equal(last.result.violations, violations);
+    assert.equal(last.result.penaltyMs, violations * 20000);
+    assert.equal(last.result.totalMs, last.result.durationMs + violations * 20000);
+    assert.equal(session.select(session.snapshot().order[0], 99999).type, 'ignored');
+    last.result.violations = 99;
+    assert.equal(session.snapshot().result.violations, violations);
+    session.restart();
+    assert.equal(session.snapshot().phase, 'completed');
+  });
+}
+
+test('ORD-AC-03: revelar alvo, mismatch e inválidos não penalizam nem deslocam cartas', () => {
+  const { session, initial, targets } = ordemFixture();
+  const first = initial.cards.find(card => card.pairId === targets[1]).key;
+  const other = initial.cards.find(card => card.pairId !== targets[1]).key;
+  assert.equal(session.select('unknown', 0).type, 'ignored');
+  session.select(first, 1000);
+  session.select(first, 1100);
+  assert.equal(session.snapshot(1100).violations, 0);
+  assert.equal(session.select(other, 1200).type, 'mismatch');
+  assert.equal(session.select(initial.order[2], 1300).type, 'ignored');
+  session.beginMismatchResolution();
+  session.completeMismatchResolution();
+  const after = session.snapshot(1500);
+  assert.equal(after.violations, 0);
+  assert.equal(after.attempts, 1);
+  assert.deepEqual(after.order, initial.order);
+  assert.deepEqual(after.openKeys, []);
+});
+
+test('ORD-AC-04/06: violação avança primeiro pendente, só penaliza uma vez e desconta pausas', () => {
+  const { session, targets, initial, match } = ordemFixture();
+  match(targets[1]);
+  assert.equal(session.snapshot(1200).nextTargetId, targets[0]);
+  assert.equal(session.snapshot(1200).targets[1].status, 'violated');
+  session.select(initial.cards.find(card => card.pairId === targets[1]).key, 1200);
+  assert.equal(session.snapshot(1200).violations, 1);
+  session.pause(1300);
+  assert.equal(session.snapshot(9000).durationMs, 300);
+  session.resume(2300);
+  assert.equal(session.snapshot(3000).durationMs, 1000);
+  assert.equal(session.snapshot(3000).totalMs, 21000);
+  const copy = session.snapshot(3000);
+  copy.targets[0].status = 'violated';
+  assert.equal(session.snapshot(3000).targets[0].status, 'pending');
+});
+
+test('ORD-AC-11: reinício mantém pares/alvos, muda disposição e zera tudo mesmo com random constante', () => {
+  const { session, initial, targets, match } = ordemFixture(() => 0.999999);
+  match(targets[1]);
+  session.pause(1500);
+  for (let index = 0; index < 3; index += 1) {
+    const before = session.snapshot(1500).order;
+    session.restart();
+    const after = session.snapshot(9000);
+    assert.notDeepEqual(after.order, before);
+    assert.deepEqual(after.cards, initial.cards);
+    assert.deepEqual(after.targets, initial.targets);
+    assert.equal(after.attempts, 0);
+    assert.equal(after.violations, 0);
+    assert.equal(after.penaltyMs, 0);
+    assert.equal(after.durationMs, 0);
+    assert.equal(after.totalMs, 0);
+  }
+  session.cancel();
+  session.restart();
+  assert.equal(session.snapshot().phase, 'cancelled');
+});
+
 function makeEscuridaoSession(overrides = {}) {
   return createChallengeSession({ config: ESCURIDAO_CONFIG, random: seededRandom(), ...overrides });
 }

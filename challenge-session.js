@@ -4,6 +4,15 @@ function now() {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }
 
+function shuffled(items, random) {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(random() * (index + 1));
+    [result[index], result[other]] = [result[other], result[index]];
+  }
+  return result;
+}
+
 const CHALLENGE_RULES = Object.freeze({
   eco: Object.freeze({
     swapOnMismatch: true,
@@ -12,6 +21,10 @@ const CHALLENGE_RULES = Object.freeze({
   escuridao: Object.freeze({
     swapOnMismatch: false,
     createCards: random => createDeckFromImages(CARD_SETS.black, random)
+  }),
+  ordem: Object.freeze({
+    swapOnMismatch: false,
+    createCards: random => createDeck('medium', random)
   })
 });
 
@@ -23,7 +36,11 @@ function validateConfig(config) {
   if (!rule) {
     throw new Error(`memogato: id de desafio desconhecido "${config.id}"`);
   }
-  if (config.id === 'eco') {
+  if (config.id === 'ordem') {
+    if (config.pairCount !== 9 || config.rows !== 6 || config.columns !== 3) {
+      throw new Error('memogato: ordem exige nove pares em grade 6x3');
+    }
+  } else if (config.id === 'eco') {
     const level = LEVELS[config.level];
     if (!level) {
       throw new Error(`memogato: level desconhecido "${config.level}"`);
@@ -46,11 +63,13 @@ export function createEcoSession(args = {}) {
 export function createChallengeSession({ config, random = Math.random } = {}) {
   validateConfig(config);
   const rule = CHALLENGE_RULES[config.id];
-
+  const isOrdem = config.id === 'ordem';
   const initialCards = rule.createCards(random);
   const initialOrder = initialCards.map(card => card.key);
   const cardByKey = new Map(initialCards.map(card => [card.key, card]));
+  const targetIds = isOrdem ? shuffled([...new Set(initialCards.map(card => card.pairId))], random).slice(0, 3) : [];
 
+  let targets = targetIds.map(pairId => ({ pairId, status: 'pending' }));
   let phase = 'awaiting-selection';
   let openKeys = [];
   let matchedKeys = [];
@@ -70,9 +89,16 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
     return { type: 'ignored', reason };
   }
 
+  function metrics(timestamp) {
+    const violations = targets.filter(target => target.status === 'violated').length;
+    const penaltyMs = violations * 20000;
+    const durationMs = result?.durationMs ?? (startedAt === null ? 0 : Math.max(0, (pausedAt ?? timestamp) - startedAt - pausedMs));
+    return { violations, penaltyMs, durationMs, totalMs: durationMs + penaltyMs };
+  }
+
   function select(key, timestamp = now()) {
     if (terminal()) return ignored('terminal');
-    if (phase !== 'awaiting-selection') return ignored('locked');
+    if (phase !== 'awaiting-selection' || pausedAt !== null) return ignored('locked');
     if (!cardByKey.has(key)) return ignored('unknown-card');
     if (matchedKeys.includes(key)) return ignored('already-matched');
     if (openKeys.includes(key)) return ignored('same-card');
@@ -84,7 +110,8 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
 
     attempts += 1;
     const [firstKey, secondKey] = openKeys;
-    if (cardByKey.get(firstKey).pairId !== cardByKey.get(secondKey).pairId) {
+    const pairId = cardByKey.get(firstKey).pairId;
+    if (pairId !== cardByKey.get(secondKey).pairId) {
       pendingMismatch = { keys: [firstKey, secondKey] };
       phase = 'observing';
       return { type: 'mismatch', keys: [firstKey, secondKey] };
@@ -92,17 +119,21 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
 
     openKeys = [];
     matchedKeys = [...matchedKeys, firstKey, secondKey];
+    const target = targets.find(item => item.pairId === pairId && item.status === 'pending');
+    if (target) target.status = target === targets.find(item => item.status === 'pending') ? 'fulfilled' : 'violated';
 
     if (matchedKeys.length === initialCards.length) {
+      const timing = metrics(timestamp);
       phase = 'completed';
       result = {
         challengeId: config.id,
         ruleVersion: 1,
-        status: 'completed',
+        status: timing.violations ? 'failed' : 'completed',
         attempts,
-        durationMs: timestamp - startedAt - pausedMs
+        durationMs: timing.durationMs,
+        ...(isOrdem ? timing : {})
       };
-      return { type: 'victory', keys: [firstKey, secondKey], result: { ...result } };
+      return { type: timing.violations ? 'failure' : 'victory', keys: [firstKey, secondKey], result: { ...result } };
     }
 
     return { type: 'match', keys: [firstKey, secondKey], matchedPairs: matchedKeys.length / 2 };
@@ -153,7 +184,12 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
     startedAt = null;
     pausedAt = null;
     pausedMs = 0;
-    order = [...initialOrder];
+    targets = targetIds.map(pairId => ({ pairId, status: 'pending' }));
+    if (isOrdem) {
+      const next = shuffled(order, random);
+      if (next.every((key, index) => key === order[index])) [next[0], next[1]] = [next[1], next[0]];
+      order = next;
+    } else order = [...initialOrder];
   }
 
   function cancel() {
@@ -162,7 +198,7 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
     pendingMismatch = null;
   }
 
-  function snapshot() {
+  function snapshot(timestamp = now()) {
     return {
       phase,
       cards: initialCards.map(card => ({ ...card })),
@@ -171,7 +207,12 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
       matchedKeys: [...matchedKeys],
       pendingMismatch: pendingMismatch ? { keys: [...pendingMismatch.keys] } : null,
       attempts,
-      result: result ? { ...result } : null
+      result: result ? { ...result } : null,
+      ...(isOrdem ? {
+        targets: targets.map(target => ({ ...target })),
+        nextTargetId: targets.find(target => target.status === 'pending')?.pairId ?? null,
+        ...metrics(timestamp)
+      } : {})
     };
   }
 
