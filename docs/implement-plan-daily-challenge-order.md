@@ -359,3 +359,11 @@ Implementação e um commit por fase autorizados explicitamente pelo usuário em
 - Reinício muda a disposição atual mesmo com fonte aleatória constante; preserva composição/alvos e zera métricas. Snapshot aceita timestamp e retorna cópias dos estados.
 - TDD: oito testes novos inicialmente falharam por ID desconhecido; após implementação, `npm test` aprovou 220 testes.
 - Próxima etapa: contador persistente e retry de conclusão.
+
+### Fase 2 — concluída
+
+- Contador dedicado validado estritamente, consumo síncrono/idempotente por pedido, limite de três e bypass dev sem extrapolar payload.
+- Retry de conclusão relê e grava realmente; sucesso permanece bloqueado em memória. Dados inválidos são preservados; limpeza explícita opera nas duas chaves somente no dia solicitado.
+- Registro de `ordem` preparado, mantendo agenda pública de dois IDs até integração da fase 4.
+- TDD: seis testes novos falharam antes das APIs; suíte unitária completa verde após implementação. Regressão UI direcionada: 34 testes aprovados.
+- Próxima etapa: admissão e ciclo de vida na UI.
