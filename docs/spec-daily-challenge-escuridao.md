@@ -23,7 +23,7 @@ Entregar o segundo desafio diário, `escuridão`, reutilizando a fronteira de se
 ### Excluído
 
 - Outros desafios (`ordem`, `trinca`, `gato preto`), backend ou novas dependências de runtime.
-- Derrota por tempo ou erros, instruções/tutorial e replay após concluir o dia.
+- Derrota por tempo ou erros, tutorial durante a partida e replay após concluir o dia.
 - Calendário visual, streak, recompensas, arquivo de dias anteriores e sincronização entre dispositivos/abas.
 - Retomada de partida após fechar o app.
 - Migração/reparo de payload inválido e retry automático de escrita.
@@ -100,7 +100,8 @@ Duração da janela de observação do mismatch: `UNFLIP_DELAY_MS` (1500 ms), o 
 ## 7. Interface
 
 - FAB inalterado em posição e ciclo de vida; o texto disponível reflete o desafio do dia (ex.: `desafio escuridão` / `concluído hoje`).
-- Acionar o FAB inicia preparação direta, sem instruções, com o desafio da agenda para o `dateKey` capturado.
+- Revisão posterior solicitada pelo usuário: acionar o FAB abre a tela de instruções compartilhada por todos os desafios, sem iniciar partida/preload nem consumir tentativa. Começar revalida a oferta/disponibilidade; Voltar/Escape retornam à inicial com foco no atalho de origem.
+- Redação final revisada pelo usuário: escuridão mostra somente “Encontre os 6 pares no tema escuro.” Em inglês: “Find all 6 pairs in the dark theme.”
 - Falha de imagem retorna à inicial com aviso e sem consumir o dia — comportamento já existente, preservado.
 - Resumo de sucesso igual ao de `eco`: conclusão, tentativas, duração `MM:SS` e voltar; identidade do desafio pode aparecer no título/copy sem virar oráculo literal.
 - Carta fechada não expõe imagem/identidade na árvore acessível; nenhum novo foco de carta é criado.

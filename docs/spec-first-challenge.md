@@ -24,7 +24,7 @@ Entregar a estrutura mínima para executar um desafio com regra própria e o pri
 ### Excluído
 
 - Outros desafios, agenda de rotação, backend ou novas dependências de runtime.
-- Instruções, tutorial, ajuda, derrota por tempo/erros e replay após concluir o dia.
+- Tutorial durante a partida, ajuda, derrota por tempo/erros e replay após concluir o dia.
 - Seed diária compartilhada ou obrigação de tabuleiro igual para todos.
 - Retomada de partida após fechar o app.
 - Histórico visual, streak, recompensas, ranking de desafios e sincronização.
@@ -41,7 +41,7 @@ Entregar a estrutura mínima para executar um desafio com regra própria e o pri
 | D-04 | Em mismatch, somente as duas cartas trocam de lugar e fecham juntas. A resolução é bifásica: observação até 1000 ms, deslocamento/fechamento até 1500 ms e troca lógica somente em 1500 ms. |
 | D-05 | Não há derrota por tempo ou erros. O sucesso acontece ao completar os nove pares. |
 | D-06 | Reiniciar restaura composição, chaves e ordem iniciais da sessão. Abandonar e entrar de novo faz um novo sorteio. |
-| D-07 | Não há instruções nem ajuda antes ou durante a partida. |
+| D-07 | Revisão posterior solicitada pelo usuário: todo desafio tem instruções curtas antes de começar, em uma tela compartilhada. Não há tutorial ou ajuda durante a partida. |
 | D-08 | Mobile é prioritário. A validação mínima usa 360×640, 375×667 e 667×375. |
 | D-09 | As confirmações existentes pausam o cronômetro, mas um mismatch já agendado continua sua resolução. |
 | D-10 | O sucesso mostra resumo com tentativas, duração e ação de voltar, sem replay no dia concluído. |
@@ -184,7 +184,8 @@ Não há retry automático nem sincronização entre abas nesta fatia.
 - O FAB não cobre ações da primeira tela; os controles de partida não cobrem cartas nos viewports definidos.
 - Copy de referência: `desafio eco` e `concluído hoje`. Copy não é oráculo literal; estado e informação precisam ser claros e não depender só de cor.
 - As ações existentes da primeira tela mantêm sua ordem relativa de foco; o FAB desabilitado não recebe foco.
-- Acionar o FAB inicia preparação diretamente, sem instruções.
+- Acionar o FAB abre instruções comuns a todos os desafios. Eco mostra dois tópicos: “Encontre os 9 pares.” e “Errou? As duas cartas trocam de lugar ao fechar.” Em inglês: “Find all 9 pairs.” e “Missed a match? The two cards swap places as they close.”
+- Começar/Voltar (Start/Back) e Escape funcionam por teclado. Abrir ou cancelar não inicia preload, cronômetro ou consumo; ao voltar, focar o atalho de origem. Confirmar revalida oferta/disponibilidade e inicia uma única preparação.
 - Falha de imagem retorna à inicial, mantém acesso e mostra aviso perceptível/acessível de que o desafio não carregou.
 - Carta fechada não expõe sua imagem/identidade na árvore acessível. Esta fatia não torna cartas focáveis.
 - Após sucesso: informação de conclusão, número de tentativas, duração `MM:SS` e ação de voltar; sem replay.
@@ -209,7 +210,7 @@ Escrever os testes antes da implementação. Usar relógio controlado para esper
 | ECO-AC-10 | Ordem alterada | Confirmar reinício | Restaura tabuleiro inicial fechado e zera métricas. |
 | ECO-AC-11 | Callback antigo | Descartar sessão | Não altera próxima sessão nem registra conclusão. |
 | ECO-AC-12 | Eco concluído | Processar resultado | Rankings e conquistas convencionais inalterados. |
-| ECO-AC-13 | FAB habilitado | Tocar uma ou várias vezes | Uma única preparação direta, sem instruções. |
+| ECO-AC-13 | FAB habilitado | Tocar uma ou várias vezes | Uma única tela de instruções, sem preparar tabuleiro. Confirmar começa uma única preparação; voltar/Escape preservam saldo e devolvem foco à origem. |
 | ECO-AC-14 | Sucesso no dia | Voltar | FAB visível/desabilitado; foco vai à ação primária convencional. |
 | ECO-AC-15 | Movimento reduzido | Resolver mismatch | Em 1000 ms fecha/atualiza sem animação; liberação somente em 1500 ms. |
 | ECO-AC-16 | Falha de imagem | Preload ou partida | Sessão descartada, aviso, acesso preservado e sem conclusão. |
