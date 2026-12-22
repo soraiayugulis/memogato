@@ -31,7 +31,8 @@ function resolveStorage(storage) {
 
 const ECO_CONFIG = Object.freeze({ id: 'eco', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
 const ESCURIDAO_CONFIG = Object.freeze({ id: 'escuridao', rows: 3, columns: 4, pairCount: 6 });
-const CHALLENGE_CONFIGS = Object.freeze({ eco: ECO_CONFIG, escuridao: ESCURIDAO_CONFIG });
+const ORDEM_CONFIG = Object.freeze({ id: 'ordem', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
+const CHALLENGE_CONFIGS = Object.freeze({ eco: ECO_CONFIG, escuridao: ESCURIDAO_CONFIG, ordem: ORDEM_CONFIG });
 const CHALLENGE_BACK_IMAGES = Object.freeze({ escuridao: 'img/memogato-back-black.jpeg' });
 const ESCURIDAO_THEME_CLASS = 'tema-escuridao';
 const ECO_OBSERVE_MS = 1000;
@@ -64,7 +65,14 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   let challengeDateKey = null;
   let challengeId = null;
   let challengeTimers = [];
+  let challengeAttempt = 0;
+  let admissionSequence = 0;
   let midnightTimer = null;
+  const roundNotice = document.createElement('p');
+  roundNotice.className = 'ordem-notice';
+  roundNotice.setAttribute('role', 'status');
+  roundNotice.hidden = true;
+  board.before(roundNotice);
 
   const manager = createModalManager();
   const controls = document.createElement('div');
@@ -102,6 +110,10 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     challengeSession = null;
     challengeDateKey = null;
     challengeId = null;
+    challengeAttempt = 0;
+    restartButton.disabled = false;
+    roundNotice.hidden = true;
+    roundNotice.textContent = '';
     clearChallengeTimers();
     state = null;
     currentLevel = null;
@@ -120,17 +132,20 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     midnightTimer = setTimeout(() => {
       midnightTimer = null;
       if (view === VIEW.START) updateFab();
-      else scheduleMidnightUpdate();
+      else {
+        updateChallengeControls();
+        scheduleMidnightUpdate();
+      }
     }, Math.max(0, nextMidnight - current));
   }
 
   function updateFab() {
-    const available = daily.isAvailable();
     const offeredId = daily.offeredChallengeId();
-    fab.disabled = devMode ? false : !available;
-    fab.textContent = available || devMode
-      ? t('challenge.fab.available', { name: t(`challenge.name.${offeredId}`) })
-      : t('challenge.fab.done');
+    const status = daily.admissionStatus(daily.currentDateKey(), offeredId);
+    fab.disabled = !devMode && !status.available && status.reason !== 'storage';
+    fab.textContent = status.reason === 'exhausted' && !devMode ? t('ordem.exhausted')
+      : status.reason === 'completed' && !devMode ? t('challenge.fab.done')
+        : t('challenge.fab.available', { name: t(`challenge.name.${offeredId}`) });
     if (fabAlt) {
       const altId = Object.keys(CHALLENGE_CONFIGS).find(id => id !== offeredId);
       fabAlt.disabled = false;
@@ -342,7 +357,27 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     board.replaceChildren(...challengeSession.snapshot().order.map(key => metadataByKey.get(key).element));
   }
 
+  function updateChallengeControls() {
+    if (challengeId !== 'ordem' || !challengeSession) return;
+    const status = daily.admissionStatus(daily.currentDateKey(), 'ordem');
+    restartButton.disabled = !devMode && ['exhausted', 'completed'].includes(status.reason);
+  }
+
+  function showAdmissionError(reason) {
+    notice.textContent = t(reason === 'exhausted' ? 'ordem.exhausted'
+      : reason === 'completed' ? 'challenge.fab.done' : reason === 'changed' ? 'ordem.dayChanged' : 'ordem.storageError');
+    notice.hidden = false;
+    goToStart();
+  }
+
   async function prepareChallengeRound(dateKey, offeredId) {
+    if (view === VIEW.PREPARING) return;
+    const available = daily.admissionStatus(daily.currentDateKey(), offeredId);
+    if (!devMode && !available.available) {
+      showAdmissionError(available.reason);
+      return;
+    }
+    const requestId = `admission-${++admissionSequence}`;
     clearChallengeTimers();
     clearTimeout(mismatchTimer);
     mismatchTimer = null;
@@ -373,6 +408,16 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
       return;
     }
     if (token !== roundToken) return;
+    const admittedDateKey = daily.currentDateKey();
+    if (!devMode && daily.offeredChallengeId() !== offeredId) {
+      showAdmissionError('changed');
+      return;
+    }
+    const admission = daily.consumeAttempt(admittedDateKey, offeredId, requestId, { bypass: devMode });
+    if (!admission.admitted) {
+      showAdmissionError(admission.reason);
+      return;
+    }
 
     board.style.setProperty('--grid-cols', config.columns);
     board.style.setProperty('--grid-rows', config.rows);
@@ -390,14 +435,36 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     state = null;
     currentLevel = null;
     challengeSession = session;
-    challengeDateKey = dateKey;
+    challengeDateKey = admittedDateKey;
+    challengeAttempt = admission.used;
     challengeId = config.id;
+    roundNotice.hidden = true;
+    updateChallengeControls();
     setView(VIEW.PLAYING);
   }
 
   function restartChallengeRound() {
+    if (challengeId === 'ordem') {
+      const dateKey = daily.currentDateKey();
+      const admission = daily.consumeAttempt(dateKey, 'ordem', `restart-${++admissionSequence}`, { bypass: devMode });
+      if (!admission.admitted) {
+        manager.showOnly(null);
+        setView(VIEW.PLAYING);
+        challengeSession.resume();
+        roundNotice.textContent = t(admission.reason === 'exhausted' ? 'ordem.exhausted' : 'ordem.restartError');
+        roundNotice.hidden = false;
+        updateChallengeControls();
+        quitButton.focus();
+        return;
+      }
+      challengeDateKey = dateKey;
+      challengeAttempt = admission.used;
+      roundToken += 1;
+    }
     clearChallengeTimers();
     challengeSession.restart();
+    roundNotice.hidden = true;
+    updateChallengeControls();
     cardMetadata.forEach(({ element }) => {
       element.classList.remove('flip', 'matched', 'eco-swapping');
       element.style.translate = '';
@@ -405,7 +472,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     renderChallengeBoard();
     manager.showOnly(null);
     setView(VIEW.PLAYING);
-    restartButton.focus();
+    (restartButton.disabled ? quitButton : restartButton).focus();
   }
 
   function prefersReducedMotion() {
@@ -467,7 +534,11 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   }
 
   function finishChallenge(result) {
-    const { persisted } = daily.complete(challengeDateKey, result.challengeId);
+    const { persisted } = result.status === 'completed'
+      ? daily.complete(challengeDateKey, result.challengeId) : { persisted: true };
+    challengeResultModal.titleElement.textContent = t(result.status === 'failed' ? 'ordem.failure' : 'challenge.result.title');
+    roundNotice.hidden = true;
+    clearChallengeTimers();
     challengeSession = null;
     challengeDateKey = null;
     challengeId = null;
@@ -491,13 +562,13 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     clickedCard.element.classList.add('flip');
     if (outcome.type === 'first') return;
 
-    if (outcome.type === 'match' || outcome.type === 'victory') {
+    if (outcome.type === 'match' || outcome.type === 'victory' || outcome.type === 'failure') {
       outcome.keys.forEach(key => {
         const element = metadataByKey.get(key).element;
         element.classList.add('matched');
         element.addEventListener('animationend', () => element.classList.remove('matched'), { once: true });
       });
-      if (outcome.type === 'victory') finishChallenge(outcome.result);
+      if (outcome.type === 'victory' || outcome.type === 'failure') finishChallenge(outcome.result);
       return;
     }
 
@@ -604,10 +675,14 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && view === VIEW.START) updateFab();
+    if (!document.hidden) {
+      if (view === VIEW.START) updateFab();
+      updateChallengeControls();
+    }
   });
   window.addEventListener('focus', () => {
     if (view === VIEW.START) updateFab();
+    updateChallengeControls();
   });
 
   setView(VIEW.START);

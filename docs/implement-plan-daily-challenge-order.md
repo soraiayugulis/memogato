@@ -367,3 +367,11 @@ Implementação e um commit por fase autorizados explicitamente pelo usuário em
 - Registro de `ordem` preparado, mantendo agenda pública de dois IDs até integração da fase 4.
 - TDD: seis testes novos falharam antes das APIs; suíte unitária completa verde após implementação. Regressão UI direcionada: 34 testes aprovados.
 - Próxima etapa: admissão e ciclo de vida na UI.
+
+### Fase 3 — concluída
+
+- Admissão revalida dia/oferta/saldo depois do preload; grava uma vez antes de instalar o tabuleiro. Tokens impedem publicação obsoleta.
+- Reinício só modifica a sessão depois da gravação; falha preserva partida e resolução pendente de mismatch. Limite atualizado na virada/foco; desistência e reload não devolvem consumo.
+- Finalizador já distingue falha de sucesso para não registrar conclusão indevida; apresentação completa segue na fase 4.
+- TDD UI: falha inicial por ausência de tabuleiro; seis novos cenários verdes. `npm run test:all`: 226 unitários e 179 testes UI aprovados.
+- Próxima etapa: instruções, HUD, resumo, retry e ativação da agenda.
