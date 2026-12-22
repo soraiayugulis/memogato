@@ -507,3 +507,229 @@ test('ESC-AC-05: restart do escuridão restaura ordem e zera métricas', () => {
   assert.equal(restarted.attempts, 0);
   assert.equal(restarted.pendingMismatch, null);
 });
+
+const TRIPLET_CONFIG = Object.freeze({ id: 'triplet', groupCount: 6, rows: 6, columns: 3 });
+
+function makeTripletSession(overrides = {}) {
+  return createChallengeSession({ config: TRIPLET_CONFIG, random: seededRandom(), ...overrides });
+}
+
+function differentGroupKeys(snapshot) {
+  const groups = pairsOf(snapshot);
+  return [groups[0][0], groups[0][1], groups[1][0]];
+}
+
+function allDifferentGroupKeys(snapshot) {
+  const groups = pairsOf(snapshot);
+  return [groups[0][0], groups[1][0], groups[2][0]];
+}
+
+function playAllGroups(session, startTs = 0) {
+  let ts = startTs;
+  const outcomes = [];
+  for (const keys of pairsOf(session.snapshot())) {
+    for (const key of keys) outcomes.push(session.select(key, (ts += 100)));
+  }
+  return outcomes;
+}
+
+test('trinca rejeita configuração incompatível', () => {
+  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, groupCount: 9 } }), /trinca|grupo/);
+  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, rows: 3, columns: 6 } }), /trinca|grade|comporta/);
+  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, columns: 4 } }), /trinca|grade|comporta/);
+});
+
+test('TRI-AC-01: trinca tem 18 cartas, 6 grupos, 3 instâncias e chaves únicas', () => {
+  const snapshot = makeTripletSession().snapshot();
+  assert.equal(snapshot.cards.length, 18);
+  assert.equal(new Set(snapshot.order).size, 18);
+  const groups = pairsOf(snapshot);
+  assert.equal(groups.length, 6);
+  for (const group of groups) assert.equal(group.length, 3);
+  assert.equal(snapshot.groupSize, 3);
+  assert.equal(snapshot.matchedGroups, 0);
+  assert.equal(snapshot.totalGroups, 6);
+});
+
+test('TRI-AC-01: mesma fonte aleatória produz mesma composição e ordem', () => {
+  const a = createChallengeSession({ config: TRIPLET_CONFIG, random: seededRandom(7) }).snapshot();
+  const b = createChallengeSession({ config: TRIPLET_CONFIG, random: seededRandom(7) }).snapshot();
+  assert.deepEqual(a.order, b.order);
+  assert.deepEqual(a.cards, b.cards);
+});
+
+test('TRI-AC-02: segunda seleção revela sem avaliar nem contar jogada', () => {
+  const session = makeTripletSession();
+  const [a, b] = allDifferentGroupKeys(session.snapshot());
+  assert.equal(session.select(a, 0).type, 'first');
+  assert.equal(session.select(b, 100).type, 'first');
+  const snapshot = session.snapshot();
+  assert.deepEqual(snapshot.openKeys, [a, b]);
+  assert.equal(snapshot.attempts, 0);
+  assert.equal(snapshot.phase, 'awaiting-selection');
+  assert.equal(snapshot.pendingMismatch, null);
+});
+
+test('TRI-AC-03: trinca igual casa o grupo na terceira seleção', () => {
+  const session = makeTripletSession();
+  const [group] = pairsOf(session.snapshot());
+  session.select(group[0], 0);
+  session.select(group[1], 100);
+  const outcome = session.select(group[2], 200);
+  assert.equal(outcome.type, 'match');
+  assert.deepEqual(outcome.keys, group);
+  assert.equal(outcome.groupSize, 3);
+  assert.equal(outcome.matchedGroups, 1);
+  assert.equal(outcome.totalGroups, 6);
+  assert.equal(outcome.matchedPairs, undefined);
+  const snapshot = session.snapshot();
+  assert.equal(snapshot.attempts, 1);
+  assert.equal(snapshot.matchedGroups, 1);
+  assert.deepEqual(snapshot.matchedKeys, group);
+  assert.deepEqual(snapshot.openKeys, []);
+});
+
+for (const [name, pick] of [['a,a,b', differentGroupKeys], ['a,b,c', allDifferentGroupKeys]]) {
+  test(`TRI-AC-04: erro de grupo ${name} fecha as três cartas na resolução`, () => {
+    const session = makeTripletSession();
+    const before = [...session.snapshot().order];
+    const [a, b, c] = pick(session.snapshot());
+    session.select(a, 0);
+    session.select(b, 100);
+    const outcome = session.select(c, 200);
+    assert.equal(outcome.type, 'mismatch');
+    assert.deepEqual(outcome.keys, [a, b, c]);
+    assert.equal(session.snapshot().phase, 'observing');
+    assert.equal(session.snapshot().attempts, 1);
+    assert.deepEqual(session.snapshot().pendingMismatch.keys, [a, b, c]);
+
+    session.beginMismatchResolution();
+    const resolved = session.completeMismatchResolution();
+    assert.equal(resolved.type, 'mismatch-resolved');
+    assert.deepEqual(resolved.keys, [a, b, c]);
+    const after = session.snapshot();
+    assert.equal(after.phase, 'awaiting-selection');
+    assert.deepEqual(after.openKeys, []);
+    assert.equal(after.pendingMismatch, null);
+    assert.deepEqual(after.matchedKeys, []);
+    assert.deepEqual(after.order, before);
+  });
+}
+
+test('TRI-AC-05: mesma carta, casada ou desconhecida são ignoradas sem métricas', () => {
+  const session = makeTripletSession();
+  const [[first, second, third]] = pairsOf(session.snapshot());
+  assert.equal(session.select('desconhecida', 0).type, 'ignored');
+  session.select(first, 0);
+  assert.equal(session.select(first, 10).type, 'ignored');
+  session.select(second, 20);
+  session.select(third, 30);
+  assert.equal(session.select(first, 40).type, 'ignored');
+  assert.equal(session.snapshot().attempts, 1);
+});
+
+test('TRI-AC-06: seleção durante observação e resolução é ignorada', () => {
+  const session = makeTripletSession();
+  const [a, b, c] = differentGroupKeys(session.snapshot());
+  session.select(a, 0);
+  session.select(b, 100);
+  session.select(c, 200);
+  const other = session.snapshot().order.find(k => ![a, b, c].includes(k));
+  assert.equal(session.select(other, 300).type, 'ignored');
+  session.beginMismatchResolution();
+  assert.equal(session.select(other, 400).type, 'ignored');
+  assert.equal(session.snapshot().attempts, 1);
+});
+
+test('TRI-AC-07: sexto grupo emite vitória única sem matchedPairs', () => {
+  const session = makeTripletSession();
+  const outcomes = playAllGroups(session, 1000);
+  const victories = outcomes.filter(o => o.type === 'victory');
+  assert.equal(victories.length, 1);
+  const { result } = victories[0];
+  assert.equal(result.challengeId, 'triplet');
+  assert.equal(result.ruleVersion, 1);
+  assert.equal(result.status, 'completed');
+  assert.equal(result.attempts, 6);
+  assert.equal(result.durationMs, 1700);
+  assert.equal(victories[0].keys.length, 3);
+  assert.equal(victories[0].matchedPairs, undefined);
+  assert.equal(session.snapshot().phase, 'completed');
+  assert.equal(session.select(session.snapshot().order[0], 99999).type, 'ignored');
+});
+
+test('TRI-AC-08: restart reembaralha posições, mantém composição e zera métricas', () => {
+  const session = makeTripletSession();
+  const initial = session.snapshot();
+  const [group] = pairsOf(initial);
+  group.forEach((key, index) => session.select(key, index * 100));
+  assert.equal(session.snapshot().attempts, 1);
+
+  session.restart();
+  const restarted = session.snapshot();
+  assert.equal(restarted.phase, 'awaiting-selection');
+  assert.notDeepEqual(restarted.order, initial.order);
+  assert.deepEqual(restarted.cards, initial.cards);
+  const groups = pairsOf(restarted);
+  assert.equal(groups.length, 6);
+  for (const g of groups) assert.equal(g.length, 3);
+  assert.equal(restarted.attempts, 0);
+  assert.equal(restarted.matchedGroups, 0);
+  assert.deepEqual(restarted.openKeys, []);
+  assert.deepEqual(restarted.matchedKeys, []);
+  assert.equal(restarted.pendingMismatch, null);
+  assert.equal(restarted.result, null);
+});
+
+test('TRI-AC-08: restart muda disposição mesmo com fonte degenerada', () => {
+  const session = makeTripletSession({ random: () => 0.999999 });
+  for (let index = 0; index < 3; index += 1) {
+    const before = session.snapshot().order;
+    session.restart();
+    assert.notDeepEqual(session.snapshot().order, before);
+  }
+});
+
+test('TRI-AC-09: restart com grupo parcialmente aberto limpa seleções sem resolver', () => {
+  const session = makeTripletSession();
+  const [a, b] = allDifferentGroupKeys(session.snapshot());
+  session.select(a, 0);
+  session.select(b, 100);
+  session.restart();
+  const after = session.snapshot();
+  assert.deepEqual(after.openKeys, []);
+  assert.equal(after.attempts, 0);
+  assert.equal(after.phase, 'awaiting-selection');
+});
+
+test('TRI-AC-10: restart durante resolução invalida resolução pendente de três cartas', () => {
+  const session = makeTripletSession();
+  const [a, b, c] = differentGroupKeys(session.snapshot());
+  session.select(a, 0);
+  session.select(b, 100);
+  session.select(c, 200);
+  session.beginMismatchResolution();
+  session.restart();
+  assert.equal(session.completeMismatchResolution().type, 'ignored');
+  assert.equal(session.snapshot().pendingMismatch, null);
+});
+
+test('TRI-AC-11: restart em sessão terminal é ignorado', () => {
+  const session = makeTripletSession();
+  playAllGroups(session, 0);
+  assert.equal(session.snapshot().phase, 'completed');
+  session.restart();
+  assert.equal(session.snapshot().phase, 'completed');
+  session.cancel();
+  assert.equal(session.snapshot().phase, 'completed');
+});
+
+test('TRI-AC-12: snapshot de trinca retorna cópias imutáveis', () => {
+  const session = makeTripletSession();
+  const snapshot = session.snapshot();
+  snapshot.order[0] = 'adulterado';
+  snapshot.pendingMismatch = { keys: ['x'] };
+  const fresh = session.snapshot();
+  assert.notEqual(fresh.order[0], 'adulterado');
+  assert.equal(fresh.pendingMismatch, null);
+});

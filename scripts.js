@@ -183,11 +183,10 @@ export function selectLevelImages(levelId, random = Math.random) {
   return [...CARD_CATALOG];
 }
 
-export function createDeckFromImages(images, random = Math.random) {
-  const pairedCards = images.flatMap(imageId => [
-    { pairId: imageId, imageId },
-    { pairId: imageId, imageId }
-  ]);
+export function createDeckFromImages(images, random = Math.random, copies = 2) {
+  const pairedCards = images.flatMap(imageId =>
+    Array.from({ length: copies }, () => ({ pairId: imageId, imageId }))
+  );
   return shuffledCopy(pairedCards, random)
     .map((card, index) => ({ ...card, key: `card-${index}` }));
 }
