@@ -55,7 +55,7 @@ test('configuração ausente ou inválida falha explicitamente', () => {
   assert.throws(() => createEcoSession({}), /config/);
   assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, id: 'outro' } }), /id/);
   assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, level: 'hard' } }), /level|pairCount/);
-  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, columns: 4 } }), /grade|comporta/);
+  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, columns: 4 } }), /grid|fit/);
   assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, pairCount: 8 } }), /pairCount/);
 });
 
@@ -445,7 +445,7 @@ test('ESC-AC-01: escuridão é reproduzível para a mesma fonte aleatória', () 
 test('escuridão rejeita configuração incompatível', () => {
   assert.throws(() => createChallengeSession(), /config/);
   assert.throws(() => createChallengeSession({ config: { ...ESCURIDAO_CONFIG, pairCount: 9 } }), /pairCount/);
-  assert.throws(() => createChallengeSession({ config: { ...ESCURIDAO_CONFIG, columns: 3 } }), /comporta|grade/);
+  assert.throws(() => createChallengeSession({ config: { ...ESCURIDAO_CONFIG, columns: 3 } }), /fit|grid/);
   assert.throws(() => createChallengeSession({ config: { id: 'desconhecido', pairCount: 6, rows: 3, columns: 4 } }), /id/);
 });
 
@@ -534,9 +534,9 @@ function playAllGroups(session, startTs = 0) {
 }
 
 test('trinca rejeita configuração incompatível', () => {
-  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, groupCount: 9 } }), /trinca|grupo/);
-  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, rows: 3, columns: 6 } }), /trinca|grade|comporta/);
-  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, columns: 4 } }), /trinca|grade|comporta/);
+  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, groupCount: 9 } }), /triplet|groups/);
+  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, rows: 3, columns: 6 } }), /triplet|grid|fit/);
+  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, columns: 4 } }), /triplet|grid|fit/);
 });
 
 test('TRI-AC-01: trinca tem 18 cartas, 6 grupos, 3 instâncias e chaves únicas', () => {

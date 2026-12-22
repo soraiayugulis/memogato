@@ -30,7 +30,7 @@ export function isValidDateKey(dateKey) {
 
 export function challengeForDateKey(dateKey) {
   if (!isValidDateKey(dateKey)) {
-    throw new Error(`memogato: dateKey inválido "${dateKey}"`);
+    throw new Error(`memogato: invalid dateKey "${dateKey}"`);
   }
   const [year, month, day] = dateKey.split('-').map(Number);
   const dayIndex = Math.floor(Date.UTC(year, month - 1, day) / 86400000 - AGENDA_EPOCH_DAY);
@@ -109,8 +109,8 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
   }
 
   function validateContext(dateKey, challengeId) {
-    if (!isValidDateKey(dateKey)) throw new Error(`memogato: dateKey inválido "${dateKey}"`);
-    if (!knownChallenge(challengeId)) throw new Error(`memogato: challengeId desconhecido "${challengeId}"`);
+    if (!isValidDateKey(dateKey)) throw new Error(`memogato: invalid dateKey "${dateKey}"`);
+    if (!knownChallenge(challengeId)) throw new Error(`memogato: unknown challengeId "${challengeId}"`);
   }
 
   function admissionStatus(dateKey = currentDateKey(), challengeId = offeredChallengeId()) {
@@ -126,7 +126,7 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
 
   function consumeAttempt(dateKey, challengeId, requestId, { bypass = false } = {}) {
     validateContext(dateKey, challengeId);
-    if (!requestId) throw new Error('memogato: requestId obrigatório');
+    if (!requestId) throw new Error('memogato: requestId required');
     const previous = consumedRequests.get(requestId);
     if (previous) return previous.dateKey === dateKey && previous.challengeId === challengeId
       ? { ...previous } : { admitted: false, reason: 'request-conflict' };
@@ -170,7 +170,7 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
   }
 
   function clear(dateKey) {
-    if (!isValidDateKey(dateKey)) throw new Error(`memogato: dateKey inválido "${dateKey}"`);
+    if (!isValidDateKey(dateKey)) throw new Error(`memogato: invalid dateKey "${dateKey}"`);
     const saved = readCompletions();
     completions.delete(dateKey);
     let persisted = saved !== null;

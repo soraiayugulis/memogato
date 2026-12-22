@@ -37,35 +37,35 @@ const CHALLENGE_RULES = Object.freeze({
 
 function validateConfig(config) {
   if (!config || typeof config !== 'object') {
-    throw new Error('memogato: config do desafio é obrigatória');
+    throw new Error('memogato: challenge config is required');
   }
   const rule = CHALLENGE_RULES[config.id];
   if (!rule) {
-    throw new Error(`memogato: id de desafio desconhecido "${config.id}"`);
+    throw new Error(`memogato: unknown challenge id "${config.id}"`);
   }
   const groupSize = rule.groupSize ?? 2;
   if (config.id === 'ordem') {
     if (config.pairCount !== 9 || config.rows !== 6 || config.columns !== 3) {
-      throw new Error('memogato: ordem exige nove pares em grade 6x3');
+      throw new Error('memogato: sequence requires nine pairs on a 6x3 grid');
     }
   } else if (config.id === 'eco') {
     const level = LEVELS[config.level];
     if (!level) {
-      throw new Error(`memogato: level desconhecido "${config.level}"`);
+      throw new Error(`memogato: unknown level "${config.level}"`);
     }
     if (config.pairCount !== level.pairs) {
-      throw new Error(`memogato: pairCount ${config.pairCount} incompatível com level "${config.level}"`);
+      throw new Error(`memogato: pairCount ${config.pairCount} incompatible with level "${config.level}"`);
     }
   } else if (config.id === 'triplet') {
     if (config.groupCount !== 6 || config.rows !== 6 || config.columns !== 3) {
-      throw new Error('memogato: triplet exige seis grupos em grade 6x3');
+      throw new Error('memogato: triplet requires six groups on a 6x3 grid');
     }
   } else if (config.pairCount !== CARD_SETS.black.length) {
-    throw new Error(`memogato: pairCount ${config.pairCount} incompatível com o desafio "${config.id}"`);
+    throw new Error(`memogato: pairCount ${config.pairCount} incompatible with challenge "${config.id}"`);
   }
   const expectedCards = config.id === 'triplet' ? config.groupCount * groupSize : config.pairCount * 2;
   if (config.rows * config.columns !== expectedCards) {
-    throw new Error(`memogato: grade ${config.rows}x${config.columns} não comporta ${expectedCards} cartas`);
+    throw new Error(`memogato: grid ${config.rows}x${config.columns} does not fit ${expectedCards} cards`);
   }
 }
 
