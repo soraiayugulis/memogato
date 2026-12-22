@@ -9,12 +9,123 @@ const confirmation = page => page.locator('.modal-confirm');
 const confirmAction = (page, label) => confirmation(page).getByRole('button', { name: label, exact: true });
 const resultModal = page => page.locator('.modal-overlay.modal-eco-result');
 
+for (const locale of ['pt-BR', 'en']) {
+  test.describe(`instruções diárias em ${locale}`, () => {
+    test.use({ locale });
+    for (const { id, pairs, topics } of [{ id: 'eco', pairs: 9, topics: 2 }, { id: 'escuridao', pairs: 6, topics: 1 }, { id: 'ordem', pairs: 9, topics: 3 }]) {
+      test(`${id}: texto curto, cancelamento sem efeitos e confirmação única`, async ({ page }, testInfo) => {
+        await page.goto(`/index.html?desafio=${id}`);
+        const button = fab(page);
+        const instructions = page.locator('.modal-challenge-instructions');
+        const begin = instructions.getByRole('button', { name: locale === 'en' ? 'Start' : 'Começar', exact: true });
+        const back = instructions.getByRole('button', { name: locale === 'en' ? 'Back' : 'Voltar', exact: true });
+        const saved = () => page.evaluate(() => ['memogato.daily.v1', 'memogato.daily-attempts.v1'].map(key => localStorage.getItem(key)));
+        const before = await saved();
+        await button.click();
+        await expect(instructions).toBeVisible();
+        await expect(cards(page)).toHaveCount(0);
+        await expect(controls(page)).toBeHidden();
+        await expect(instructions.getByRole('dialog')).toHaveAccessibleName(new RegExp(locale === 'en' ? 'challenge' : 'Desafio'));
+        await expect(instructions.locator('.modal-body li')).toHaveCount(topics);
+        const text = await instructions.locator('.modal-body').innerText();
+        expect(text.length).toBeLessThan(280);
+        expect(text).toContain(String(pairs));
+        if (id === 'ordem') {
+          expect(text).toContain('20 s');
+          expect(text).toContain('X');
+          expect(text).toContain(locale === 'en' ? '3 attempts per day.' : '3 tentativas por dia.');
+        }
+        expect(await saved()).toEqual(before);
+        await expect(begin).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(back).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(begin).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(button).toBeFocused();
+        expect(await saved()).toEqual(before);
+        await button.click();
+        await back.click();
+        await expect(button).toBeFocused();
+        expect(await saved()).toEqual(before);
+        await button.click();
+        for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
+          await page.setViewportSize(viewport);
+          for (const size of ['100%', '200%']) {
+            await page.evaluate(size => { document.documentElement.style.fontSize = size; }, size);
+            expect(await instructions.locator('.modal-panel').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+            await back.scrollIntoViewIfNeeded();
+            await expect(back).toBeInViewport();
+            await begin.scrollIntoViewIfNeeded();
+            await expect(begin).toBeInViewport();
+          }
+        }
+        await page.screenshot({ path: testInfo.outputPath('instructions-landscape-200.png'), fullPage: true });
+        await begin.evaluate(button => { button.click(); button.click(); });
+        await expect(cards(page)).toHaveCount(pairs * 2);
+        await expect(instructions).toBeHidden();
+        const after = await saved();
+        expect(after[0]).toBe(before[0]);
+        if (id === 'ordem') {
+          expect(Object.values(JSON.parse(after[1]).attempts).map(entry => entry.used)).toEqual([1]);
+        } else expect(after[1]).toBe(before[1]);
+      });
+    }
+  });
+}
+
+test('instruções dev acompanham o desafio selecionado e devolvem foco ao atalho de origem', async ({ page }) => {
+  await page.goto('/index.html?dev=1&desafio=ordem');
+  const instructions = page.locator('.modal-challenge-instructions');
+  const eco = startModal(page).getByRole('button', { name: 'desafio eco', exact: true });
+  await eco.click();
+  await expect(instructions.getByRole('dialog')).toHaveAccessibleName('Desafio eco');
+  await expect(instructions.locator('.modal-body')).toContainText('trocam de lugar');
+  await instructions.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(eco).toBeFocused();
+  await startModal(page).getByRole('button', { name: 'desafio escuridão', exact: true }).click();
+  await expect(instructions.getByRole('dialog')).toHaveAccessibleName('Desafio escuridão');
+  await expect(instructions.locator('.modal-body')).toHaveText('Encontre os 6 pares no tema escuro.');
+  await instructions.getByRole('button', { name: 'Começar', exact: true }).click();
+  await expect(cards(page)).toHaveCount(12);
+});
+
+test('instruções revalidam oferta e conclusão antes de preparar a partida', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 0, 1, 23, 59) });
+  const fronts = [];
+  page.on('request', request => {
+    if (/memogato-(black|white)-[a-l]\.jpeg/.test(request.url())) fronts.push(request.url());
+  });
+  await page.goto('/index.html');
+  await fab(page).click();
+  const instructions = page.locator('.modal-challenge-instructions');
+  await expect(instructions).toBeVisible();
+  await page.clock.setFixedTime(new Date(2026, 0, 2, 0, 1));
+  await instructions.getByRole('button', { name: 'Começar', exact: true }).click();
+  await expect(startModal(page)).toBeVisible();
+  await expect(startModal(page).locator('.challenge-notice')).toContainText('mudou');
+  expect(fronts).toEqual([]);
+  await fab(page).click();
+  await page.evaluate(() => {
+    localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { '2026-01-02': { challengeId: 'escuridao', ruleVersion: 1 } } }));
+  });
+  await instructions.getByRole('button', { name: 'Começar', exact: true }).click();
+  await expect(fab(page)).toBeDisabled();
+  await expect(cards(page)).toHaveCount(0);
+  expect(fronts).toEqual([]);
+});
+
 async function startEco(page) {
   await page.goto('/index.html?desafio=eco');
   await expect(fab(page)).toBeVisible();
   await fab(page).click();
+  await beginChallenge(page);
   await expect(cards(page)).toHaveCount(18);
   await expect(controls(page)).toBeVisible();
+}
+
+async function beginChallenge(page) {
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: /^(Começar|Start)$/ }).click();
 }
 
 async function finishEco(page, groups) {
@@ -59,7 +170,7 @@ test('FAB desabilitado informa conclusão do dia e sai da navegação sequencial
   await expect(cards(page)).toHaveCount(0);
 });
 
-test('clique no FAB inicia partida eco com 18 cartas em grid 6x3 sem instruções', async ({ page }) => {
+test('confirmar instruções inicia partida eco com 18 cartas em grid 6x3', async ({ page }) => {
   await startEco(page);
   await expect(startModal(page)).toBeHidden();
   const grid = await page.locator('.memory-game').evaluate(el => ({
@@ -76,6 +187,9 @@ test('duplo toque no FAB inicia apenas uma sessão', async ({ page }) => {
   await page.goto('/index.html?desafio=eco');
   await fab(page).dispatchEvent('click');
   await fab(page).dispatchEvent('click');
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(cards(page)).toHaveCount(0);
+  await beginChallenge(page);
   await expect(cards(page)).toHaveCount(18);
 });
 
@@ -239,6 +353,7 @@ test('falha de imagem no preload volta à inicial com aviso e acesso preservado'
   await page.route('**/img/memogato-back.jpeg', route => route.abort());
   await page.goto('/index.html?desafio=eco');
   await fab(page).click();
+  await beginChallenge(page);
   await expect(startModal(page)).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
   await expect(startModal(page).locator('.challenge-notice')).toBeVisible();
@@ -273,6 +388,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }
     }
 
     await fab(page).click();
+    await beginChallenge(page);
     await expect(cards(page)).toHaveCount(18);
     const group = await controls(page).boundingBox();
     for (const box of await cards(page).evaluateAll(els => els.map(el => {

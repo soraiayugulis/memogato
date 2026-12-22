@@ -10,7 +10,7 @@ const controls = page => page.locator('.game-controls');
 const result = page => page.locator('.modal-eco-result');
 
 async function beginOrdem(page) {
-  await page.locator('.modal-ordem-instructions').getByRole('button', { name: /^(Começar|Start)$/ }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: /^(Começar|Start)$/ }).click();
 }
 
 async function startOrdem(page) {
@@ -39,7 +39,7 @@ async function finishOrdem(page, fail = false) {
 test('ORD-AC-08/18: instruções e Escape não consomem; teclado inicia com HUD nomeado', async ({ page }) => {
   await page.goto('/index.html?desafio=ordem');
   await fab(page).click();
-  const instructions = page.locator('.modal-ordem-instructions');
+  const instructions = page.locator('.modal-challenge-instructions');
   await expect(instructions).toBeVisible();
   expect(await used(page)).toBe(0);
   await page.keyboard.press('Escape');
@@ -81,6 +81,9 @@ test('ORD-AC-04/07/12: violação avisa +20 s e falha permite replay com nova co
   await expect(result(page).locator('.ordem-summary')).toContainText('+00:20');
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
   await result(page).getByRole('button', { name: 'Tentar novamente', exact: true }).click();
+  await expect(page.locator('.modal-challenge-instructions')).toBeVisible();
+  expect(await used(page)).toBe(1);
+  await beginOrdem(page);
   await expect(page.locator('.ordem-attempt')).toHaveText('Tentativa 2 de 3');
   await expect(page.locator('.ordem-target[aria-current="step"]')).toHaveCount(1);
 });
@@ -319,7 +322,7 @@ for (const locale of ['pt-BR', 'en']) {
           await page.goto('/index.html?desafio=ordem');
           await page.addStyleTag({ content: `html { font-size: ${scale}%; }` });
           await fab(page).click();
-          const instructions = page.locator('.modal-ordem-instructions');
+          const instructions = page.locator('.modal-challenge-instructions');
           await expect(instructions).toBeVisible();
           expect(await instructions.locator('.modal-panel').evaluate(panel => panel.scrollWidth <= panel.clientWidth + 1)).toBe(true);
           await beginOrdem(page);
@@ -378,7 +381,7 @@ test('ORD-AC-08/09/15: dado saldo, iniciar duplicado cobra uma vez e reload não
   await page.goto('/index.html?desafio=ordem');
   await fab(page).dispatchEvent('click');
   await fab(page).dispatchEvent('click');
-  const begin = page.locator('.modal-ordem-instructions').getByRole('button', { name: 'Começar', exact: true });
+  const begin = page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true });
   await begin.evaluate(button => { button.click(); button.click(); });
   await expect(cards(page)).toHaveCount(18);
   expect(await used(page)).toBe(1);

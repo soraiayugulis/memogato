@@ -51,7 +51,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   const board = document.querySelector('.memory-game');
   board.setAttribute('aria-label', t('app.boardLabel'));
 
-  const VIEW = { START: 'start', LEVEL: 'level', PREPARING: 'preparing', PLAYING: 'playing', RECORDS: 'records', ACHIEVEMENTS: 'achievements', VICTORY: 'victory', CONFIRMING: 'confirming' };
+  const VIEW = { START: 'start', LEVEL: 'level', INSTRUCTIONS: 'challenge-instructions', PREPARING: 'preparing', PLAYING: 'playing', RECORDS: 'records', ACHIEVEMENTS: 'achievements', VICTORY: 'victory', CONFIRMING: 'confirming' };
   let view = VIEW.START;
   let state = null;
   let currentLevel = null;
@@ -67,6 +67,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   let challengeTimers = [];
   let challengeAttempt = 0;
   let admissionSequence = 0;
+  let pendingChallenge = null;
   let midnightTimer = null;
   const roundNotice = document.createElement('p');
   roundNotice.className = 'ordem-notice';
@@ -134,6 +135,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     challengeDateKey = null;
     challengeId = null;
     challengeAttempt = 0;
+    pendingChallenge = null;
     restartButton.disabled = false;
     roundNotice.hidden = true;
     roundNotice.textContent = '';
@@ -372,7 +374,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     button.type = 'button';
     button.className = 'challenge-fab challenge-fab--alt';
     button.addEventListener('click', () => {
-      if (view === VIEW.START && !button.disabled) enterChallenge(button.dataset.challenge);
+      if (view === VIEW.START && !button.disabled) enterChallenge(button.dataset.challenge, button);
     });
     startModal.overlay.querySelector('.modal-panel').appendChild(button);
     return button;
@@ -380,33 +382,44 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   startModal.overlay.classList.toggle('dev-challenges', devMode);
 
   const instructionsModal = createModal({
-    className: 'modal-ordem-instructions',
-    title: t('ordem.instructionsTitle'),
-    onEscape: () => goToStart(fab),
+    className: 'modal-challenge-instructions',
+    title: t('challenge.instructions.title', { name: t(`challenge.name.${daily.offeredChallengeId()}`) }),
+    onEscape: closeChallengeInstructions,
     actions: [
-      { label: t('ordem.start'), primary: true, onClick: () => {
-        if (view !== 'ordem-instructions') return;
-        prepareChallengeRound(daily.currentDateKey(), 'ordem');
+      { label: t('challenge.instructions.start'), primary: true, onClick: () => {
+        if (view !== VIEW.INSTRUCTIONS || !pendingChallenge) return;
+        const { id } = pendingChallenge;
+        pendingChallenge = null;
+        prepareChallengeRound(daily.currentDateKey(), id);
       } },
-      { label: t('ordem.back'), onClick: () => goToStart(fab) }
+      { label: t('challenge.instructions.back'), onClick: closeChallengeInstructions }
     ]
   });
-  const instructionText = document.createElement('p');
-  instructionText.textContent = t('ordem.instructions');
-  instructionsModal.body.appendChild(instructionText);
+  const instructionList = document.createElement('ul');
+  instructionsModal.body.appendChild(instructionList);
   manager.register(instructionsModal);
 
-  function enterChallenge(id) {
+  function closeChallengeInstructions() {
+    if (view !== VIEW.INSTRUCTIONS) return;
+    goToStart(pendingChallenge?.origin);
+  }
+
+  function enterChallenge(id, origin = fab) {
     notice.hidden = true;
     const status = daily.admissionStatus(daily.currentDateKey(), id);
     if (!devMode && !status.available) {
       showAdmissionError(status.reason);
       return;
     }
-    if (id === 'ordem') {
-      setView('ordem-instructions');
-      manager.showOnly(instructionsModal, instructionsModal.actionButtons[0]);
-    } else prepareChallengeRound(daily.currentDateKey(), id);
+    pendingChallenge = { id, origin };
+    instructionsModal.titleElement.textContent = t('challenge.instructions.title', { name: t(`challenge.name.${id}`) });
+    instructionList.replaceChildren(...t(`challenge.instructions.${id}`).split('\n').map(text => {
+      const item = document.createElement('li');
+      item.textContent = text;
+      return item;
+    }));
+    setView(VIEW.INSTRUCTIONS);
+    manager.showOnly(instructionsModal, instructionsModal.actionButtons[0]);
   }
 
   const challengeResultModal = createModal({
@@ -416,7 +429,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
       { label: t('nav.back'), primary: true, onClick: () => goToStart() },
       { label: t('ordem.again'), onClick: () => {
         if (view !== 'eco-result' || pendingChallengeResult?.result.status !== 'failed') return;
-        prepareChallengeRound(daily.currentDateKey(), 'ordem');
+        enterChallenge('ordem');
       } },
       { label: t('ordem.saveAgain'), onClick: retryChallengeSave }
     ]
@@ -483,6 +496,10 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
 
   async function prepareChallengeRound(dateKey, offeredId) {
     if (view === VIEW.PREPARING) return;
+    if (!devMode && daily.offeredChallengeId() !== offeredId) {
+      showAdmissionError('changed');
+      return;
+    }
     const available = daily.admissionStatus(daily.currentDateKey(), offeredId);
     if (!devMode && !available.available) {
       showAdmissionError(available.reason);

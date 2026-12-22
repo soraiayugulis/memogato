@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createI18n, LOCALES } from '../strings.js';
 
 test('ORD-AC-18: textos de ordem estão traduzidos e interpolam sem chaves ausentes', () => {
-  const keys = ['instructionsTitle', 'instructions', 'start', 'back', 'attempt', 'violation', 'lastAttempt', 'exhausted',
+  const keys = ['back', 'attempt', 'violation', 'lastAttempt', 'exhausted',
     'success', 'failure', 'storageError', 'restartError', 'dayChanged', 'notSaved', 'again', 'saveAgain',
     'playTime', 'penalties', 'totalTime', 'moves', 'movesValue', 'timeValue', 'sequence', 'target.pending',
     'target.fulfilled', 'target.violated', 'target.next', 'targetLabel', 'cardHidden', 'cardFound'];
@@ -16,6 +16,24 @@ test('ORD-AC-18: textos de ordem estão traduzidos e interpolam sem chaves ausen
         assert.notEqual(text, key);
         assert.doesNotMatch(text, /\{\w+\}/);
         if (locale === 'en') assert.notEqual(text, createI18n('pt-BR').t(key));
+      }
+    });
+    assert.deepEqual(warnings, []);
+  }
+});
+
+test('instruções compartilhadas têm textos curtos e traduzidos para cada desafio', () => {
+  for (const locale of LOCALES) {
+    const { t } = createI18n(locale);
+    const warnings = captureWarn(() => {
+      for (const id of ['eco', 'escuridao', 'ordem']) {
+        const text = t(`challenge.instructions.${id}`);
+        assert.ok(text.length < 280);
+        assert.equal(text.split('\n').length, { eco: 2, escuridao: 1, ordem: 3 }[id]);
+        assert.doesNotMatch(text, /challenge\.instructions|\{\w+\}/);
+        const title = t('challenge.instructions.title', { name: t(`challenge.name.${id}`) });
+        assert.ok(title.includes(t(`challenge.name.${id}`)));
+        for (const action of ['start', 'back']) assert.notEqual(t(`challenge.instructions.${action}`), `challenge.instructions.${action}`);
       }
     });
     assert.deepEqual(warnings, []);

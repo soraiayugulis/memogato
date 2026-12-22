@@ -14,6 +14,7 @@ async function startEscuridao(page) {
   await page.goto('/index.html?desafio=escuridao');
   await expect(fab(page)).toBeVisible();
   await fab(page).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
   await expect(cards(page)).toHaveCount(12);
   await expect(controls(page)).toBeVisible();
 }
@@ -33,7 +34,7 @@ test('FAB exibe o desafio do dia conforme a agenda/override', async ({ page }) =
   await expect(fab(page)).toHaveText('desafio escuridão');
 });
 
-test('clique no FAB inicia escuridão com 12 cartas black em grid 4x3', async ({ page }) => {
+test('confirmar instruções inicia escuridão com 12 cartas black em grid 4x3', async ({ page }) => {
   await startEscuridao(page);
   await expect(startModal(page)).toBeHidden();
   const grid = await board(page).evaluate(el => ({
@@ -149,6 +150,7 @@ test('falha de imagem no preload volta à inicial sem tema e sem bloquear o dia'
   await page.route('**/img/memogato-back-black.jpeg', route => route.abort());
   await page.goto('/index.html?desafio=escuridao');
   await fab(page).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
   await expect(startModal(page)).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
   await expect(page.locator('body')).not.toHaveClass(/tema-escuridao/);
@@ -167,6 +169,7 @@ test('dev=1 exibe três desafios e permite jogar sem esperar 24h', async ({ page
   expect((await startModal(page).locator('.challenge-fab').allTextContents()).sort()).toEqual(['desafio eco', 'desafio escuridão', 'desafio ordem']);
 
   await startModal(page).getByRole('button', { name: 'desafio escuridão' }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
   await expect(cards(page)).toHaveCount(12);
   await finishEscuridao(page, await pairGroups(page));
   await resultModal(page).getByRole('button', { name: 'voltar' }).click();

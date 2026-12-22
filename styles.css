@@ -649,7 +649,7 @@ body.tema-ordem {
   outline-offset: 1px;
 }
 
-.modal-ordem-instructions .modal-panel,
+.modal-challenge-instructions .modal-panel,
 .modal-ordem-result .modal-panel {
   width: min(36rem, 94vw);
   justify-content: flex-start;
@@ -658,14 +658,22 @@ body.tema-ordem {
   flex-shrink: 0;
 }
 
-.modal-ordem-instructions .modal-title,
+.modal-challenge-instructions .modal-title,
 .modal-ordem-result .modal-title {
   font-size: 1.75rem;
 }
 
-.modal-ordem-instructions .modal-body {
+.modal-challenge-instructions .modal-body {
   text-align: left;
   line-height: 1.45;
+}
+
+.modal-challenge-instructions ul {
+  padding-inline-start: 1.25em;
+}
+
+.modal-challenge-instructions li + li {
+  margin-top: 0.5em;
 }
 
 .ordem-summary {

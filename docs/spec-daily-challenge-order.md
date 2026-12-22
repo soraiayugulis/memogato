@@ -126,7 +126,8 @@ Ao sair/trocar de tentativa, limpar HUD, timers, classes e mensagens; callbacks 
 
 ## 7. Interface e acessibilidade
 
-- Antes de começar: explicação curta sobre ordem relativa, pares livres, X irreversível, +20 s e três tentativas diárias; ações de começar e voltar. Não consumir tentativa nessa tela.
+- Todo desafio diário apresenta a mesma tela de instruções antes de uma nova partida, com conteúdo específico em pt-BR/en, ações de começar/voltar, Escape e foco de retorno à origem. Abrir/cancelar não prepara tabuleiro nem consome tentativa. “Tentar novamente” também passa por essa tela; reiniciar mantém a confirmação existente.
+- Ordem usa três tópicos curtos sobre ordem relativa, pares livres, X irreversível, +20 s e três tentativas diárias. Eco usa dois tópicos; escuridão usa uma frase. Revalidar disponibilidade, oferta e data ao começar, além da checagem após preload.
 - Acima da grade: três miniaturas sempre visíveis, separadas por setas, próximo alvo destacado, check nos cumpridos e X vermelho nos violados.
 - HUD: **“tentativa N de 3”**, separado de jogadas; tempo total já inclui penalidades. Cada X produz feedback **“+20 s”**.
 - Após violação: aviso imediato, sem impedir continuidade. Não sugerir reinício quando não houver saldo.
@@ -135,13 +136,13 @@ Ao sair/trocar de tentativa, limpar HUD, timers, classes e mensagens; callbacks 
 - Usar o gerenciador de modais/foco existente; controles de instruções e resultados devem funcionar por teclado. Não tentar focar ação desabilitada após conclusão/esgotamento.
 - Textos em pt-BR/en. Validar 360×640, 375×667 e 667×375, com fonte ampliada, sem sobreposição de HUD, cartas e controles. Preferência por movimento reduzido não altera a regra.
 
-### 7.1 Textos aprovados — ORD-Q-09
+### 7.1 Textos — ORD-Q-09 e revisão posterior
 
-Aprovados pelo usuário em 21/12/2026:
+Textos de referência aprovados pelo usuário em 21/12/2026. Após a implementação, o usuário solicitou reduzir a explicação e aplicar a tela a todos os desafios; a redação curta de instruções abaixo substitui o parágrafo original:
 
 | Situação | pt-BR | en |
 |---|---|---|
-| Instruções | Encontre os três pares indicados na ordem mostrada. Você pode encontrar outros pares entre eles. Cada par fora de ordem recebe um X e acrescenta 20 segundos. O X não pode ser desfeito: você pode continuar, mas essa tentativa não poderá vencer. Complete todos os pares sem X para cumprir o desafio. Você tem três tentativas por dia; reiniciar também consome uma tentativa. | Find the three indicated pairs in the order shown. You can find other pairs between them. Each out-of-order pair gets an X and adds 20 seconds. An X cannot be undone: you can keep playing, but this attempt can no longer win. Complete all pairs without an X to clear the challenge. You have three attempts per day; restarting also uses an attempt. |
+| Instruções (três tópicos) | Complete os 9 pares, seguindo a ordem dos 3 alvos. Outros pares são livres.<br>Alvo fora de ordem: +20 s e X irreversível, sem vitória.<br>3 tentativas por dia. | Match all 9 pairs, finding the 3 targets in order. Other pairs can be matched anytime.<br>Out-of-order target: +20 s and a permanent X. An X prevents winning.<br>3 attempts per day. |
 | Ações iniciais | Começar / Voltar | Start / Back |
 | Contador | Tentativa {n} de 3 | Attempt {n} of 3 |
 | Violação | Par fora de ordem. +20 s. Esta tentativa não poderá vencer, mas você pode continuar. | Pair found out of order. +20 s. This attempt can no longer win, but you can keep playing. |
