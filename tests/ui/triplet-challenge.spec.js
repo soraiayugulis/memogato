@@ -12,7 +12,7 @@ const resultModal = page => page.locator('.modal-overlay.modal-eco-result');
 const classes = page => page.locator('.memory-card').evaluateAll(els => els.map(el => el.className));
 
 async function openTripletInstructions(page) {
-  await page.goto('/index.html?desafio=triplet');
+  await page.goto('/index.html?challenge=triplet');
   await expect(fab(page)).toBeVisible();
   await fab(page).click();
 }
@@ -35,7 +35,7 @@ async function finishTriplet(page, groups) {
 }
 
 test('FAB exibe trinca como desafio do dia via override', async ({ page }) => {
-  await page.goto('/index.html?desafio=triplet');
+  await page.goto('/index.html?challenge=triplet');
   await expect(fab(page)).toBeEnabled();
   await expect(fab(page)).toHaveText('desafio trinca');
 });
@@ -159,15 +159,15 @@ test('vitória grava challengeId triplet, exibe resumo e desabilita o FAB', asyn
   ])).toEqual([null, null, null]);
 });
 
-test('limpar-diario=1 limpa a conclusão do dia para testes', async ({ page }) => {
+test('clear-daily=1 limpa a conclusão do dia para testes', async ({ page }) => {
   await page.addInitScript(`(() => {
     const d = new Date();
     const key = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
     localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { [key]: { challengeId: 'triplet', ruleVersion: 1 } } }));
   })()`);
-  await page.goto('/index.html?desafio=triplet');
+  await page.goto('/index.html?challenge=triplet');
   await expect(fab(page)).toBeDisabled();
-  await page.goto('/index.html?desafio=triplet&limpar-diario=1');
+  await page.goto('/index.html?challenge=triplet&clear-daily=1');
   await expect(fab(page)).toBeEnabled();
 });
 
@@ -182,8 +182,8 @@ test('dev=1 exibe quatro desafios com três botões alternativos', async ({ page
 
 test('nenhum HUD de ordem nem tema residual durante trinca', async ({ page }) => {
   await startTriplet(page);
-  await expect(page.locator('.ordem-hud')).toBeHidden();
-  await expect(page.locator('body')).not.toHaveClass(/tema-ordem/);
+  await expect(page.locator('.sequence-hud')).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/theme-sequence/);
   await expect(page.locator('body')).not.toHaveClass(/tema-escuridao/);
 });
 

@@ -27,35 +27,35 @@ const validPayload = completions => JSON.stringify({ version: 1, completions });
 const ATTEMPTS_KEY = 'memogato.daily-attempts.v1';
 const attemptsPayload = attempts => JSON.stringify({ version: 1, attempts });
 
-test('ORD-AC-08/09/13/15: consumir pedido uma vez limita três e restaura após reload', () => {
+test('SEQ-AC-08/09/13/15: consumir pedido uma vez limita três e restaura após reload', () => {
   const storage = memoryStorage();
   const progress = makeProgress({ storage });
-  const first = progress.consumeAttempt('2026-12-14', 'ordem', 'request-1');
+  const first = progress.consumeAttempt('2026-12-14', 'sequence', 'request-1');
   assert.equal(first.admitted, true);
   assert.equal(first.used, 1);
-  assert.deepEqual(progress.consumeAttempt('2026-12-14', 'ordem', 'request-1'), first);
-  assert.equal(progress.consumeAttempt('2026-12-14', 'ordem', 'request-2').used, 2);
-  assert.equal(makeProgress({ storage }).admissionStatus('2026-12-14', 'ordem').remaining, 1);
-  assert.equal(progress.consumeAttempt('2026-12-14', 'ordem', 'request-3').used, 3);
-  assert.equal(progress.consumeAttempt('2026-12-14', 'ordem', 'request-4').admitted, false);
-  assert.equal(progress.admissionStatus('2026-12-14', 'ordem').reason, 'exhausted');
+  assert.deepEqual(progress.consumeAttempt('2026-12-14', 'sequence', 'request-1'), first);
+  assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'request-2').used, 2);
+  assert.equal(makeProgress({ storage }).admissionStatus('2026-12-14', 'sequence').remaining, 1);
+  assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'request-3').used, 3);
+  assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'request-4').admitted, false);
+  assert.equal(progress.admissionStatus('2026-12-14', 'sequence').reason, 'exhausted');
   assert.deepEqual(JSON.parse(storage.getItem(ATTEMPTS_KEY)), {
-    version: 1, attempts: { '2026-12-14': { challengeId: 'ordem', used: 3 } }
+    version: 1, attempts: { '2026-12-14': { challengeId: 'sequence', used: 3 } }
   });
   assert.equal(storage.getItem(DAILY_STORAGE_KEY), null);
   assert.equal(progress.admissionStatus('2026-12-14', 'eco').available, true);
 });
 
-test('ORD-AC-10: contador inválido ou indisponível bloqueia sem reparar; retry relê', () => {
+test('SEQ-AC-10: contador inválido ou indisponível bloqueia sem reparar; retry relê', () => {
   for (const raw of ['{bad', 'null', JSON.stringify({ version: 2, attempts: {} }), attemptsPayload({
-    '2026-12-14': { challengeId: 'ordem', used: 4 }
-  }), attemptsPayload({ '2026-12-14': { challengeId: 'ordem', used: 1.5 } }), attemptsPayload({
-    '2026-02-30': { challengeId: 'ordem', used: 1 }
+    '2026-12-14': { challengeId: 'sequence', used: 4 }
+  }), attemptsPayload({ '2026-12-14': { challengeId: 'sequence', used: 1.5 } }), attemptsPayload({
+    '2026-02-30': { challengeId: 'sequence', used: 1 }
   }), attemptsPayload({ '2026-12-14': { challengeId: 'constructor', used: 1 } })]) {
     const storage = memoryStorage({ [ATTEMPTS_KEY]: raw });
     const progress = makeProgress({ storage });
-    assert.equal(progress.consumeAttempt('2026-12-14', 'ordem', 'request').admitted, false);
-    assert.equal(progress.admissionStatus('2026-12-14', 'ordem').reason, 'storage');
+    assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'request').admitted, false);
+    assert.equal(progress.admissionStatus('2026-12-14', 'sequence').reason, 'storage');
     progress.clear('2026-12-14');
     assert.equal(storage.getItem(ATTEMPTS_KEY), raw);
   }
@@ -64,45 +64,45 @@ test('ORD-AC-10: contador inválido ou indisponível bloqueia sem reparar; retry
   let broken = true;
   storage.getItem = key => { if (broken) throw new Error('read'); return get(key); };
   const progress = makeProgress({ storage });
-  assert.equal(progress.consumeAttempt('2026-12-14', 'ordem', 'retry').admitted, false);
+  assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'retry').admitted, false);
   broken = false;
-  assert.equal(progress.consumeAttempt('2026-12-14', 'ordem', 'retry').used, 1);
-  assert.equal(createDailyChallengeProgress({ storage: null }).consumeAttempt('2026-12-14', 'ordem', 'request').admitted, false);
+  assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'retry').used, 1);
+  assert.equal(createDailyChallengeProgress({ storage: null }).consumeAttempt('2026-12-14', 'sequence', 'request').admitted, false);
 });
 
-test('ORD-AC-10/11: falha de escrita não consome nem deduplica pedido antes do sucesso', () => {
+test('SEQ-AC-10/11: falha de escrita não consome nem deduplica pedido antes do sucesso', () => {
   const storage = memoryStorage();
   const set = storage.setItem;
   storage.setItem = () => { throw new Error('write'); };
   const progress = makeProgress({ storage });
-  assert.equal(progress.consumeAttempt('2026-12-14', 'ordem', 'retry').admitted, false);
-  assert.equal(progress.admissionStatus('2026-12-14', 'ordem').used, 0);
+  assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'retry').admitted, false);
+  assert.equal(progress.admissionStatus('2026-12-14', 'sequence').used, 0);
   storage.setItem = set;
-  assert.equal(progress.consumeAttempt('2026-12-14', 'ordem', 'retry').used, 1);
+  assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'retry').used, 1);
 });
 
-test('ORD-AC-14/16/20: sucesso em memória bloqueia e retry grava dia original após falhas', () => {
+test('SEQ-AC-14/16/20: sucesso em memória bloqueia e retry grava dia original após falhas', () => {
   const storage = memoryStorage();
   const set = storage.setItem;
   const progress = makeProgress({ storage });
-  progress.consumeAttempt('2026-12-14', 'ordem', 'request');
+  progress.consumeAttempt('2026-12-14', 'sequence', 'request');
   storage.setItem = () => { throw new Error('write'); };
-  assert.equal(progress.complete('2026-12-14', 'ordem').persisted, false);
-  assert.equal(progress.admissionStatus('2026-12-14', 'ordem').reason, 'completed');
+  assert.equal(progress.complete('2026-12-14', 'sequence').persisted, false);
+  assert.equal(progress.admissionStatus('2026-12-14', 'sequence').reason, 'completed');
   assert.equal(progress.retryComplete('2026-12-14').persisted, false);
   storage.setItem = set;
   assert.equal(progress.retryComplete('2026-12-14').persisted, true);
   assert.equal(makeProgress({ storage }).isCompleted('2026-12-14'), true);
   assert.equal(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts['2026-12-14'].used, 1);
-  assert.deepEqual(JSON.parse(storage.getItem(DAILY_STORAGE_KEY)).completions['2026-12-14'], { challengeId: 'ordem', ruleVersion: 1 });
-  assert.equal(progress.admissionStatus('2026-12-15', 'ordem').available, true);
+  assert.deepEqual(JSON.parse(storage.getItem(DAILY_STORAGE_KEY)).completions['2026-12-14'], { challengeId: 'sequence', ruleVersion: 1 });
+  assert.equal(progress.admissionStatus('2026-12-15', 'sequence').available, true);
   assert.equal(progress.retryComplete('2026-12-15').persisted, false);
 });
 
-test('ORD-AC-16: retry não sobrescreve conclusão inválida e recupera falha transitória de leitura', () => {
+test('SEQ-AC-16: retry não sobrescreve conclusão inválida e recupera falha transitória de leitura', () => {
   const storage = memoryStorage({ [DAILY_STORAGE_KEY]: '{broken' });
   const progress = makeProgress({ storage });
-  progress.complete('2026-12-14', 'ordem');
+  progress.complete('2026-12-14', 'sequence');
   assert.equal(progress.retryComplete('2026-12-14').persisted, false);
   assert.equal(storage.getItem(DAILY_STORAGE_KEY), '{broken');
   storage.setItem(DAILY_STORAGE_KEY, validPayload({ '2026-12-10': { challengeId: 'eco', ruleVersion: 1 } }));
@@ -110,17 +110,17 @@ test('ORD-AC-16: retry não sobrescreve conclusão inválida e recupera falha tr
   assert.deepEqual(Object.keys(JSON.parse(storage.getItem(DAILY_STORAGE_KEY)).completions).sort(), ['2026-12-10', '2026-12-14']);
 });
 
-test('ORD-AC-20: clear remove conclusão e consumo só do dia corrente; dev não estoura payload', () => {
+test('SEQ-AC-20: clear remove conclusão e consumo só do dia corrente; dev não estoura payload', () => {
   const storage = memoryStorage({
-    [ATTEMPTS_KEY]: attemptsPayload({ '2026-12-13': { challengeId: 'ordem', used: 2 }, '2026-12-14': { challengeId: 'ordem', used: 3 } })
+    [ATTEMPTS_KEY]: attemptsPayload({ '2026-12-13': { challengeId: 'sequence', used: 2 }, '2026-12-14': { challengeId: 'sequence', used: 3 } })
   });
   const progress = makeProgress({ storage });
-  progress.complete('2026-12-14', 'ordem');
-  assert.equal(progress.consumeAttempt('2026-12-14', 'ordem', 'dev', { bypass: true }).admitted, true);
+  progress.complete('2026-12-14', 'sequence');
+  assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'dev', { bypass: true }).admitted, true);
   assert.equal(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts['2026-12-14'].used, 3);
   progress.clear('2026-12-14');
   assert.equal(progress.isCompleted('2026-12-14'), false);
-  assert.deepEqual(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts, { '2026-12-13': { challengeId: 'ordem', used: 2 } });
+  assert.deepEqual(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts, { '2026-12-13': { challengeId: 'sequence', used: 2 } });
 });
 
 test('dateKeyForLocalDate usa data civil local, não UTC', () => {
@@ -271,15 +271,15 @@ test('agenda alterna desafios por índice de dia e é determinística', () => {
   assert.equal(challengeForDateKey('2026-12-18'), first);
   assert.deepEqual(
     ['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04', '2026-01-05'].map(challengeForDateKey),
-    ['eco', 'escuridao', 'ordem', 'triplet', 'eco']
+    ['eco', 'escuridao', 'sequence', 'triplet', 'eco']
   );
   assert.equal(challengeForDateKey('2025-12-31'), 'triplet');
-  assert.ok(['eco', 'escuridao', 'ordem', 'triplet'].includes(first));
+  assert.ok(['eco', 'escuridao', 'sequence', 'triplet'].includes(first));
 });
 
 test('agenda não quebra antes da época nem em limites de mês/ano', () => {
   for (const dateKey of ['2025-12-31', '2026-01-01', '2026-02-28', '2024-02-29', '2027-01-01']) {
-    assert.ok(['eco', 'escuridao', 'ordem', 'triplet'].includes(challengeForDateKey(dateKey)), dateKey);
+    assert.ok(['eco', 'escuridao', 'sequence', 'triplet'].includes(challengeForDateKey(dateKey)), dateKey);
   }
   assert.throws(() => challengeForDateKey('2026-02-30'));
 });

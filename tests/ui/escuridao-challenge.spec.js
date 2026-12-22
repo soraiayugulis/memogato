@@ -11,7 +11,7 @@ const confirmAction = (page, label) => confirmation(page).getByRole('button', { 
 const resultModal = page => page.locator('.modal-overlay.modal-eco-result');
 
 async function startEscuridao(page) {
-  await page.goto('/index.html?desafio=escuridao');
+  await page.goto('/index.html?challenge=escuridao');
   await expect(fab(page)).toBeVisible();
   await fab(page).click();
   await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
@@ -29,7 +29,7 @@ async function finishEscuridao(page, groups) {
 }
 
 test('FAB exibe o desafio do dia conforme a agenda/override', async ({ page }) => {
-  await page.goto('/index.html?desafio=escuridao');
+  await page.goto('/index.html?challenge=escuridao');
   await expect(fab(page)).toBeEnabled();
   await expect(fab(page)).toHaveText('desafio escuridão');
 });
@@ -134,21 +134,21 @@ test('vitória grava challengeId escuridao, exibe resumo e restaura tema claro',
   ])).toEqual([null, null]);
 });
 
-test('limpar-diario=1 limpa a conclusão do dia para testes', async ({ page }) => {
+test('clear-daily=1 limpa a conclusão do dia para testes', async ({ page }) => {
   await page.addInitScript(`(() => {
     const d = new Date();
     const key = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
     localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { [key]: { challengeId: 'eco', ruleVersion: 1 } } }));
   })()`);
-  await page.goto('/index.html?desafio=escuridao');
+  await page.goto('/index.html?challenge=escuridao');
   await expect(fab(page)).toBeDisabled();
-  await page.goto('/index.html?desafio=escuridao&limpar-diario=1');
+  await page.goto('/index.html?challenge=escuridao&clear-daily=1');
   await expect(fab(page)).toBeEnabled();
 });
 
 test('falha de imagem no preload volta à inicial sem tema e sem bloquear o dia', async ({ page }) => {
   await page.route('**/img/memogato-back-black.jpeg', route => route.abort());
-  await page.goto('/index.html?desafio=escuridao');
+  await page.goto('/index.html?challenge=escuridao');
   await fab(page).click();
   await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
   await expect(startModal(page)).toBeVisible();

@@ -12,9 +12,9 @@ const resultModal = page => page.locator('.modal-overlay.modal-eco-result');
 for (const locale of ['pt-BR', 'en']) {
   test.describe(`instruções diárias em ${locale}`, () => {
     test.use({ locale });
-    for (const { id, pairs, topics } of [{ id: 'eco', pairs: 9, topics: 2 }, { id: 'escuridao', pairs: 6, topics: 1 }, { id: 'ordem', pairs: 9, topics: 3 }]) {
+    for (const { id, pairs, topics } of [{ id: 'eco', pairs: 9, topics: 2 }, { id: 'escuridao', pairs: 6, topics: 1 }, { id: 'sequence', pairs: 9, topics: 3 }]) {
       test(`${id}: texto curto, cancelamento sem efeitos e confirmação única`, async ({ page }, testInfo) => {
-        await page.goto(`/index.html?desafio=${id}`);
+        await page.goto(`/index.html?challenge=${id}`);
         const button = fab(page);
         const instructions = page.locator('.modal-challenge-instructions');
         const begin = instructions.getByRole('button', { name: locale === 'en' ? 'Start' : 'Começar', exact: true });
@@ -30,7 +30,7 @@ for (const locale of ['pt-BR', 'en']) {
         const text = await instructions.locator('.modal-body').innerText();
         expect(text.length).toBeLessThan(280);
         expect(text).toContain(String(pairs));
-        if (id === 'ordem') {
+        if (id === 'sequence') {
           expect(text).toContain('20 s');
           expect(text).toContain('X');
           expect(text).toContain(locale === 'en' ? '3 attempts per day.' : '3 tentativas por dia.');
@@ -66,7 +66,7 @@ for (const locale of ['pt-BR', 'en']) {
         await expect(instructions).toBeHidden();
         const after = await saved();
         expect(after[0]).toBe(before[0]);
-        if (id === 'ordem') {
+        if (id === 'sequence') {
           expect(Object.values(JSON.parse(after[1]).attempts).map(entry => entry.used)).toEqual([1]);
         } else expect(after[1]).toBe(before[1]);
       });
@@ -75,7 +75,7 @@ for (const locale of ['pt-BR', 'en']) {
 }
 
 test('instruções dev acompanham o desafio selecionado e devolvem foco ao atalho de origem', async ({ page }) => {
-  await page.goto('/index.html?dev=1&desafio=ordem');
+  await page.goto('/index.html?dev=1&challenge=sequence');
   const instructions = page.locator('.modal-challenge-instructions');
   const eco = startModal(page).getByRole('button', { name: 'desafio eco', exact: true });
   await eco.click();
@@ -116,7 +116,7 @@ test('instruções revalidam oferta e conclusão antes de preparar a partida', a
 });
 
 async function startEco(page) {
-  await page.goto('/index.html?desafio=eco');
+  await page.goto('/index.html?challenge=eco');
   await expect(fab(page)).toBeVisible();
   await fab(page).click();
   await beginChallenge(page);
@@ -146,7 +146,7 @@ function todayKeySeed() {
 }
 
 test('FAB habilitado informa desafio disponível e fica após as ações existentes', async ({ page }) => {
-  await page.goto('/index.html?desafio=eco');
+  await page.goto('/index.html?challenge=eco');
   await expect(fab(page)).toBeVisible();
   await expect(fab(page)).toBeEnabled();
   await expect(fab(page)).toHaveText('desafio eco');
@@ -163,7 +163,7 @@ test('FAB habilitado informa desafio disponível e fica após as ações existen
 
 test('FAB desabilitado informa conclusão do dia e sai da navegação sequencial', async ({ page }) => {
   await page.addInitScript(todayKeySeed());
-  await page.goto('/index.html?desafio=eco');
+  await page.goto('/index.html?challenge=eco');
   await expect(fab(page)).toBeVisible();
   await expect(fab(page)).toBeDisabled();
   await expect(fab(page)).toHaveText('concluído hoje');
@@ -184,7 +184,7 @@ test('confirmar instruções inicia partida eco com 18 cartas em grid 6x3', asyn
 });
 
 test('duplo toque no FAB inicia apenas uma sessão', async ({ page }) => {
-  await page.goto('/index.html?desafio=eco');
+  await page.goto('/index.html?challenge=eco');
   await fab(page).dispatchEvent('click');
   await fab(page).dispatchEvent('click');
   await expect(page.getByRole('dialog')).toHaveCount(1);
@@ -326,7 +326,7 @@ test('conclusão persistida mantém FAB desabilitado ao reabrir; outra data reab
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.addInitScript(todayKeySeed());
-  await page.goto('/index.html?desafio=eco');
+  await page.goto('/index.html?challenge=eco');
   await expect(fab(page)).toBeDisabled();
   await context.close();
 
@@ -335,7 +335,7 @@ test('conclusão persistida mantém FAB desabilitado ao reabrir; outra data reab
   await page2.addInitScript(`(() => {
     localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { '2000-01-01': { challengeId: 'eco', ruleVersion: 1 } } }));
   })()`);
-  await page2.goto('/index.html?desafio=eco');
+  await page2.goto('/index.html?challenge=eco');
   await expect(fab(page2)).toBeEnabled();
   await context2.close();
 });
@@ -351,7 +351,7 @@ test('payload inválido permanece inalterado e resumo avisa memória temporária
 
 test('falha de imagem no preload volta à inicial com aviso e acesso preservado', async ({ page }) => {
   await page.route('**/img/memogato-back.jpeg', route => route.abort());
-  await page.goto('/index.html?desafio=eco');
+  await page.goto('/index.html?challenge=eco');
   await fab(page).click();
   await beginChallenge(page);
   await expect(startModal(page)).toBeVisible();
@@ -377,7 +377,7 @@ test('confirmação pausa métricas mas não a resolução de mismatch', async (
 for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
   test(`ECO-AC-29: FAB e controles não cobrem ações nem cartas em ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto('/index.html?desafio=eco');
+    await page.goto('/index.html?challenge=eco');
     const fabBox = await fab(page).boundingBox();
     expect(fabBox.width).toBeGreaterThanOrEqual(44);
     expect(fabBox.height).toBeGreaterThanOrEqual(44);

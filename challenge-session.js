@@ -22,7 +22,7 @@ const CHALLENGE_RULES = Object.freeze({
     swapOnMismatch: false,
     createCards: random => createDeckFromImages(CARD_SETS.black, random)
   }),
-  ordem: Object.freeze({
+  sequence: Object.freeze({
     swapOnMismatch: false,
     reshuffleOnRestart: true,
     createCards: random => createDeck('medium', random)
@@ -44,7 +44,7 @@ function validateConfig(config) {
     throw new Error(`memogato: unknown challenge id "${config.id}"`);
   }
   const groupSize = rule.groupSize ?? 2;
-  if (config.id === 'ordem') {
+  if (config.id === 'sequence') {
     if (config.pairCount !== 9 || config.rows !== 6 || config.columns !== 3) {
       throw new Error('memogato: sequence requires nine pairs on a 6x3 grid');
     }
@@ -76,12 +76,12 @@ export function createEcoSession(args = {}) {
 export function createChallengeSession({ config, random = Math.random } = {}) {
   validateConfig(config);
   const rule = CHALLENGE_RULES[config.id];
-  const isOrdem = config.id === 'ordem';
+  const isSequence = config.id === 'sequence';
   const groupSize = rule.groupSize ?? 2;
   const initialCards = rule.createCards(random);
   const initialOrder = initialCards.map(card => card.key);
   const cardByKey = new Map(initialCards.map(card => [card.key, card]));
-  const targetIds = isOrdem ? shuffled([...new Set(initialCards.map(card => card.pairId))], random).slice(0, 3) : [];
+  const targetIds = isSequence ? shuffled([...new Set(initialCards.map(card => card.pairId))], random).slice(0, 3) : [];
 
   let targets = targetIds.map(pairId => ({ pairId, status: 'pending' }));
   let phase = 'awaiting-selection';
@@ -149,7 +149,7 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
         status: timing.violations ? 'failed' : 'completed',
         attempts,
         durationMs: timing.durationMs,
-        ...(isOrdem ? timing : {})
+        ...(isSequence ? timing : {})
       };
       return { type: timing.violations ? 'failure' : 'victory', keys, result: { ...result }, ...progress };
     }
@@ -231,7 +231,7 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
         matchedGroups: matchedKeys.length / groupSize,
         totalGroups: initialCards.length / groupSize
       } : {}),
-      ...(isOrdem ? {
+      ...(isSequence ? {
         targets: targets.map(target => ({ ...target })),
         nextTargetId: targets.find(target => target.status === 'pending')?.pairId ?? null,
         ...metrics(timestamp)

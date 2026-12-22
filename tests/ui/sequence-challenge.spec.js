@@ -14,7 +14,7 @@ async function beginOrdem(page) {
 }
 
 async function startOrdem(page) {
-  await page.goto('/index.html?desafio=ordem');
+  await page.goto('/index.html?challenge=sequence');
   await fab(page).click();
   await beginOrdem(page);
   await expect(cards(page)).toHaveCount(18);
@@ -29,15 +29,15 @@ async function matchIdentity(page, id) {
 }
 
 async function finishOrdem(page, fail = false) {
-  const targets = await page.locator('.ordem-target').evaluateAll(items => items.map(item => item.dataset.pairId));
+  const targets = await page.locator('.sequence-target').evaluateAll(items => items.map(item => item.dataset.pairId));
   const sequence = fail ? [targets[1], targets[0], targets[2]] : targets;
   const free = [...new Set(await cardIdentities(page))].filter(id => !targets.includes(id));
   for (const id of [...sequence, ...free]) await matchIdentity(page, id);
   await expect(result(page)).toBeVisible();
 }
 
-test('ORD-AC-08/18: instruções e Escape não consomem; teclado inicia com HUD nomeado', async ({ page }) => {
-  await page.goto('/index.html?desafio=ordem');
+test('SEQ-AC-08/18: instruções e Escape não consomem; teclado inicia com HUD nomeado', async ({ page }) => {
+  await page.goto('/index.html?challenge=sequence');
   await fab(page).click();
   const instructions = page.locator('.modal-challenge-instructions');
   await expect(instructions).toBeVisible();
@@ -47,15 +47,15 @@ test('ORD-AC-08/18: instruções e Escape não consomem; teclado inicia com HUD 
   await expect(fab(page)).toBeFocused();
   await fab(page).press('Enter');
   await instructions.getByRole('button', { name: 'Começar', exact: true }).press('Enter');
-  await expect(page.locator('.ordem-attempt')).toHaveText('Tentativa 1 de 3');
-  await expect(page.locator('.ordem-target')).toHaveCount(3);
-  await expect(page.locator('.ordem-target[aria-current="step"]')).toHaveCount(1);
+  await expect(page.locator('.sequence-attempt')).toHaveText('Tentativa 1 de 3');
+  await expect(page.locator('.sequence-target')).toHaveCount(3);
+  await expect(page.locator('.sequence-target[aria-current="step"]')).toHaveCount(1);
   await expect(cards(page).first()).toHaveAttribute('aria-label', 'Carta fechada');
   await cards(page).first().press('Enter');
   await expect(cards(page).first()).toHaveClass(/flip/);
 });
 
-test('ORD-AC-02/07/19: sucesso tem resumo detalhado, bloqueia entrada e preserva rankings e conquistas', async ({ page }) => {
+test('SEQ-AC-02/07/19: sucesso tem resumo detalhado, bloqueia entrada e preserva rankings e conquistas', async ({ page }) => {
   await startOrdem(page);
   await finishOrdem(page);
   await expect(result(page).locator('.modal-title')).toHaveText('Desafio cumprido!');
@@ -69,26 +69,26 @@ test('ORD-AC-02/07/19: sucesso tem resumo detalhado, bloqueia entrada e preserva
   expect(await used(page)).toBe(1);
 });
 
-test('ORD-AC-04/07/12: violação avisa +20 s e falha permite replay com nova cobrança', async ({ page }) => {
+test('SEQ-AC-04/07/12: violação avisa +20 s e falha permite replay com nova cobrança', async ({ page }) => {
   await startOrdem(page);
-  const targets = await page.locator('.ordem-target').evaluateAll(items => items.map(item => item.dataset.pairId));
+  const targets = await page.locator('.sequence-target').evaluateAll(items => items.map(item => item.dataset.pairId));
   await matchIdentity(page, targets[1]);
-  await expect(page.locator('.ordem-notice')).toContainText('+20 s');
-  await expect(page.locator('.ordem-target').nth(1)).toHaveAttribute('aria-label', /violado/i);
+  await expect(page.locator('.sequence-notice')).toContainText('+20 s');
+  await expect(page.locator('.sequence-target').nth(1)).toHaveAttribute('aria-label', /violado/i);
   const remaining = [...new Set(await cardIdentities(page))].filter(id => id !== targets[1]);
   for (const id of [targets[0], targets[2], ...remaining.filter(id => !targets.includes(id))]) await matchIdentity(page, id);
   await expect(result(page).locator('.modal-title')).toHaveText('Sequência não cumprida');
-  await expect(result(page).locator('.ordem-summary')).toContainText('+00:20');
+  await expect(result(page).locator('.sequence-summary')).toContainText('+00:20');
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
   await result(page).getByRole('button', { name: 'Tentar novamente', exact: true }).click();
   await expect(page.locator('.modal-challenge-instructions')).toBeVisible();
   expect(await used(page)).toBe(1);
   await beginOrdem(page);
-  await expect(page.locator('.ordem-attempt')).toHaveText('Tentativa 2 de 3');
-  await expect(page.locator('.ordem-target[aria-current="step"]')).toHaveCount(1);
+  await expect(page.locator('.sequence-attempt')).toHaveText('Tentativa 2 de 3');
+  await expect(page.locator('.sequence-target[aria-current="step"]')).toHaveCount(1);
 });
 
-test('ORD-AC-16/20: vitória não salva tem retry real sem custo e mantém data original', async ({ page }) => {
+test('SEQ-AC-16/20: vitória não salva tem retry real sem custo e mantém data original', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 23, 59) });
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
@@ -112,7 +112,7 @@ test('ORD-AC-16/20: vitória não salva tem retry real sem custo e mantém data 
   expect(await page.evaluate(key => Object.keys(JSON.parse(localStorage.getItem(key)).completions), DAILY_KEY)).toEqual(['2026-12-21']);
 });
 
-test('ORD-AC-16: voltar da vitória não salva mantém ação de salvar acessível na inicial', async ({ page }) => {
+test('SEQ-AC-16: voltar da vitória não salva mantém ação de salvar acessível na inicial', async ({ page }) => {
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function(key, value) {
@@ -132,7 +132,7 @@ test('ORD-AC-16: voltar da vitória não salva mantém ação de salvar acessív
   expect(await used(page)).toBe(1);
 });
 
-test('ORD-AC-03/17: mismatch não move cartas e callback antigo não fecha cartas do reinício', async ({ page }) => {
+test('SEQ-AC-03/17: mismatch não move cartas e callback antigo não fecha cartas do reinício', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 12) });
   await page.clock.pauseAt(new Date(2026, 11, 21, 12, 0, 1));
   await startOrdem(page);
@@ -151,17 +151,17 @@ test('ORD-AC-03/17: mismatch não move cartas e callback antigo não fecha carta
   await cards(page).first().dispatchEvent('click');
   await page.clock.runFor(1600);
   await expect(page.locator('.memory-card.flip')).toHaveCount(1);
-  await expect(page.locator('.ordem-moves')).toHaveText('Jogadas: 0');
+  await expect(page.locator('.sequence-moves')).toHaveText('Jogadas: 0');
 });
 
-test('ORD-AC-09/17: preparação invalidada não cobra nem substitui partida convencional', async ({ page }) => {
+test('SEQ-AC-09/17: preparação invalidada não cobra nem substitui partida convencional', async ({ page }) => {
   const held = [];
   let holding = true;
   await page.route('**/img/*.jpeg', route => {
     if (holding) held.push(route);
     else return route.continue();
   });
-  await page.goto('/index.html?desafio=ordem');
+  await page.goto('/index.html?challenge=sequence');
   await fab(page).click();
   await beginOrdem(page);
   await expect.poll(() => held.length).toBeGreaterThan(0);
@@ -171,10 +171,10 @@ test('ORD-AC-09/17: preparação invalidada não cobra nem substitui partida con
   for (const route of held) await route.continue();
   await expect(cards(page)).toHaveCount(12);
   expect(await used(page)).toBe(0);
-  await expect(page.locator('.ordem-hud')).toBeHidden();
+  await expect(page.locator('.sequence-hud')).toBeHidden();
 });
 
-test('ORD-AC-20: mudança de oferta durante preload não cobra desafio antigo', async ({ page }) => {
+test('SEQ-AC-20: mudança de oferta durante preload não cobra desafio antigo', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 0, 3, 23, 59) });
   const held = [];
   await page.route('**/img/*.jpeg', route => { held.push(route); });
@@ -191,9 +191,9 @@ test('ORD-AC-20: mudança de oferta durante preload não cobra desafio antigo', 
   expect(await used(page)).toBe(0);
 });
 
-test('ORD-AC-20: override revalida data após instruções e grava conclusão no dia admitido', async ({ page }) => {
+test('SEQ-AC-20: override revalida data após instruções e grava conclusão no dia admitido', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 23, 59) });
-  await page.goto('/index.html?desafio=ordem');
+  await page.goto('/index.html?challenge=sequence');
   await fab(page).click();
   await page.clock.setFixedTime(new Date(2026, 11, 22, 0, 1));
   await beginOrdem(page);
@@ -204,11 +204,11 @@ test('ORD-AC-20: override revalida data após instruções e grava conclusão no
   expect(await page.evaluate(key => Object.keys(JSON.parse(localStorage.getItem(key)).attempts), ATTEMPTS_KEY)).toEqual(['2026-12-22']);
 });
 
-test('ORD-AC-13/14: terceira tentativa encerra em falha sem replay nem conclusão', async ({ page }) => {
+test('SEQ-AC-13/14: terceira tentativa encerra em falha sem replay nem conclusão', async ({ page }) => {
   await startOrdem(page);
   await restart(page);
   await restart(page);
-  await expect(page.locator('.ordem-last-attempt')).toBeVisible();
+  await expect(page.locator('.sequence-last-attempt')).toBeVisible();
   await finishOrdem(page, true);
   await expect(result(page)).toContainText('Tentativas esgotadas por hoje.');
   await expect(result(page).getByRole('button', { name: 'Tentar novamente', exact: true })).toBeHidden();
@@ -218,7 +218,7 @@ test('ORD-AC-13/14: terceira tentativa encerra em falha sem replay nem conclusã
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
 });
 
-test('ORD-AC-13/20: terceira tentativa volta a permitir reinício no novo dia e bloqueia se novo dia já esgotou', async ({ page }) => {
+test('SEQ-AC-13/20: terceira tentativa volta a permitir reinício no novo dia e bloqueia se novo dia já esgotou', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 23, 59) });
   await startOrdem(page);
   await restart(page);
@@ -228,12 +228,12 @@ test('ORD-AC-13/20: terceira tentativa volta a permitir reinício no novo dia e 
   await page.clock.setFixedTime(new Date(2026, 11, 22, 0, 1));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(restartButton).toBeEnabled();
-  await expect(page.locator('.ordem-last-attempt')).toBeHidden();
+  await expect(page.locator('.sequence-last-attempt')).toBeHidden();
   await restart(page);
-  await expect(page.locator('.ordem-attempt')).toHaveText('Tentativa 1 de 3');
+  await expect(page.locator('.sequence-attempt')).toHaveText('Tentativa 1 de 3');
   await page.evaluate(key => {
     const payload = JSON.parse(localStorage.getItem(key));
-    payload.attempts['2026-12-23'] = { challengeId: 'ordem', used: 3 };
+    payload.attempts['2026-12-23'] = { challengeId: 'sequence', used: 3 };
     localStorage.setItem(key, JSON.stringify(payload));
   }, ATTEMPTS_KEY);
   await page.clock.setFixedTime(new Date(2026, 11, 23, 0, 1));
@@ -241,31 +241,31 @@ test('ORD-AC-13/20: terceira tentativa volta a permitir reinício no novo dia e 
   await expect(restartButton).toBeDisabled();
 });
 
-test('ORD-AC-20: dev ignora saldo e conclusão sem escrever contador acima de três; limpeza preserva outros dias', async ({ page }) => {
+test('SEQ-AC-20: dev ignora saldo e conclusão sem escrever contador acima de três; limpeza preserva outros dias', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 12) });
   await page.goto('/index.html');
   await page.evaluate(({ attemptsKey, dailyKey }) => {
     localStorage.setItem(attemptsKey, JSON.stringify({ version: 1, attempts: {
-      '2026-12-21': { challengeId: 'ordem', used: 3 }, '2026-12-20': { challengeId: 'ordem', used: 2 }
+      '2026-12-21': { challengeId: 'sequence', used: 3 }, '2026-12-20': { challengeId: 'sequence', used: 2 }
     } }));
-    localStorage.setItem(dailyKey, JSON.stringify({ version: 1, completions: { '2026-12-21': { challengeId: 'ordem', ruleVersion: 1 } } }));
+    localStorage.setItem(dailyKey, JSON.stringify({ version: 1, completions: { '2026-12-21': { challengeId: 'sequence', ruleVersion: 1 } } }));
   }, { attemptsKey: ATTEMPTS_KEY, dailyKey: DAILY_KEY });
-  await page.goto('/index.html?dev=1&desafio=ordem');
+  await page.goto('/index.html?dev=1&challenge=sequence');
   await fab(page).click();
   await beginOrdem(page);
   await expect(cards(page)).toHaveCount(18);
   await restart(page);
   expect(await used(page)).toBe(5);
-  await page.goto('/index.html?desafio=ordem&limpar-diario=1');
+  await page.goto('/index.html?challenge=sequence&clear-daily=1');
   expect(await used(page)).toBe(2);
   await expect(fab(page)).toBeEnabled();
 });
 
-test('ORD-AC-06: tempo exclui espera inicial e confirmação, somando exatamente 20 s por X', async ({ page }) => {
+test('SEQ-AC-06: tempo exclui espera inicial e confirmação, somando exatamente 20 s por X', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 12) });
   await page.clock.pauseAt(new Date(2026, 11, 21, 12, 0, 1));
   await startOrdem(page);
-  const targets = await page.locator('.ordem-target').evaluateAll(items => items.map(item => item.dataset.pairId));
+  const targets = await page.locator('.sequence-target').evaluateAll(items => items.map(item => item.dataset.pairId));
   await page.clock.runFor(10000);
   const identities = await cardIdentities(page);
   const indices = identities.flatMap((id, index) => id === targets[1] ? [index] : []);
@@ -279,11 +279,11 @@ test('ORD-AC-06: tempo exclui espera inicial e confirmação, somando exatamente
   const free = [...new Set(identities)].filter(id => !targets.includes(id));
   for (const id of [targets[0], targets[2], ...free]) await matchIdentity(page, id);
   await expect(result(page)).toBeVisible();
-  const values = await result(page).locator('.ordem-summary dd').allTextContents();
+  const values = await result(page).locator('.sequence-summary dd').allTextContents();
   expect(values).toEqual(['00:03', '+00:20 · 1 X', '00:23', '9']);
 });
 
-test('ORD-AC-10: leitura indisponível e falha de escrita bloqueiam admissão, recuperação permite novo pedido', async ({ page }) => {
+test('SEQ-AC-10: leitura indisponível e falha de escrita bloqueiam admissão, recuperação permite novo pedido', async ({ page }) => {
   await page.addInitScript(() => {
     const get = Storage.prototype.getItem;
     const set = Storage.prototype.setItem;
@@ -297,7 +297,7 @@ test('ORD-AC-10: leitura indisponível e falha de escrita bloqueiam admissão, r
       return set.call(this, key, value);
     };
   });
-  await page.goto('/index.html?desafio=ordem');
+  await page.goto('/index.html?challenge=sequence');
   await fab(page).click();
   await expect(page.locator('.challenge-notice')).toContainText('Nenhuma nova partida');
   await expect(cards(page)).toHaveCount(0);
@@ -316,10 +316,10 @@ test('ORD-AC-10: leitura indisponível e falha de escrita bloqueiam admissão, r
 for (const locale of ['pt-BR', 'en']) {
   for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
     for (const scale of [100, 200]) {
-      test.describe(`ORD-AC-18 ${locale} ${viewport.width}x${viewport.height} texto ${scale}%`, () => {
+      test.describe(`SEQ-AC-18 ${locale} ${viewport.width}x${viewport.height} texto ${scale}%`, () => {
         test.use({ locale, viewport, reducedMotion: 'reduce' });
         test('instruções, terceira tentativa, violação e resultado não sobrepõem conteúdo', async ({ page }, testInfo) => {
-          await page.goto('/index.html?desafio=ordem');
+          await page.goto('/index.html?challenge=sequence');
           await page.addStyleTag({ content: `html { font-size: ${scale}%; }` });
           await fab(page).click();
           const instructions = page.locator('.modal-challenge-instructions');
@@ -333,27 +333,27 @@ for (const locale of ['pt-BR', 'en']) {
             await confirmation(page).getByRole('button', { name: restartLabel, exact: true }).click();
           }
           await page.evaluate(() => window.scrollTo(0, 0));
-          await expect(page.locator('.ordem-last-attempt')).toBeVisible();
-          expect(await page.locator('.ordem-last-attempt').evaluate(element => {
-            const hud = element.closest('.ordem-hud');
+          await expect(page.locator('.sequence-last-attempt')).toBeVisible();
+          expect(await page.locator('.sequence-last-attempt').evaluate(element => {
+            const hud = element.closest('.sequence-hud');
             return !hud || element.getBoundingClientRect().bottom <= hud.getBoundingClientRect().bottom;
           })).toBe(true);
-          const hudBox = await page.locator('.ordem-hud').boundingBox();
+          const hudBox = await page.locator('.sequence-hud').boundingBox();
           const boardBox = await page.locator('.memory-game').boundingBox();
           const controlsBox = await controls(page).boundingBox();
           expect(hudBox.height).toBeLessThan(viewport.height * 0.65);
           expect(hudBox.y + hudBox.height).toBeLessThanOrEqual(boardBox.y + 1);
           expect(boardBox.y + boardBox.height).toBeLessThanOrEqual(controlsBox.y + 1);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-          expect(await page.locator('.ordem-attempt').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16 * scale / 100);
+          expect(await page.locator('.sequence-attempt').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16 * scale / 100);
           const snapshot = await page.locator('.memory-game').ariaSnapshot();
           expect(snapshot).not.toContain('Memogato');
-          await page.screenshot({ path: testInfo.outputPath('ordem-playing.png'), fullPage: true });
+          await page.screenshot({ path: testInfo.outputPath('sequence-playing.png'), fullPage: true });
           await finishOrdem(page, true);
           const panel = result(page).locator('.modal-panel');
           expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
           await expect(result(page).getByRole('button', { name: locale === 'en' ? 'Back' : 'Voltar', exact: true })).toBeFocused();
-          await page.screenshot({ path: testInfo.outputPath('ordem-result.png'), fullPage: true });
+          await page.screenshot({ path: testInfo.outputPath('sequence-result.png'), fullPage: true });
         });
       });
     }
@@ -377,8 +377,8 @@ async function quit(page) {
   await confirmation(page).getByRole('button', { name: 'desistir', exact: true }).click();
 }
 
-test('ORD-AC-08/09/15: dado saldo, iniciar duplicado cobra uma vez e reload não retoma tabuleiro', async ({ page }) => {
-  await page.goto('/index.html?desafio=ordem');
+test('SEQ-AC-08/09/15: dado saldo, iniciar duplicado cobra uma vez e reload não retoma tabuleiro', async ({ page }) => {
+  await page.goto('/index.html?challenge=sequence');
   await fab(page).dispatchEvent('click');
   await fab(page).dispatchEvent('click');
   const begin = page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true });
@@ -390,7 +390,7 @@ test('ORD-AC-08/09/15: dado saldo, iniciar duplicado cobra uma vez e reload não
   expect(await used(page)).toBe(1);
 });
 
-test('ORD-AC-11/12/13: reinício muda disposição, cancelamento não cobra e terceira tentativa não reinicia', async ({ page }) => {
+test('SEQ-AC-11/12/13: reinício muda disposição, cancelamento não cobra e terceira tentativa não reinicia', async ({ page }) => {
   await startOrdem(page);
   const before = (await cardIdentities(page)).sort();
   const order = await cardIdentities(page);
@@ -409,7 +409,7 @@ test('ORD-AC-11/12/13: reinício muda disposição, cancelamento não cobra e te
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
 });
 
-test('ORD-AC-10/11/17: falha ao salvar reinício preserva partida e resolução de mismatch', async ({ page }) => {
+test('SEQ-AC-10/11/17: falha ao salvar reinício preserva partida e resolução de mismatch', async ({ page }) => {
   await page.clock.install();
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
@@ -436,9 +436,9 @@ test('ORD-AC-10/11/17: falha ao salvar reinício preserva partida e resolução 
   expect(await used(page)).toBe(2);
 });
 
-test('ORD-AC-08/10: falha de preload não cobra e permite tentar novamente', async ({ page }) => {
+test('SEQ-AC-08/10: falha de preload não cobra e permite tentar novamente', async ({ page }) => {
   await page.route('**/img/*.jpeg', route => route.abort());
-  await page.goto('/index.html?desafio=ordem');
+  await page.goto('/index.html?challenge=sequence');
   await fab(page).click();
   await beginOrdem(page);
   await expect(page.locator('.challenge-notice')).toBeVisible();
@@ -451,9 +451,9 @@ test('ORD-AC-08/10: falha de preload não cobra e permite tentar novamente', asy
   expect(await used(page)).toBe(1);
 });
 
-test('ORD-AC-10/14: contador corrompido bloqueia ordem sem reparar nem bloquear jogo convencional', async ({ page }) => {
+test('SEQ-AC-10/14: contador corrompido bloqueia ordem sem reparar nem bloquear jogo convencional', async ({ page }) => {
   await page.addInitScript(key => localStorage.setItem(key, '{invalid'), ATTEMPTS_KEY);
-  await page.goto('/index.html?desafio=ordem');
+  await page.goto('/index.html?challenge=sequence');
   await fab(page).click();
   await expect(cards(page)).toHaveCount(0);
   await expect(page.locator('.challenge-notice')).toBeVisible();
@@ -463,13 +463,13 @@ test('ORD-AC-10/14: contador corrompido bloqueia ordem sem reparar nem bloquear 
   await expect(cards(page)).toHaveCount(12);
 });
 
-test('ORD-AC-20: reinício após meia-noite consome novo dia, sem devolver o anterior', async ({ page }) => {
+test('SEQ-AC-20: reinício após meia-noite consome novo dia, sem devolver o anterior', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 23, 59, 0) });
   await startOrdem(page);
   await page.clock.setFixedTime(new Date(2026, 11, 22, 0, 1, 0));
   await restart(page);
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).attempts, ATTEMPTS_KEY)).toEqual({
-    '2026-12-21': { challengeId: 'ordem', used: 1 },
-    '2026-12-22': { challengeId: 'ordem', used: 1 }
+    '2026-12-21': { challengeId: 'sequence', used: 1 },
+    '2026-12-22': { challengeId: 'sequence', used: 1 }
   });
 });

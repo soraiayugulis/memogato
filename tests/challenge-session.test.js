@@ -302,13 +302,13 @@ test('restart após vitória não é permitido e cancelamento permanece', () => 
   assert.equal(session.snapshot().phase, 'completed');
 });
 
-const ORDEM_CONFIG = Object.freeze({ id: 'ordem', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
+const SEQUENCE_CONFIG = Object.freeze({ id: 'sequence', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
 
 function makeOrdemSession(random = seededRandom()) {
-  return createChallengeSession({ config: ORDEM_CONFIG, random });
+  return createChallengeSession({ config: SEQUENCE_CONFIG, random });
 }
 
-function ordemFixture(random) {
+function sequenceFixture(random) {
   const session = makeOrdemSession(random);
   const initial = session.snapshot(0);
   const targets = initial.targets.map(target => target.pairId);
@@ -322,7 +322,7 @@ function ordemFixture(random) {
   return { session, initial, targets, free, match };
 }
 
-test('ORD-AC-01: dado random controlado, gerar ordem reproduz nove pares e três alvos presentes', () => {
+test('SEQ-AC-01: dado random controlado, gerar ordem reproduz nove pares e três alvos presentes', () => {
   const a = makeOrdemSession().snapshot(0);
   const b = makeOrdemSession().snapshot(0);
   assert.deepEqual(a, b);
@@ -336,13 +336,13 @@ test('ORD-AC-01: dado random controlado, gerar ordem reproduz nove pares e três
   }
   assert.equal(a.durationMs, 0);
   assert.equal(a.nextTargetId, a.targets[0].pairId);
-  assert.throws(() => createChallengeSession({ config: { ...ORDEM_CONFIG, pairCount: 6 } }));
-  assert.throws(() => createChallengeSession({ config: { ...ORDEM_CONFIG, rows: 3, columns: 6 } }));
+  assert.throws(() => createChallengeSession({ config: { ...SEQUENCE_CONFIG, pairCount: 6 } }));
+  assert.throws(() => createChallengeSession({ config: { ...SEQUENCE_CONFIG, rows: 3, columns: 6 } }));
 });
 
 for (const [sequence, violations] of [[[0, 1, 2], 0], [[1, 0, 2], 1], [[2, 1, 0], 2], [[0, 2, 1], 1]]) {
-  test(`ORD-AC-02/04/05/07: dados alvos A-I-B, completar ${sequence} termina com ${violations} X só no nono par`, () => {
-    const { session, targets, free, match } = ordemFixture();
+  test(`SEQ-AC-02/04/05/07: dados alvos A-I-B, completar ${sequence} termina com ${violations} X só no nono par`, () => {
+    const { session, targets, free, match } = sequenceFixture();
     match(free[0]);
     for (const index of sequence) assert.equal(match(targets[index]).type, 'match');
     assert.equal(session.snapshot(1500).result, null);
@@ -363,8 +363,8 @@ for (const [sequence, violations] of [[[0, 1, 2], 0], [[1, 0, 2], 1], [[2, 1, 0]
   });
 }
 
-test('ORD-AC-03: revelar alvo, mismatch e inválidos não penalizam nem deslocam cartas', () => {
-  const { session, initial, targets } = ordemFixture();
+test('SEQ-AC-03: revelar alvo, mismatch e inválidos não penalizam nem deslocam cartas', () => {
+  const { session, initial, targets } = sequenceFixture();
   const first = initial.cards.find(card => card.pairId === targets[1]).key;
   const other = initial.cards.find(card => card.pairId !== targets[1]).key;
   assert.equal(session.select('unknown', 0).type, 'ignored');
@@ -382,8 +382,8 @@ test('ORD-AC-03: revelar alvo, mismatch e inválidos não penalizam nem deslocam
   assert.deepEqual(after.openKeys, []);
 });
 
-test('ORD-AC-04/06: violação avança primeiro pendente, só penaliza uma vez e desconta pausas', () => {
-  const { session, targets, initial, match } = ordemFixture();
+test('SEQ-AC-04/06: violação avança primeiro pendente, só penaliza uma vez e desconta pausas', () => {
+  const { session, targets, initial, match } = sequenceFixture();
   match(targets[1]);
   assert.equal(session.snapshot(1200).nextTargetId, targets[0]);
   assert.equal(session.snapshot(1200).targets[1].status, 'violated');
@@ -399,8 +399,8 @@ test('ORD-AC-04/06: violação avança primeiro pendente, só penaliza uma vez e
   assert.equal(session.snapshot(3000).targets[0].status, 'pending');
 });
 
-test('ORD-AC-11: reinício mantém pares/alvos, muda disposição e zera tudo mesmo com random constante', () => {
-  const { session, initial, targets, match } = ordemFixture(() => 0.999999);
+test('SEQ-AC-11: reinício mantém pares/alvos, muda disposição e zera tudo mesmo com random constante', () => {
+  const { session, initial, targets, match } = sequenceFixture(() => 0.999999);
   match(targets[1]);
   session.pause(1500);
   for (let index = 0; index < 3; index += 1) {
