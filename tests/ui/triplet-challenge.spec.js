@@ -1,0 +1,203 @@
+import { test, expect } from '@playwright/test';
+import { pairGroups, cardIdentities } from './pairs.js';
+
+const startModal = page => page.locator('.modal-overlay.modal-start');
+const fab = page => startModal(page).locator('.challenge-fab');
+const cards = page => page.locator('.memory-card');
+const board = page => page.locator('.memory-game');
+const controls = page => page.locator('.game-controls');
+const confirmation = page => page.locator('.modal-confirm');
+const confirmAction = (page, label) => confirmation(page).getByRole('button', { name: label, exact: true });
+const resultModal = page => page.locator('.modal-overlay.modal-eco-result');
+const classes = page => page.locator('.memory-card').evaluateAll(els => els.map(el => el.className));
+
+async function openTripletInstructions(page) {
+  await page.goto('/index.html?desafio=triplet');
+  await expect(fab(page)).toBeVisible();
+  await fab(page).click();
+}
+
+async function startTriplet(page) {
+  await openTripletInstructions(page);
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+  await expect(cards(page)).toHaveCount(18);
+  await expect(controls(page)).toBeVisible();
+}
+
+async function finishTriplet(page, groups) {
+  for (const [a, b, c] of groups) {
+    await cards(page).nth(a).dispatchEvent('click');
+    await cards(page).nth(b).dispatchEvent('click');
+    await cards(page).nth(c).dispatchEvent('click');
+    await page.clock.runFor(1600);
+  }
+  await expect(resultModal(page)).toBeVisible();
+}
+
+test('FAB exibe trinca como desafio do dia via override', async ({ page }) => {
+  await page.goto('/index.html?desafio=triplet');
+  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toHaveText('desafio trinca');
+});
+
+test('instruções de trinca mostram os dois tópicos e cancelar não inicia partida', async ({ page }) => {
+  await openTripletInstructions(page);
+  const instructions = page.locator('.modal-challenge-instructions');
+  await expect(instructions).toBeVisible();
+  await expect(instructions).toContainText('Encontre as 3 cartas iguais de cada grupo');
+  await expect(instructions).toContainText('O grupo só é avaliado na terceira carta');
+  await instructions.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(startModal(page)).toBeVisible();
+  await expect(cards(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+});
+
+test('confirmar instruções inicia trinca com 18 cartas em grid 6x3 e 6 grupos', async ({ page }) => {
+  await startTriplet(page);
+  await expect(startModal(page)).toBeHidden();
+  const grid = await board(page).evaluate(el => ({
+    cols: el.style.getPropertyValue('--grid-cols'),
+    rows: el.style.getPropertyValue('--grid-rows')
+  }));
+  expect(grid).toEqual({ cols: '3', rows: '6' });
+  const groups = await pairGroups(page);
+  expect(groups).toHaveLength(6);
+  for (const group of groups) expect(group).toHaveLength(3);
+});
+
+test('segunda seleção não avalia: a,b permanece aberto até a terceira carta', async ({ page }) => {
+  await page.clock.install();
+  await startTriplet(page);
+  const groups = await pairGroups(page);
+  const [a, b] = [groups[0][0], groups[1][0]];
+
+  await cards(page).nth(a).dispatchEvent('click');
+  await cards(page).nth(b).dispatchEvent('click');
+  await page.clock.runFor(100);
+  const open = await classes(page);
+  expect(open[a]).toContain('flip');
+  expect(open[b]).toContain('flip');
+
+  const third = groups[2][0];
+  await cards(page).nth(third).dispatchEvent('click');
+  expect((await classes(page))[third]).toContain('flip');
+
+  await page.clock.runFor(1600);
+  const closed = await classes(page);
+  for (const index of [a, b, third]) expect(closed[index]).not.toContain('flip');
+});
+
+test('TRI-AC: trinca igual mantém as três abertas; a,a,b fecha as três', async ({ page }) => {
+  await page.clock.install();
+  await startTriplet(page);
+  const groups = await pairGroups(page);
+
+  // acerto: a,a,a permanecem abertas
+  for (const index of groups[0]) await cards(page).nth(index).dispatchEvent('click');
+  let snapshot = await classes(page);
+  for (const index of groups[0]) expect(snapshot[index]).toContain('flip');
+
+  // erro: a,a,b fecha as três após a observação
+  const [a, b, other] = [groups[1][0], groups[1][1], groups[2][0]];
+  await cards(page).nth(a).dispatchEvent('click');
+  await cards(page).nth(b).dispatchEvent('click');
+  await cards(page).nth(other).dispatchEvent('click');
+  await page.clock.runFor(1600);
+  snapshot = await classes(page);
+  for (const index of [a, b, other]) expect(snapshot[index]).not.toContain('flip');
+  for (const index of groups[0]) expect(snapshot[index]).toContain('flip');
+});
+
+test('restart reembaralha posições, mantém composição e zera progresso', async ({ page }) => {
+  await page.clock.install();
+  await startTriplet(page);
+  const initial = await cardIdentities(page);
+  await cards(page).first().dispatchEvent('click');
+  await controls(page).getByRole('button', { name: 'reiniciar' }).click();
+  await confirmAction(page, 'reiniciar').click();
+
+  await expect(cards(page)).toHaveCount(18);
+  await expect(page.locator('.memory-card.flip')).toHaveCount(0);
+  const restarted = await cardIdentities(page);
+  expect(restarted).not.toEqual(initial);
+  expect([...restarted].sort()).toEqual([...initial].sort());
+});
+
+test('desistência mantém o dia disponível', async ({ page }) => {
+  await startTriplet(page);
+  await controls(page).getByRole('button', { name: 'desistir' }).click();
+  await confirmAction(page, 'desistir').click();
+  await expect(startModal(page)).toBeVisible();
+  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toHaveText('desafio trinca');
+});
+
+test('vitória grava challengeId triplet, exibe resumo e desabilita o FAB', async ({ page }) => {
+  await page.clock.install();
+  await startTriplet(page);
+  await finishTriplet(page, await pairGroups(page));
+
+  const body = await resultModal(page).locator('.modal-body').textContent();
+  expect(body).toContain('6 tentativas');
+  expect(body).toMatch(/\d{2}:\d{2}/);
+
+  await resultModal(page).getByRole('button', { name: 'voltar' }).click();
+  await expect(startModal(page)).toBeVisible();
+  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toHaveText('concluído hoje');
+
+  const daily = await page.evaluate(() => {
+    const d = new Date();
+    const key = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    return { key, raw: JSON.parse(localStorage.getItem('memogato.daily.v1')) };
+  });
+  expect(daily.raw).toEqual({ version: 1, completions: { [daily.key]: { challengeId: 'triplet', ruleVersion: 1 } } });
+  expect(await page.evaluate(() => [
+    localStorage.getItem('memogato.rankings'),
+    localStorage.getItem('memogato.progress.v1'),
+    localStorage.getItem('memogato.daily-attempts.v1')
+  ])).toEqual([null, null, null]);
+});
+
+test('limpar-diario=1 limpa a conclusão do dia para testes', async ({ page }) => {
+  await page.addInitScript(`(() => {
+    const d = new Date();
+    const key = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { [key]: { challengeId: 'triplet', ruleVersion: 1 } } }));
+  })()`);
+  await page.goto('/index.html?desafio=triplet');
+  await expect(fab(page)).toBeDisabled();
+  await page.goto('/index.html?desafio=triplet&limpar-diario=1');
+  await expect(fab(page)).toBeEnabled();
+});
+
+test('dev=1 exibe quatro desafios com três botões alternativos', async ({ page }) => {
+  await page.goto('/index.html?dev=1');
+  const altFab = startModal(page).locator('.challenge-fab--alt');
+  await expect(altFab).toHaveCount(3);
+  for (const button of await altFab.all()) await expect(button).toBeEnabled();
+  expect((await startModal(page).locator('.challenge-fab').allTextContents()).sort())
+    .toEqual(['desafio eco', 'desafio escuridão', 'desafio ordem', 'desafio trinca']);
+});
+
+test('nenhum HUD de ordem nem tema residual durante trinca', async ({ page }) => {
+  await startTriplet(page);
+  await expect(page.locator('.ordem-hud')).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/tema-ordem/);
+  await expect(page.locator('body')).not.toHaveClass(/tema-escuridao/);
+});
+
+for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
+  test(`cartas legíveis e controles sem sobreposição em ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await startTriplet(page);
+    const group = await controls(page).boundingBox();
+    for (const box of await cards(page).evaluateAll(els => els.map(el => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    }))) {
+      expect(group.x < box.x + box.width && group.x + group.width > box.x
+        && group.y < box.y + box.height && group.y + group.height > box.y).toBe(false);
+    }
+  });
+}

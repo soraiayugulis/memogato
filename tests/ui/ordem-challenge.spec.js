@@ -186,7 +186,7 @@ test('ORD-AC-20: mudança de oferta durante preload não cobra desafio antigo', 
   await page.clock.setFixedTime(new Date(2026, 0, 4, 0, 1));
   for (const route of held) await route.continue();
   await page.unroute('**/img/*.jpeg');
-  await expect(fab(page)).toHaveText('desafio eco');
+  await expect(fab(page)).toHaveText('desafio trinca');
   await expect(page.locator('.challenge-notice')).toContainText('mudou');
   expect(await used(page)).toBe(0);
 });

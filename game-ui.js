@@ -32,7 +32,8 @@ function resolveStorage(storage) {
 const ECO_CONFIG = Object.freeze({ id: 'eco', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
 const ESCURIDAO_CONFIG = Object.freeze({ id: 'escuridao', rows: 3, columns: 4, pairCount: 6 });
 const ORDEM_CONFIG = Object.freeze({ id: 'ordem', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
-const CHALLENGE_CONFIGS = Object.freeze({ eco: ECO_CONFIG, escuridao: ESCURIDAO_CONFIG, ordem: ORDEM_CONFIG });
+const TRIPLET_CONFIG = Object.freeze({ id: 'triplet', groupCount: 6, rows: 6, columns: 3 });
+const CHALLENGE_CONFIGS = Object.freeze({ eco: ECO_CONFIG, escuridao: ESCURIDAO_CONFIG, ordem: ORDEM_CONFIG, triplet: TRIPLET_CONFIG });
 const CHALLENGE_BACK_IMAGES = Object.freeze({ escuridao: 'img/memogato-back-black.jpeg' });
 const ESCURIDAO_THEME_CLASS = 'tema-escuridao';
 const ECO_OBSERVE_MS = 1000;
