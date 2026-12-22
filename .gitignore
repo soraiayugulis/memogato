@@ -5,3 +5,5 @@ android/
 www/
 *.apk
 test-results/
+docs/*
+!docs/.gitkeep
