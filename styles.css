@@ -496,18 +496,18 @@ body {
   transition: transform .5s, translate .5s;
 }
 
-body.tema-escuridao {
+body.theme-darkness {
   background-color: var(--color-black);
   background-image: url("img/memogato-snip-black.jpeg");
   background-size: clamp(420px, 52vw, 620px);
   background-repeat: repeat;
 }
 
-body.tema-escuridao .memory-card {
+body.theme-darkness .memory-card {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .4);
 }
 
-body.tema-escuridao .memory-card:hover {
+body.theme-darkness .memory-card:hover {
   outline: 2px solid rgba(255, 255, 255, .75);
   outline-offset: 1px;
 }

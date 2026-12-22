@@ -30,12 +30,12 @@ function resolveStorage(storage) {
 }
 
 const ECO_CONFIG = Object.freeze({ id: 'eco', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
-const ESCURIDAO_CONFIG = Object.freeze({ id: 'escuridao', rows: 3, columns: 4, pairCount: 6 });
+const DARKNESS_CONFIG = Object.freeze({ id: 'darkness', rows: 3, columns: 4, pairCount: 6 });
 const SEQUENCE_CONFIG = Object.freeze({ id: 'sequence', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
 const TRIPLET_CONFIG = Object.freeze({ id: 'triplet', groupCount: 6, rows: 6, columns: 3 });
-const CHALLENGE_CONFIGS = Object.freeze({ eco: ECO_CONFIG, escuridao: ESCURIDAO_CONFIG, sequence: SEQUENCE_CONFIG, triplet: TRIPLET_CONFIG });
-const CHALLENGE_BACK_IMAGES = Object.freeze({ escuridao: 'img/memogato-back-black.jpeg' });
-const ESCURIDAO_THEME_CLASS = 'tema-escuridao';
+const CHALLENGE_CONFIGS = Object.freeze({ eco: ECO_CONFIG, darkness: DARKNESS_CONFIG, sequence: SEQUENCE_CONFIG, triplet: TRIPLET_CONFIG });
+const CHALLENGE_BACK_IMAGES = Object.freeze({ darkness: 'img/memogato-back-black.jpeg' });
+const DARKNESS_THEME_CLASS = 'theme-darkness';
 const ECO_OBSERVE_MS = 1000;
 const ECO_RESOLVE_MS = 500;
 
@@ -154,7 +154,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     logicCards = [];
     metadataByKey = new Map();
     metadataByElement = new Map();
-    document.body.classList.remove(ESCURIDAO_THEME_CLASS);
+    document.body.classList.remove(DARKNESS_THEME_CLASS);
     board.replaceChildren();
   }
 
@@ -226,7 +226,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
 
     const level = LEVELS[levelId];
     const deck = createDeck(levelId, random);
-    document.body.classList.remove(ESCURIDAO_THEME_CLASS);
+    document.body.classList.remove(DARKNESS_THEME_CLASS);
     const elements = deck.map(card => createCardElement(card, t));
 
     try {
@@ -555,7 +555,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
 
     board.style.setProperty('--grid-cols', config.columns);
     board.style.setProperty('--grid-rows', config.rows);
-    document.body.classList.toggle(ESCURIDAO_THEME_CLASS, offeredId === 'escuridao');
+    document.body.classList.toggle(DARKNESS_THEME_CLASS, offeredId === 'darkness');
     document.body.classList.toggle('theme-sequence', offeredId === 'sequence');
     board.replaceChildren(...initial.order.map(key => elementByKey.get(key)));
     cardMetadata = initial.order.map(key => ({

@@ -18,7 +18,7 @@ const CHALLENGE_RULES = Object.freeze({
     swapOnMismatch: true,
     createCards: random => createDeck('medium', random)
   }),
-  escuridao: Object.freeze({
+  darkness: Object.freeze({
     swapOnMismatch: false,
     createCards: random => createDeckFromImages(CARD_SETS.black, random)
   }),

@@ -10,8 +10,8 @@ const ECO_CONFIG = Object.freeze({
   pairCount: 9
 });
 
-const ESCURIDAO_CONFIG = Object.freeze({
-  id: 'escuridao',
+const DARKNESS_CONFIG = Object.freeze({
+  id: 'darkness',
   rows: 3,
   columns: 4,
   pairCount: 6
@@ -422,10 +422,10 @@ test('SEQ-AC-11: reinício mantém pares/alvos, muda disposição e zera tudo me
 });
 
 function makeEscuridaoSession(overrides = {}) {
-  return createChallengeSession({ config: ESCURIDAO_CONFIG, random: seededRandom(), ...overrides });
+  return createChallengeSession({ config: DARKNESS_CONFIG, random: seededRandom(), ...overrides });
 }
 
-test('ESC-AC-01: escuridão tem 12 cartas, 6 pares de memogato-black-*, grade 3×4', () => {
+test('DARK-AC-01: escuridão tem 12 cartas, 6 pares de memogato-black-*, grade 3×4', () => {
   const snapshot = makeEscuridaoSession().snapshot();
   assert.equal(snapshot.cards.length, 12);
   assert.equal(new Set(snapshot.order).size, 12);
@@ -435,21 +435,21 @@ test('ESC-AC-01: escuridão tem 12 cartas, 6 pares de memogato-black-*, grade 3�
   for (const card of snapshot.cards) assert.match(card.imageId, /^memogato-black-/);
 });
 
-test('ESC-AC-01: escuridão é reproduzível para a mesma fonte aleatória', () => {
-  const a = createChallengeSession({ config: ESCURIDAO_CONFIG, random: seededRandom(7) }).snapshot();
-  const b = createChallengeSession({ config: ESCURIDAO_CONFIG, random: seededRandom(7) }).snapshot();
+test('DARK-AC-01: escuridão é reproduzível para a mesma fonte aleatória', () => {
+  const a = createChallengeSession({ config: DARKNESS_CONFIG, random: seededRandom(7) }).snapshot();
+  const b = createChallengeSession({ config: DARKNESS_CONFIG, random: seededRandom(7) }).snapshot();
   assert.deepEqual(a.order, b.order);
   assert.deepEqual(a.cards, b.cards);
 });
 
 test('escuridão rejeita configuração incompatível', () => {
   assert.throws(() => createChallengeSession(), /config/);
-  assert.throws(() => createChallengeSession({ config: { ...ESCURIDAO_CONFIG, pairCount: 9 } }), /pairCount/);
-  assert.throws(() => createChallengeSession({ config: { ...ESCURIDAO_CONFIG, columns: 3 } }), /fit|grid/);
+  assert.throws(() => createChallengeSession({ config: { ...DARKNESS_CONFIG, pairCount: 9 } }), /pairCount/);
+  assert.throws(() => createChallengeSession({ config: { ...DARKNESS_CONFIG, columns: 3 } }), /fit|grid/);
   assert.throws(() => createChallengeSession({ config: { id: 'desconhecido', pairCount: 6, rows: 3, columns: 4 } }), /id/);
 });
 
-test('ESC-AC-02: mismatch do escuridão fecha sem trocar posições', () => {
+test('DARK-AC-02: mismatch do escuridão fecha sem trocar posições', () => {
   const session = makeEscuridaoSession();
   const before = [...session.snapshot().order];
   const [a, b] = differentPairKeys(session.snapshot());
@@ -466,7 +466,7 @@ test('ESC-AC-02: mismatch do escuridão fecha sem trocar posições', () => {
   assert.deepEqual(after.order, before);
 });
 
-test('ESC-AC-03: escuridão ignora seleção durante observação e resolução', () => {
+test('DARK-AC-03: escuridão ignora seleção durante observação e resolução', () => {
   const session = makeEscuridaoSession();
   const [a, b] = differentPairKeys(session.snapshot());
   session.select(a, 0);
@@ -478,20 +478,20 @@ test('ESC-AC-03: escuridão ignora seleção durante observação e resolução'
   assert.equal(session.snapshot().attempts, 1);
 });
 
-test('ESC-AC-04: sexto par emite sucesso único com challengeId escuridao', () => {
+test('DARK-AC-04: sexto par emite sucesso único com challengeId darkness', () => {
   const session = makeEscuridaoSession();
   const outcomes = playAllPairs(session, 1000);
   const victories = outcomes.filter(o => o.type === 'victory');
   assert.equal(victories.length, 1);
   const { result } = victories[0];
-  assert.equal(result.challengeId, 'escuridao');
+  assert.equal(result.challengeId, 'darkness');
   assert.equal(result.ruleVersion, 1);
   assert.equal(result.status, 'completed');
   assert.equal(result.attempts, 6);
   assert.equal(session.snapshot().phase, 'completed');
 });
 
-test('ESC-AC-05: restart do escuridão restaura ordem e zera métricas', () => {
+test('DARK-AC-05: restart do escuridão restaura ordem e zera métricas', () => {
   const session = makeEscuridaoSession();
   const initial = session.snapshot();
   const [a, b] = differentPairKeys(initial);

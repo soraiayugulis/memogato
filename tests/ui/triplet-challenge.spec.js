@@ -184,7 +184,7 @@ test('nenhum HUD de ordem nem tema residual durante trinca', async ({ page }) =>
   await startTriplet(page);
   await expect(page.locator('.sequence-hud')).toBeHidden();
   await expect(page.locator('body')).not.toHaveClass(/theme-sequence/);
-  await expect(page.locator('body')).not.toHaveClass(/tema-escuridao/);
+  await expect(page.locator('body')).not.toHaveClass(/theme-darkness/);
 });
 
 for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {

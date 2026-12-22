@@ -26,10 +26,10 @@ test('instruções compartilhadas têm textos curtos e traduzidos para cada desa
   for (const locale of LOCALES) {
     const { t } = createI18n(locale);
     const warnings = captureWarn(() => {
-      for (const id of ['eco', 'escuridao', 'sequence']) {
+      for (const id of ['eco', 'darkness', 'sequence']) {
         const text = t(`challenge.instructions.${id}`);
         assert.ok(text.length < 280);
-        assert.equal(text.split('\n').length, { eco: 2, escuridao: 1, sequence: 3 }[id]);
+        assert.equal(text.split('\n').length, { eco: 2, darkness: 1, sequence: 3 }[id]);
         assert.doesNotMatch(text, /challenge\.instructions|\{\w+\}/);
         const title = t('challenge.instructions.title', { name: t(`challenge.name.${id}`) });
         assert.ok(title.includes(t(`challenge.name.${id}`)));

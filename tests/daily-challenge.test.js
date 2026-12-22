@@ -158,10 +158,10 @@ test('isValidDailyPayload exige envelope version 1 com conclusões reconhecidas'
   assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-02-29': { challengeId: 'eco', ruleVersion: 1 } } }), false);
   assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'outro', ruleVersion: 1 } } }), false);
   assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'eco', ruleVersion: 2 } } }), false);
-  assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'escuridao', ruleVersion: 2 } } }), false);
+  assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'darkness', ruleVersion: 2 } } }), false);
   assert.equal(isValidDailyPayload({ version: 1, completions: {} }), true);
   assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'eco', ruleVersion: 1 } } }), true);
-  assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'escuridao', ruleVersion: 1 } } }), true);
+  assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'darkness', ruleVersion: 1 } } }), true);
 });
 
 test('payload válido carrega conclusões e isCompleted responde por data', () => {
@@ -177,11 +177,11 @@ test('payload válido carrega conclusões e isCompleted responde por data', () =
 test('payload ausente permite gravação normal com o desafio informado', () => {
   const storage = memoryStorage();
   const progress = makeProgress({ storage });
-  const outcome = progress.complete('2026-12-14', 'escuridao');
+  const outcome = progress.complete('2026-12-14', 'darkness');
   assert.equal(outcome.persisted, true);
   assert.deepEqual(JSON.parse(storage._map.get(DAILY_STORAGE_KEY)), {
     version: 1,
-    completions: { '2026-12-14': { challengeId: 'escuridao', ruleVersion: 1 } }
+    completions: { '2026-12-14': { challengeId: 'darkness', ruleVersion: 1 } }
   });
 });
 
@@ -271,15 +271,15 @@ test('agenda alterna desafios por índice de dia e é determinística', () => {
   assert.equal(challengeForDateKey('2026-12-18'), first);
   assert.deepEqual(
     ['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04', '2026-01-05'].map(challengeForDateKey),
-    ['eco', 'escuridao', 'sequence', 'triplet', 'eco']
+    ['eco', 'darkness', 'sequence', 'triplet', 'eco']
   );
   assert.equal(challengeForDateKey('2025-12-31'), 'triplet');
-  assert.ok(['eco', 'escuridao', 'sequence', 'triplet'].includes(first));
+  assert.ok(['eco', 'darkness', 'sequence', 'triplet'].includes(first));
 });
 
 test('agenda não quebra antes da época nem em limites de mês/ano', () => {
   for (const dateKey of ['2025-12-31', '2026-01-01', '2026-02-28', '2024-02-29', '2027-01-01']) {
-    assert.ok(['eco', 'escuridao', 'sequence', 'triplet'].includes(challengeForDateKey(dateKey)), dateKey);
+    assert.ok(['eco', 'darkness', 'sequence', 'triplet'].includes(challengeForDateKey(dateKey)), dateKey);
   }
   assert.throws(() => challengeForDateKey('2026-02-30'));
 });
@@ -287,10 +287,10 @@ test('agenda não quebra antes da época nem em limites de mês/ano', () => {
 test('datas consecutivas com desafios diferentes gravam entradas corretas', () => {
   const storage = memoryStorage();
   const progress = makeProgress({ storage });
-  progress.complete('2026-12-14', 'escuridao');
+  progress.complete('2026-12-14', 'darkness');
   progress.complete('2026-12-15', 'eco');
   const saved = JSON.parse(storage._map.get(DAILY_STORAGE_KEY));
-  assert.equal(saved.completions['2026-12-14'].challengeId, 'escuridao');
+  assert.equal(saved.completions['2026-12-14'].challengeId, 'darkness');
   assert.equal(saved.completions['2026-12-15'].challengeId, 'eco');
 });
 
@@ -299,10 +299,10 @@ test('payload legado só com eco carrega e nova conclusão preserva entradas', (
     [DAILY_STORAGE_KEY]: validPayload({ '2026-12-10': { challengeId: 'eco', ruleVersion: 1 } })
   });
   const progress = makeProgress({ storage });
-  progress.complete('2026-12-14', 'escuridao');
+  progress.complete('2026-12-14', 'darkness');
   const saved = JSON.parse(storage._map.get(DAILY_STORAGE_KEY));
   assert.equal(saved.completions['2026-12-10'].challengeId, 'eco');
-  assert.equal(saved.completions['2026-12-14'].challengeId, 'escuridao');
+  assert.equal(saved.completions['2026-12-14'].challengeId, 'darkness');
 });
 
 test('offeredChallengeId segue a agenda do dia corrente', () => {
@@ -314,9 +314,9 @@ test('challengeOverride força o desafio oferecido; inválido é ignorado', () =
   const forced = createDailyChallengeProgress({
     storage: memoryStorage(),
     now: () => new Date(2026, 11, 14),
-    challengeOverride: 'escuridao'
+    challengeOverride: 'darkness'
   });
-  assert.equal(forced.offeredChallengeId(), 'escuridao');
+  assert.equal(forced.offeredChallengeId(), 'darkness');
 
   const invalid = createDailyChallengeProgress({
     storage: memoryStorage(),
@@ -330,7 +330,7 @@ test('clear remove só a conclusão da data e persiste quando durável', () => {
   const storage = memoryStorage({
     [DAILY_STORAGE_KEY]: validPayload({
       '2026-12-13': { challengeId: 'eco', ruleVersion: 1 },
-      '2026-12-14': { challengeId: 'escuridao', ruleVersion: 1 }
+      '2026-12-14': { challengeId: 'darkness', ruleVersion: 1 }
     })
   });
   const progress = makeProgress({ storage });

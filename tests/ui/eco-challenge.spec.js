@@ -12,7 +12,7 @@ const resultModal = page => page.locator('.modal-overlay.modal-eco-result');
 for (const locale of ['pt-BR', 'en']) {
   test.describe(`instruções diárias em ${locale}`, () => {
     test.use({ locale });
-    for (const { id, pairs, topics } of [{ id: 'eco', pairs: 9, topics: 2 }, { id: 'escuridao', pairs: 6, topics: 1 }, { id: 'sequence', pairs: 9, topics: 3 }]) {
+    for (const { id, pairs, topics } of [{ id: 'eco', pairs: 9, topics: 2 }, { id: 'darkness', pairs: 6, topics: 1 }, { id: 'sequence', pairs: 9, topics: 3 }]) {
       test(`${id}: texto curto, cancelamento sem efeitos e confirmação única`, async ({ page }, testInfo) => {
         await page.goto(`/index.html?challenge=${id}`);
         const button = fab(page);
@@ -107,7 +107,7 @@ test('instruções revalidam oferta e conclusão antes de preparar a partida', a
   expect(fronts).toEqual([]);
   await fab(page).click();
   await page.evaluate(() => {
-    localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { '2026-01-02': { challengeId: 'escuridao', ruleVersion: 1 } } }));
+    localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { '2026-01-02': { challengeId: 'darkness', ruleVersion: 1 } } }));
   });
   await instructions.getByRole('button', { name: 'Começar', exact: true }).click();
   await expect(fab(page)).toBeDisabled();

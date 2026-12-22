@@ -4,12 +4,12 @@ export const DAILY_VERSION = 1;
 export const DAILY_AGENDA_VERSION = 1;
 export const DAILY_CHALLENGES = Object.freeze({
   eco: Object.freeze({ ruleVersion: 1 }),
-  escuridao: Object.freeze({ ruleVersion: 1 }),
+  darkness: Object.freeze({ ruleVersion: 1 }),
   sequence: Object.freeze({ ruleVersion: 1 }),
   triplet: Object.freeze({ ruleVersion: 1 })
 });
 
-const AGENDA = Object.freeze(['eco', 'escuridao', 'sequence', 'triplet']);
+const AGENDA = Object.freeze(['eco', 'darkness', 'sequence', 'triplet']);
 const AGENDA_EPOCH_DAY = Date.UTC(2026, 0, 1) / 86400000;
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const knownChallenge = id => Object.hasOwn(DAILY_CHALLENGES, id);
