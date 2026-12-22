@@ -6,6 +6,7 @@ import {
   isValidDateKey,
   isValidDailyPayload,
   challengeForDateKey,
+  DAILY_CHALLENGES,
   DAILY_STORAGE_KEY
 } from '../daily-challenge.js';
 
@@ -335,4 +336,62 @@ test('clear remove só a conclusão da data e persiste quando durável', () => {
   assert.equal(progress.isCompleted('2026-12-13'), true);
   const saved = JSON.parse(storage._map.get(DAILY_STORAGE_KEY));
   assert.deepEqual(Object.keys(saved.completions), ['2026-12-13']);
+});
+
+test('triplet está registrado com ruleVersion 1 e payload válido', () => {
+  assert.equal(DAILY_CHALLENGES.triplet.ruleVersion, 1);
+  assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'triplet', ruleVersion: 1 } } }), true);
+  assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'triplet', ruleVersion: 2 } } }), false);
+  assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'trinca', ruleVersion: 1 } } }), false);
+});
+
+test('admissão de triplet não consulta nem grava contador de tentativas', () => {
+  const storage = memoryStorage();
+  const progress = makeProgress({ storage });
+  assert.deepEqual(progress.admissionStatus('2026-12-14', 'triplet'), { available: true, reason: null, used: 0, remaining: null });
+  const outcome = progress.consumeAttempt('2026-12-14', 'triplet', 'request-1');
+  assert.equal(outcome.admitted, true);
+  assert.equal(outcome.used, 0);
+  assert.equal(storage.getItem(ATTEMPTS_KEY), null);
+});
+
+test('override desafio=triplet oferece triplet e conclui no dia corrente', () => {
+  const storage = memoryStorage();
+  const progress = createDailyChallengeProgress({
+    storage,
+    now: () => new Date(2026, 11, 14),
+    challengeOverride: 'triplet'
+  });
+  assert.equal(progress.offeredChallengeId(), 'triplet');
+  progress.complete('2026-12-14', 'triplet');
+  assert.deepEqual(JSON.parse(storage._map.get(DAILY_STORAGE_KEY)).completions['2026-12-14'], { challengeId: 'triplet', ruleVersion: 1 });
+});
+
+test('desafio=triplet em dia já concluído retorna completed', () => {
+  const storage = memoryStorage({
+    [DAILY_STORAGE_KEY]: validPayload({ '2026-12-14': { challengeId: 'eco', ruleVersion: 1 } })
+  });
+  const progress = createDailyChallengeProgress({
+    storage,
+    now: () => new Date(2026, 11, 14),
+    challengeOverride: 'triplet'
+  });
+  const status = progress.admissionStatus('2026-12-14', 'triplet');
+  assert.equal(status.available, false);
+  assert.equal(status.reason, 'completed');
+});
+
+test('retry de triplet após virada grava no dia original', () => {
+  const storage = memoryStorage();
+  const set = storage.setItem;
+  let date = new Date(2026, 11, 14, 23, 59, 0);
+  const progress = createDailyChallengeProgress({ storage, now: () => date });
+  storage.setItem = () => { throw new Error('quota'); };
+  progress.complete('2026-12-14', 'triplet');
+  assert.equal(progress.isCompleted('2026-12-14'), true);
+  date = new Date(2026, 11, 15, 0, 5, 0);
+  storage.setItem = set;
+  assert.equal(progress.retryComplete('2026-12-14').persisted, true);
+  const saved = JSON.parse(storage._map.get(DAILY_STORAGE_KEY));
+  assert.deepEqual(saved.completions, { '2026-12-14': { challengeId: 'triplet', ruleVersion: 1 } });
 });

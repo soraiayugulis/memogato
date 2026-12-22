@@ -5,7 +5,8 @@ export const DAILY_AGENDA_VERSION = 1;
 export const DAILY_CHALLENGES = Object.freeze({
   eco: Object.freeze({ ruleVersion: 1 }),
   escuridao: Object.freeze({ ruleVersion: 1 }),
-  ordem: Object.freeze({ ruleVersion: 1 })
+  ordem: Object.freeze({ ruleVersion: 1 }),
+  triplet: Object.freeze({ ruleVersion: 1 })
 });
 
 const AGENDA = Object.freeze(['eco', 'escuridao', 'ordem']);
