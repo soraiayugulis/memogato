@@ -5,3 +5,6 @@ android/
 www/
 *.apk
 test-results/
+docs/spec/
+docs/implement-plan/
+docs/study/
