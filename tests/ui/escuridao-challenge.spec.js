@@ -156,23 +156,22 @@ test('falha de imagem no preload volta à inicial sem tema e sem bloquear o dia'
   await expect(fab(page)).toBeEnabled();
 });
 
-test('dev=1 exibe botões dos dois desafios e permite jogar ambos sem esperar 24h', async ({ page }) => {
+test('dev=1 exibe três desafios e permite jogar sem esperar 24h', async ({ page }) => {
   await page.clock.install();
   await page.goto('/index.html?dev=1');
   const mainFab = startModal(page).locator('.challenge-fab:not(.challenge-fab--alt)');
   const altFab = startModal(page).locator('.challenge-fab--alt');
   await expect(mainFab).toBeEnabled();
-  await expect(altFab).toBeEnabled();
-  const offered = await mainFab.textContent();
-  const alt = await altFab.textContent();
-  expect([offered, alt].sort()).toEqual(['desafio eco', 'desafio escuridão']);
+  await expect(altFab).toHaveCount(2);
+  for (const button of await altFab.all()) await expect(button).toBeEnabled();
+  expect((await startModal(page).locator('.challenge-fab').allTextContents()).sort()).toEqual(['desafio eco', 'desafio escuridão', 'desafio ordem']);
 
   await startModal(page).getByRole('button', { name: 'desafio escuridão' }).click();
   await expect(cards(page)).toHaveCount(12);
   await finishEscuridao(page, await pairGroups(page));
   await resultModal(page).getByRole('button', { name: 'voltar' }).click();
   await expect(mainFab).toBeEnabled();
-  await expect(altFab).toBeEnabled();
+  for (const button of await altFab.all()) await expect(button).toBeEnabled();
 });
 
 test('ESC-AC-10: carta fechada localizável e sem identidade exposta', async ({ page }) => {

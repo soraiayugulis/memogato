@@ -8,7 +8,7 @@ export const DAILY_CHALLENGES = Object.freeze({
   ordem: Object.freeze({ ruleVersion: 1 })
 });
 
-const AGENDA = Object.freeze(['eco', 'escuridao']);
+const AGENDA = Object.freeze(['eco', 'escuridao', 'ordem']);
 const AGENDA_EPOCH_DAY = Date.UTC(2026, 0, 1) / 86400000;
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const knownChallenge = id => Object.hasOwn(DAILY_CHALLENGES, id);

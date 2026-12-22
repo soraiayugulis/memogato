@@ -43,8 +43,8 @@ test('diálogo inicial nomeado, título focado e IDs únicos em todas as modais'
       titleTabindex: document.getElementById(id)?.getAttribute('tabindex')
     };
   }));
-  expect(dialogs).toHaveLength(7);
-  expect(new Set(dialogs.map(dialog => dialog.id)).size).toBe(7);
+  expect(dialogs).toHaveLength(8);
+  expect(new Set(dialogs.map(dialog => dialog.id)).size).toBe(8);
   expect(dialogs.every(dialog => dialog.named && dialog.modal === 'true' && dialog.titleTabindex === '-1')).toBe(true);
   await expect(title(page, 'start')).toHaveCSS('outline-style', 'none');
 });

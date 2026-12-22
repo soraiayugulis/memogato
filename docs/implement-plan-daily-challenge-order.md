@@ -375,3 +375,12 @@ Implementação e um commit por fase autorizados explicitamente pelo usuário em
 - Finalizador já distingue falha de sucesso para não registrar conclusão indevida; apresentação completa segue na fase 4.
 - TDD UI: falha inicial por ausência de tabuleiro; seis novos cenários verdes. `npm run test:all`: 226 unitários e 179 testes UI aprovados.
 - Próxima etapa: instruções, HUD, resumo, retry e ativação da agenda.
+
+### Fase 4 — concluída
+
+- Instruções sem consumo, alvos nomeados, métricas separadas, violação irreversível, terceira tentativa e navegação das cartas por teclado.
+- Resumo detalhado distingue sucesso/falha. Retry de vitória funciona no resultado e permanece acessível na inicial, preservando data e sem novo consumo.
+- Textos pt-BR/en, dois botões alternativos dev e agenda única eco → escuridão → ordem ativados.
+- TDD: novos testes falharam pela ausência de instruções/agenda; teste adicional reproduziu perda de acesso ao retry ao voltar e ficou verde após correção.
+- Verificação: 226 unitários verdes. Suíte completa UI teve 183 aprovados e uma expectativa antiga de sete modais; atualizada para oito com a nova modal. Reexecução direcionada de ordem, escuridão e acessibilidade: 38 aprovados.
+- Próxima etapa: matriz mobile/fonte ampliada, cenários adversos e regressão final.
