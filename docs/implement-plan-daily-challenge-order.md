@@ -1,6 +1,6 @@
 # MemoGato — Plano de implementação do desafio diário `ordem`
 
-## Status: Em implementação — autorizada pelo usuário em 21/12/2026
+## Status: Implementado e validado na branch `feature/daily-challenge-order-implement` — 21/12/2026
 ## Commit Authorization: Autorizado — um commit coeso por fase na branch `feature/daily-challenge-order-implement`
 ## Specification: [spec-daily-challenge-order.md](./spec-daily-challenge-order.md)
 ## Agent Instructions: seguir TDD, `cascade-response-spec` e `global_rules`; obter autorização explícita antes de implementar ou commitar.
@@ -47,7 +47,7 @@ Aprovada pelo usuário em 21/12/2026 e incorporada à spec (§7.1–7.2):
 3. Sequência-alvo acima da grade, indicadores acessíveis, métricas em linha separada e aviso de violação fora do tabuleiro. Validar os três viewports em pt-BR/en com texto a **100% e 200%**, permitindo rolagem vertical sem sobreposição ou redução do texto. A ampliação deve afetar efetivamente o texto.
 4. Distinguir nova partida (“Tentar novamente”) de retry de conclusão (“Salvar novamente”), sem cobrar por salvamento. Reavaliar o aviso da terceira tentativa após virada do dia conforme a política de calendário.
 
-ORD-Q-09 está resolvida como decisão de produto. A validação visual executável ocorrerá na fase 5 e ainda não foi realizada. A aprovação desta decisão não autoriza implementação ou commits; a fase 0 ainda exige revisão técnica dos contratos e baseline.
+ORD-Q-09 está resolvida como decisão de produto. A implementação foi autorizada posteriormente, e a validação visual executada na fase 5 está registrada na seção 13. As fases abaixo preservam os passos planejados e seus gates; o registro de execução informa os resultados reais.
 
 ## 2. Visão das fases
 
@@ -327,21 +327,21 @@ Rollback de código por fase deve ser revisado antes da publicação; não usar 
 ## 11. Critérios de sucesso
 
 - [x] ORD-Q-09 aprovada e registrada na spec em 21/12/2026.
-- [ ] Plano revisado tecnicamente e implementação explicitamente autorizada.
-- [ ] ORD-AC-01 a ORD-AC-20 cobertos por testes Given–When–Then e evidências registradas.
-- [ ] Sessão isolada de DOM, calendário e storage; snapshot/resultado sem mutação externa.
-- [ ] Nenhuma nova tentativa normal liberada sem consumo persistido; limite e erros corretos após reload.
-- [ ] Reinício com falha técnica preserva e retoma a partida; callbacks antigos não afetam a nova.
-- [ ] Falha não conclui o dia; sucesso não salvo bloqueia replay e permite retry real sem nova cobrança.
-- [ ] Agenda única de três IDs, data local e dia original de resultado preservados.
-- [ ] Interface pt-BR/en validada nos três viewports, com ampliação aprovada, teclado e foco corretos.
-- [ ] Eco, escuridão, convencional, rankings e conquistas sem regressão.
-- [ ] Testes unitários/UI verdes; pacote web verificado somente após autorização do build.
-- [ ] Revisão do usuário concluída antes de commit; nenhuma alteração fora do escopo.
+- [x] Plano revisado tecnicamente e implementação explicitamente autorizada.
+- [x] ORD-AC-01 a ORD-AC-20 cobertos por testes Given–When–Then e evidências registradas.
+- [x] Sessão isolada de DOM, calendário e storage; snapshot/resultado sem mutação externa.
+- [x] Nenhuma nova tentativa normal liberada sem consumo persistido; limite e erros corretos após reload.
+- [x] Reinício com falha técnica preserva e retoma a partida; callbacks antigos não afetam a nova.
+- [x] Falha não conclui o dia; sucesso não salvo bloqueia replay e permite retry real sem nova cobrança.
+- [x] Agenda única de três IDs, data local e dia original de resultado preservados.
+- [x] Interface pt-BR/en validada nos três viewports, com ampliação aprovada, teclado e foco corretos.
+- [x] Eco, escuridão, convencional, rankings e conquistas sem regressão.
+- [x] Testes unitários/UI verdes; pacote web verificado somente após autorização do build.
+- [x] Revisão do usuário concluída antes de commit; nenhuma alteração fora do escopo.
 
 ## 12. Autorização necessária
 
-Implementação e um commit por fase autorizados explicitamente pelo usuário em 21/12/2026, na branch única `feature/daily-challenge-order-implement`; essa instrução substitui a estratégia anterior de branches por fase. Build destrutivo, sincronização Android e publicação não foram autorizados.
+Implementação e um commit por fase autorizados explicitamente pelo usuário em 21/12/2026, na branch única `feature/daily-challenge-order-implement`; essa instrução substitui a estratégia anterior de branches por fase. O usuário autorizou separadamente o build web e sua regeneração após o ajuste visual final. Sincronização Android, APK, push e publicação não foram solicitados nem executados.
 
 ## 13. Registro de execução
 
@@ -384,3 +384,16 @@ Implementação e um commit por fase autorizados explicitamente pelo usuário em
 - TDD: novos testes falharam pela ausência de instruções/agenda; teste adicional reproduziu perda de acesso ao retry ao voltar e ficou verde após correção.
 - Verificação: 226 unitários verdes. Suíte completa UI teve 183 aprovados e uma expectativa antiga de sete modais; atualizada para oito com a nova modal. Reexecução direcionada de ordem, escuridão e acessibilidade: 38 aprovados.
 - Próxima etapa: matriz mobile/fonte ampliada, cenários adversos e regressão final.
+
+### Fase 5 — concluída
+
+- `npm run test:all`: **227 testes unitários e 205 testes Playwright/Chromium aprovados**, sem falhas ou skips, na execução final.
+- Ordem acrescenta 32 testes UI, incluindo 12 combinações de idioma/viewports/texto (pt-BR/en × 360×640, 375×667, 667×375 × 100%/200%), com movimento reduzido, teclado, foco, árvore acessível e capturas de tela.
+- Validados também: tempo líquido e +20 s exatos, falhas de leitura/escrita recuperáveis, terceira tentativa terminal, dev/limpeza, preparação invalidada, mudança de oferta no preload, dia original de admissão/conclusão e callbacks de mismatch após reinício.
+- Inspeção das capturas encontrou HUD alto e aviso parcialmente cortado em paisagem a 200%. Testes reproduziram os problemas antes da correção. HUD limitado, sequência-alvo mantida visível e aviso movido para fora de sua área de rolagem; capturas finais reinspecionadas.
+- Dois problemas na instrumentação dos novos testes foram corrigidos sem alterar a regra: relógio pausado para a fronteira exata de 1499/1500 ms e liberação de rotas antes de remover o interceptador.
+- `npm run build:web` executado com autorização específica, depois regenerado com nova autorização após o ajuste final. Não houve módulo novo de runtime nem mudança de dependência/lista de build.
+- Smoke do pacote servido em `/www/index.html`: entrada com 18 cartas, três alvos, sucesso persistido e bloqueio após reload; pacote final também confirmou falha com um X/+20 s, dois atalhos dev e recursos JS/CSS/imagens/fontes relativos a `/www/`.
+- `git diff --check` sem erros. Servidor e aba temporários de validação encerrados. Sincronização Android/APK e publicação não executados.
+- Limites mantidos: garantia por instância/dispositivo, sem sincronização entre abas, antitrapaça, retomada de tabuleiro ou migração de clientes publicados.
+- Próximo passo: revisão funcional do usuário; nenhum push realizado.

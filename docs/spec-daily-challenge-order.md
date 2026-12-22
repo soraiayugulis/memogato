@@ -2,13 +2,13 @@
 
 ## 1. Status e referências
 
-**Requisitos de produto consolidados — não implementado.** Requisitos derivados do [estudo consolidado](study/study-desafio-diario-ordem.md), com ORD-Q-09 aprovada em 21/12/2026. Todas as decisões da seção 12 estão resolvidas; a revisão técnica do plano e a autorização explícita para implementação continuam necessárias. Este documento não autoriza alterações de código.
+**Implementado e validado na branch `feature/daily-challenge-order-implement` em 21/12/2026.** Requisitos derivados do [estudo consolidado](study/study-desafio-diario-ordem.md), com ORD-Q-09 aprovada e implementação autorizada explicitamente pelo usuário. Todas as decisões da seção 12 estão resolvidas. Fases, contratos e evidências de execução estão no [plano de implementação](implement-plan-daily-challenge-order.md#13-registro-de-execução). Nenhum push ou publicação realizado.
 
 Base verificada em 16/12/2026: **`origin/main` no commit `a40e427`**, atualizado por fetch. A branch local consultada tem conteúdo versionado idêntico a essa referência, confirmado por `git diff`; não foi necessário trocar de branch ou atualizar a referência local `main`.
 
 **Contexto de publicação:** o projeto ainda não foi lançado e está na v0. Não há clientes publicados nem obrigação de migrar dados de versões anteriores. Identificadores técnicos existentes como `.v1`, `version: 1` e `ruleVersion: 1` descrevem formatos internos, não versões lançadas do produto; este ajuste documental não renomeia esses contratos do código.
 
-Precedentes: [primeiro desafio](spec-first-challenge.md) e [escuridão](spec-daily-challenge-escuridao.md). Decisões específicas abaixo prevalecem sobre hipóteses históricas dos estudos. Nenhuma suíte foi executada nesta etapa documental.
+Precedentes: [primeiro desafio](spec-first-challenge.md) e [escuridão](spec-daily-challenge-escuridao.md). Decisões específicas abaixo prevalecem sobre hipóteses históricas dos estudos. A elaboração documental original não executou suítes; a verificação da implementação em 21/12/2026 está registrada no plano.
 
 ## 2. Objetivo e escopo
 
@@ -176,7 +176,7 @@ Os valores são ilustrativos. Destacar o tempo total, mantendo `totalMs = durati
 - Permitir rolagem vertical com fonte ampliada em vez de sobrepor elementos ou reduzir o texto; manter a sequência-alvo visível durante a interação com o tabuleiro.
 - Não depender apenas de cor e nunca direcionar foco a uma ação desabilitada.
 
-A decisão de apresentação está aprovada; a execução dos testes e a validação visual continuam sendo trabalho futuro de implementação.
+A decisão de apresentação está aprovada; a validação automatizada e a inspeção de capturas da implementação foram realizadas conforme a seção 10 e o registro de execução do plano.
 
 ## 8. Persistência e resultado
 
@@ -229,15 +229,15 @@ Todos os critérios abaixo exigem testes **Given–When–Then**, escritos antes
 | ORD-AC-19 | Jogar ordem e depois modos existentes | Rankings/conquistas preservados no desafio; regras, reinício e persistência existentes sem regressão. |
 | ORD-AC-20 | Rotação única de três IDs desde 01/01/2026; virada do dia em partida e reinício; falha de gravação no reinício | Agenda determinística eco → escuridão → ordem, sem transição histórica; registros válidos não são reescritos; conclusão grava no dia da admissão; reinício pós-virada consome o novo dia ou bloqueia; partida preservada quando a gravação falha. |
 
-Infraestrutura existente: Node `node:test`/`assert` em `tests/*.test.js`, Playwright em `tests/ui` via `.devin/playwright.config.js`. Verificação futura: `npm test` e `npm run test:ui`. Build web usa lista explícita de módulos; eventual arquivo de runtime novo precisa entrar no pacote. Build/sync/APK não foram executados nesta entrega documental.
+Infraestrutura: Node `node:test`/`assert` em `tests/*.test.js`, Playwright em `tests/ui` via `.devin/playwright.config.js`. Verificação final em 21/12/2026: `npm run test:all` aprovou 227 testes unitários e 205 testes UI. `npm run build:web` e smoke do pacote foram executados com autorização específica. A matriz visual inclui os três viewports, pt-BR/en e texto a 100%/200%. Não houve módulo novo de runtime; a lista explícita de build permanece suficiente. Sync Android/APK não executados.
 
 ## 11. Limites da especificação
 
-Este rascunho define comportamento confirmado e invariantes; não obriga arquitetura de plugins, arquivos novos ou refatoração ampla. A implementação deve preservar os contratos públicos existentes e acrescentar somente as fronteiras necessárias. Detalhes ainda abertos não representam liberdade para escolher silenciosamente uma política de produto.
+Esta especificação define comportamento confirmado e invariantes; não obriga arquitetura de plugins, arquivos novos ou refatoração ampla. A implementação deve preservar os contratos públicos existentes e acrescentar somente as fronteiras necessárias. Detalhes ainda abertos não representam liberdade para escolher silenciosamente uma política de produto.
 
-## 12. Pendências bloqueadoras para aprovação
+## 12. Registro de decisões de aprovação
 
-| ID | Decisão necessária | Referência/alternativa para revisão, não aprovada |
+| ID | Decisão | Referência/decisão consolidada |
 |---|---|---|
 | ~~ORD-Q-01~~ ✅ | ~~ID de runtime, nome em inglês e campos/eventos da sessão~~ | **Decidido (18/12/2026):** ID `ordem`, `ruleVersion: 1`, nome en `order`; resultado com `violations`, `penaltyMs`, `totalMs`; `attempts` segue como jogadas (§4, §5.3). |
 | ~~ORD-Q-02~~ ✅ | ~~Schema/chave, compatibilidade e migração do consumo/conclusões~~ | **Decidido (18/12/2026):** chave dedicada `memogato.daily-attempts.v1` por separação de responsabilidades, payload `{version:1, attempts:{dateKey:{challengeId, used}}}`; conclusões reconhecem `ordem`; sem migração/compatibilidade com builds anteriores de desenvolvimento; dados inválidos bloqueiam sem reparo (§8). |
@@ -247,7 +247,7 @@ Este rascunho define comportamento confirmado e invariantes; não obriga arquite
 | ~~ORD-Q-06~~ ✅ | ~~Coincidência de sequência em novo sorteio~~ | **Decidido (18/12/2026):** repetição casual é aceita; novo sorteio é independente, sem impedir coincidência. |
 | ~~ORD-Q-07~~ ✅ | ~~Falha técnica ao tentar reiniciar~~ | **Decidido (18/12/2026):** preserva e retoma a partida em andamento; nunca libera tentativa não persistida (§6.2). |
 | ~~ORD-Q-08~~ ✅ | ~~Concorrência e garantias de consumo~~ | **Decidido (18/12/2026):** limite é best-effort por instância; sem garantia global entre abas. `localStorage` sem CAS é aceito. |
-| ORD-Q-09 — resolvida | Textos finais, resumo e validação visual | **Aprovado (21/12/2026):** textos pt-BR/en em §7.1; resumo com tempo jogado, penalidades, tempo total destacado e jogadas; layout e validação nos três viewports com texto a 100% e 200%, permitindo rolagem vertical sem sobreposição (§7.2). Validação executável ainda não realizada. |
+| ORD-Q-09 — resolvida | Textos finais, resumo e validação visual | **Aprovado (21/12/2026):** textos pt-BR/en em §7.1; resumo com tempo jogado, penalidades, tempo total destacado e jogadas; layout e validação nos três viewports com texto a 100% e 200%, permitindo rolagem vertical sem sobreposição (§7.2). Validação executada na fase 5 do plano. |
 | ~~ORD-Q-10~~ ✅ | ~~Atalhos dev/teste~~ | **Decidido (18/12/2026):** `desafio=ordem` como override; `dev=1` bypassa também o limite de tentativas; `limpar-diario=1` limpa conclusão e consumo do dia (§6.1). |
 
-Após revisão dessas decisões, atualizar os contratos e completar ORD-AC-20 antes de aprovar implementação em TDD. Nenhum teste ou código de produção integra esta entrega.
+Todas as decisões acima foram resolvidas. Contratos, implementação em TDD e cobertura de ORD-AC-01 a ORD-AC-20 estão registrados no plano e nas suítes da branch de implementação. Revisão funcional do usuário e eventual publicação são etapas posteriores.

@@ -2,6 +2,26 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createI18n, LOCALES } from '../strings.js';
 
+test('ORD-AC-18: textos de ordem estão traduzidos e interpolam sem chaves ausentes', () => {
+  const keys = ['instructionsTitle', 'instructions', 'start', 'back', 'attempt', 'violation', 'lastAttempt', 'exhausted',
+    'success', 'failure', 'storageError', 'restartError', 'dayChanged', 'notSaved', 'again', 'saveAgain',
+    'playTime', 'penalties', 'totalTime', 'moves', 'movesValue', 'timeValue', 'sequence', 'target.pending',
+    'target.fulfilled', 'target.violated', 'target.next', 'targetLabel', 'cardHidden', 'cardFound'];
+  for (const locale of LOCALES) {
+    const { t } = createI18n(locale);
+    const warnings = captureWarn(() => {
+      for (const suffix of keys) {
+        const key = `ordem.${suffix}`;
+        const text = t(key, { n: 3, duration: '01:23', position: 1, name: 'A', status: 'pending' });
+        assert.notEqual(text, key);
+        assert.doesNotMatch(text, /\{\w+\}/);
+        if (locale === 'en') assert.notEqual(text, createI18n('pt-BR').t(key));
+      }
+    });
+    assert.deepEqual(warnings, []);
+  }
+});
+
 function withNavigatorLanguage(language, fn) {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   Object.defineProperty(globalThis, 'navigator', {

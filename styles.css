@@ -568,6 +568,8 @@ body.tema-ordem {
   top: 0;
   z-index: 2;
   width: min(100%, 36rem);
+  max-height: 60dvh;
+  overflow-y: auto;
   padding: 8px;
   border: 2px solid var(--color-black);
   border-radius: 8px;
@@ -582,10 +584,14 @@ body.tema-ordem {
 }
 
 .ordem-targets {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-white);
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 24px;
+  gap: max(24px, 1.25rem);
   list-style: none;
 }
 

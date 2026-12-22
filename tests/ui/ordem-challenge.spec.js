@@ -129,6 +129,234 @@ test('ORD-AC-16: voltar da vitória não salva mantém ação de salvar acessív
   expect(await used(page)).toBe(1);
 });
 
+test('ORD-AC-03/17: mismatch não move cartas e callback antigo não fecha cartas do reinício', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 21, 12) });
+  await page.clock.pauseAt(new Date(2026, 11, 21, 12, 0, 1));
+  await startOrdem(page);
+  const groups = await pairGroups(page);
+  const before = await cardIdentities(page);
+  await cards(page).nth(groups[0][0]).dispatchEvent('click');
+  await cards(page).nth(groups[1][0]).dispatchEvent('click');
+  await page.clock.runFor(1499);
+  await expect(page.locator('.memory-card.flip')).toHaveCount(2);
+  expect(await cardIdentities(page)).toEqual(before);
+  await page.clock.runFor(1);
+  await expect(page.locator('.memory-card.flip')).toHaveCount(0);
+  await cards(page).nth(groups[0][0]).dispatchEvent('click');
+  await cards(page).nth(groups[1][0]).dispatchEvent('click');
+  await restart(page);
+  await cards(page).first().dispatchEvent('click');
+  await page.clock.runFor(1600);
+  await expect(page.locator('.memory-card.flip')).toHaveCount(1);
+  await expect(page.locator('.ordem-moves')).toHaveText('Jogadas: 0');
+});
+
+test('ORD-AC-09/17: preparação invalidada não cobra nem substitui partida convencional', async ({ page }) => {
+  const held = [];
+  let holding = true;
+  await page.route('**/img/*.jpeg', route => {
+    if (holding) held.push(route);
+    else return route.continue();
+  });
+  await page.goto('/index.html?desafio=ordem');
+  await fab(page).click();
+  await beginOrdem(page);
+  await expect.poll(() => held.length).toBeGreaterThan(0);
+  await page.locator('.modal-start').getByRole('button', { name: 'começar', exact: true, includeHidden: true }).dispatchEvent('click');
+  await page.locator('.modal-level').getByRole('button', { name: 'fácil!', exact: true }).click();
+  holding = false;
+  for (const route of held) await route.continue();
+  await expect(cards(page)).toHaveCount(12);
+  expect(await used(page)).toBe(0);
+  await expect(page.locator('.ordem-hud')).toBeHidden();
+});
+
+test('ORD-AC-20: mudança de oferta durante preload não cobra desafio antigo', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 0, 3, 23, 59) });
+  const held = [];
+  await page.route('**/img/*.jpeg', route => { held.push(route); });
+  await page.goto('/index.html');
+  await expect(fab(page)).toHaveText('desafio ordem');
+  await fab(page).click();
+  await beginOrdem(page);
+  await expect.poll(() => held.length).toBeGreaterThan(0);
+  await page.clock.setFixedTime(new Date(2026, 0, 4, 0, 1));
+  for (const route of held) await route.continue();
+  await page.unroute('**/img/*.jpeg');
+  await expect(fab(page)).toHaveText('desafio eco');
+  await expect(page.locator('.challenge-notice')).toContainText('mudou');
+  expect(await used(page)).toBe(0);
+});
+
+test('ORD-AC-20: override revalida data após instruções e grava conclusão no dia admitido', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 21, 23, 59) });
+  await page.goto('/index.html?desafio=ordem');
+  await fab(page).click();
+  await page.clock.setFixedTime(new Date(2026, 11, 22, 0, 1));
+  await beginOrdem(page);
+  await expect(cards(page)).toHaveCount(18);
+  await page.clock.setFixedTime(new Date(2026, 11, 23, 0, 1));
+  await finishOrdem(page);
+  expect(await page.evaluate(key => Object.keys(JSON.parse(localStorage.getItem(key)).completions), DAILY_KEY)).toEqual(['2026-12-22']);
+  expect(await page.evaluate(key => Object.keys(JSON.parse(localStorage.getItem(key)).attempts), ATTEMPTS_KEY)).toEqual(['2026-12-22']);
+});
+
+test('ORD-AC-13/14: terceira tentativa encerra em falha sem replay nem conclusão', async ({ page }) => {
+  await startOrdem(page);
+  await restart(page);
+  await restart(page);
+  await expect(page.locator('.ordem-last-attempt')).toBeVisible();
+  await finishOrdem(page, true);
+  await expect(result(page)).toContainText('Tentativas esgotadas por hoje.');
+  await expect(result(page).getByRole('button', { name: 'Tentar novamente', exact: true })).toBeHidden();
+  await result(page).getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(fab(page)).toBeDisabled();
+  expect(await used(page)).toBe(3);
+  expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
+});
+
+test('ORD-AC-13/20: terceira tentativa volta a permitir reinício no novo dia e bloqueia se novo dia já esgotou', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 21, 23, 59) });
+  await startOrdem(page);
+  await restart(page);
+  await restart(page);
+  const restartButton = controls(page).getByRole('button', { name: 'reiniciar', exact: true });
+  await expect(restartButton).toBeDisabled();
+  await page.clock.setFixedTime(new Date(2026, 11, 22, 0, 1));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(restartButton).toBeEnabled();
+  await expect(page.locator('.ordem-last-attempt')).toBeHidden();
+  await restart(page);
+  await expect(page.locator('.ordem-attempt')).toHaveText('Tentativa 1 de 3');
+  await page.evaluate(key => {
+    const payload = JSON.parse(localStorage.getItem(key));
+    payload.attempts['2026-12-23'] = { challengeId: 'ordem', used: 3 };
+    localStorage.setItem(key, JSON.stringify(payload));
+  }, ATTEMPTS_KEY);
+  await page.clock.setFixedTime(new Date(2026, 11, 23, 0, 1));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(restartButton).toBeDisabled();
+});
+
+test('ORD-AC-20: dev ignora saldo e conclusão sem escrever contador acima de três; limpeza preserva outros dias', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 21, 12) });
+  await page.goto('/index.html');
+  await page.evaluate(({ attemptsKey, dailyKey }) => {
+    localStorage.setItem(attemptsKey, JSON.stringify({ version: 1, attempts: {
+      '2026-12-21': { challengeId: 'ordem', used: 3 }, '2026-12-20': { challengeId: 'ordem', used: 2 }
+    } }));
+    localStorage.setItem(dailyKey, JSON.stringify({ version: 1, completions: { '2026-12-21': { challengeId: 'ordem', ruleVersion: 1 } } }));
+  }, { attemptsKey: ATTEMPTS_KEY, dailyKey: DAILY_KEY });
+  await page.goto('/index.html?dev=1&desafio=ordem');
+  await fab(page).click();
+  await beginOrdem(page);
+  await expect(cards(page)).toHaveCount(18);
+  await restart(page);
+  expect(await used(page)).toBe(5);
+  await page.goto('/index.html?desafio=ordem&limpar-diario=1');
+  expect(await used(page)).toBe(2);
+  await expect(fab(page)).toBeEnabled();
+});
+
+test('ORD-AC-06: tempo exclui espera inicial e confirmação, somando exatamente 20 s por X', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 21, 12) });
+  await page.clock.pauseAt(new Date(2026, 11, 21, 12, 0, 1));
+  await startOrdem(page);
+  const targets = await page.locator('.ordem-target').evaluateAll(items => items.map(item => item.dataset.pairId));
+  await page.clock.runFor(10000);
+  const identities = await cardIdentities(page);
+  const indices = identities.flatMap((id, index) => id === targets[1] ? [index] : []);
+  await cards(page).nth(indices[0]).dispatchEvent('click');
+  await page.clock.runFor(2000);
+  await cards(page).nth(indices[1]).dispatchEvent('click');
+  await controls(page).getByRole('button', { name: 'reiniciar', exact: true }).click();
+  await page.clock.runFor(5000);
+  await confirmation(page).getByRole('button', { name: 'cancelar', exact: true }).click();
+  await page.clock.runFor(1000);
+  const free = [...new Set(identities)].filter(id => !targets.includes(id));
+  for (const id of [targets[0], targets[2], ...free]) await matchIdentity(page, id);
+  await expect(result(page)).toBeVisible();
+  const values = await result(page).locator('.ordem-summary dd').allTextContents();
+  expect(values).toEqual(['00:03', '+00:20 · 1 X', '00:23', '9']);
+});
+
+test('ORD-AC-10: leitura indisponível e falha de escrita bloqueiam admissão, recuperação permite novo pedido', async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = Storage.prototype.getItem;
+    const set = Storage.prototype.setItem;
+    window.failRead = true;
+    Storage.prototype.getItem = function(key) {
+      if (window.failRead && key === 'memogato.daily-attempts.v1') throw new Error('read');
+      return get.call(this, key);
+    };
+    Storage.prototype.setItem = function(key, value) {
+      if (window.failWrite && key === 'memogato.daily-attempts.v1') throw new Error('write');
+      return set.call(this, key, value);
+    };
+  });
+  await page.goto('/index.html?desafio=ordem');
+  await fab(page).click();
+  await expect(page.locator('.challenge-notice')).toContainText('Nenhuma nova partida');
+  await expect(cards(page)).toHaveCount(0);
+  await page.evaluate(() => { window.failRead = false; window.failWrite = true; });
+  await fab(page).click();
+  await beginOrdem(page);
+  await expect(page.locator('.challenge-notice')).toBeVisible();
+  expect(await used(page)).toBe(0);
+  await page.evaluate(() => { window.failWrite = false; });
+  await fab(page).click();
+  await beginOrdem(page);
+  await expect(cards(page)).toHaveCount(18);
+  expect(await used(page)).toBe(1);
+});
+
+for (const locale of ['pt-BR', 'en']) {
+  for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
+    for (const scale of [100, 200]) {
+      test.describe(`ORD-AC-18 ${locale} ${viewport.width}x${viewport.height} texto ${scale}%`, () => {
+        test.use({ locale, viewport, reducedMotion: 'reduce' });
+        test('instruções, terceira tentativa, violação e resultado não sobrepõem conteúdo', async ({ page }, testInfo) => {
+          await page.goto('/index.html?desafio=ordem');
+          await page.addStyleTag({ content: `html { font-size: ${scale}%; }` });
+          await fab(page).click();
+          const instructions = page.locator('.modal-ordem-instructions');
+          await expect(instructions).toBeVisible();
+          expect(await instructions.locator('.modal-panel').evaluate(panel => panel.scrollWidth <= panel.clientWidth + 1)).toBe(true);
+          await beginOrdem(page);
+          await expect(cards(page)).toHaveCount(18);
+          const restartLabel = locale === 'en' ? 'restart' : 'reiniciar';
+          for (let count = 0; count < 2; count += 1) {
+            await controls(page).getByRole('button', { name: restartLabel, exact: true }).click();
+            await confirmation(page).getByRole('button', { name: restartLabel, exact: true }).click();
+          }
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await expect(page.locator('.ordem-last-attempt')).toBeVisible();
+          expect(await page.locator('.ordem-last-attempt').evaluate(element => {
+            const hud = element.closest('.ordem-hud');
+            return !hud || element.getBoundingClientRect().bottom <= hud.getBoundingClientRect().bottom;
+          })).toBe(true);
+          const hudBox = await page.locator('.ordem-hud').boundingBox();
+          const boardBox = await page.locator('.memory-game').boundingBox();
+          const controlsBox = await controls(page).boundingBox();
+          expect(hudBox.height).toBeLessThan(viewport.height * 0.65);
+          expect(hudBox.y + hudBox.height).toBeLessThanOrEqual(boardBox.y + 1);
+          expect(boardBox.y + boardBox.height).toBeLessThanOrEqual(controlsBox.y + 1);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+          expect(await page.locator('.ordem-attempt').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16 * scale / 100);
+          const snapshot = await page.locator('.memory-game').ariaSnapshot();
+          expect(snapshot).not.toContain('Memogato');
+          await page.screenshot({ path: testInfo.outputPath('ordem-playing.png'), fullPage: true });
+          await finishOrdem(page, true);
+          const panel = result(page).locator('.modal-panel');
+          expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+          await expect(result(page).getByRole('button', { name: locale === 'en' ? 'Back' : 'Voltar', exact: true })).toBeFocused();
+          await page.screenshot({ path: testInfo.outputPath('ordem-result.png'), fullPage: true });
+        });
+      });
+    }
+  }
+}
+
 async function used(page) {
   return page.evaluate(key => {
     const payload = JSON.parse(localStorage.getItem(key));

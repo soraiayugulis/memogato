@@ -94,8 +94,8 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   lastAttemptNotice.className = 'ordem-last-attempt';
   lastAttemptNotice.hidden = true;
   lastAttemptNotice.textContent = t('ordem.lastAttempt');
-  ordemHud.append(targetList, metricsRow, lastAttemptNotice);
-  board.before(ordemHud, roundNotice);
+  ordemHud.append(targetList, metricsRow);
+  board.before(ordemHud, lastAttemptNotice, roundNotice);
 
   const manager = createModalManager();
   const controls = document.createElement('div');
@@ -140,6 +140,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     clearInterval(hudTimer);
     hudTimer = null;
     ordemHud.hidden = true;
+    lastAttemptNotice.hidden = true;
     targetList.replaceChildren();
     targetSignature = '';
     document.body.classList.remove('tema-ordem');
