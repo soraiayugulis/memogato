@@ -1,14 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  LEVELS,
-  CARD_CATALOG,
-  selectLevelImages,
-  createDeck,
-  createGameState,
-  startRound,
-  selectCard
-} from '../scripts.js';
+import { LEVELS, CARD_CATALOG } from '../src/game/levels.js';
+import { selectLevelImages, createDeck } from '../src/game/deck.js';
+import { createGameState, startRound, selectCard } from '../src/game/memory-game.js';
 
 function seededRandom(seed) {
   let state = seed;

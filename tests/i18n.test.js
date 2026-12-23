@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { createI18n, LOCALES } from '../strings.js';
+import { createI18n, LOCALES } from '../src/i18n/i18n.js';
 
 test('SEQ-AC-18: sequence texts are translated and interpolate without missing keys', () => {
   const keys = ['back', 'attempt', 'violation', 'lastAttempt', 'exhausted',

@@ -1,24 +1,24 @@
 import {
   UNFLIP_DELAY_MS,
-  LEVELS,
   createGameState,
-  createDeck,
   selectCard,
   resolveMismatch,
   startRound,
   pauseRound,
-  resumeRound,
-  saveRound,
-  formatDuration
-} from './scripts.js';
-import { createChallengeSession } from './challenge-session.js';
-import { createDailyChallengeProgress } from './daily-challenge.js';
-import { createAchievementProgress } from './achievement-progress.js';
-import { createModal, createModalManager } from './modal.js';
-import { createRecordsModal } from './records-modal.js';
-import { createAchievementsModal } from './achievements-modal.js';
-import { createCardElement, waitForImage } from './card.js';
-import { createI18n } from './strings.js';
+  resumeRound
+} from './src/game/memory-game.js';
+import { LEVELS } from './src/game/levels.js';
+import { createDeck } from './src/game/deck.js';
+import { saveRound } from './src/rankings/ranking-storage.js';
+import { formatDuration } from './src/shared/format.js';
+import { createChallengeSession } from './src/challenges/challenge-session.js';
+import { createDailyChallengeProgress } from './src/daily/daily-progress.js';
+import { createAchievementProgress } from './src/achievements/achievement-progress.js';
+import { createModal, createModalManager } from './src/ui/modal.js';
+import { createRecordsModal } from './src/rankings/records-modal.js';
+import { createAchievementsModal } from './src/achievements/achievements-modal.js';
+import { createCardElement, waitForImage } from './src/ui/card.js';
+import { createI18n } from './src/i18n/i18n.js';
 
 function resolveStorage(storage) {
   if (storage !== undefined) return storage;

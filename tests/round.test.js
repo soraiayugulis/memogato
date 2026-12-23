@@ -8,7 +8,7 @@ import {
   startRound,
   pauseRound,
   resumeRound
-} from '../scripts.js';
+} from '../src/game/memory-game.js';
 
 function createCards() {
   return Array.from({ length: 12 }, (_, index) => ({

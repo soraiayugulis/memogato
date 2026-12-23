@@ -1,14 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  createDailyChallengeProgress,
-  dateKeyForLocalDate,
-  isValidDateKey,
-  isValidDailyPayload,
-  challengeForDateKey,
-  DAILY_CHALLENGES,
-  DAILY_STORAGE_KEY
-} from '../daily-challenge.js';
+import { CHALLENGES } from '../src/challenges/definitions.js';
+import { createDailyChallengeProgress, isValidDailyPayload, DAILY_STORAGE_KEY } from '../src/daily/daily-progress.js';
+import { dateKeyForLocalDate, isValidDateKey, challengeForDateKey } from '../src/daily/calendar.js';
 
 function memoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -342,7 +336,7 @@ test('clear removes only the date completion and persists when durable', () => {
 });
 
 test('triplet is registered with ruleVersion 1 and valid payload', () => {
-  assert.equal(DAILY_CHALLENGES.triplet.ruleVersion, 1);
+  assert.equal(CHALLENGES.triplet.ruleVersion, 1);
   assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'triplet', ruleVersion: 1 } } }), true);
   assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'triplet', ruleVersion: 2 } } }), false);
   assert.equal(isValidDailyPayload({ version: 1, completions: { '2026-12-14': { challengeId: 'trinca', ruleVersion: 1 } } }), false);

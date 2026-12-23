@@ -1,13 +1,9 @@
-import {
-  loadRankings,
-  clearRankings,
-  initialRankingsLevel,
-  formatDuration,
-  formatDate
-} from './scripts.js';
-import { createLevelTabs } from './level-tabs.js';
-import { createModal } from './modal.js';
-import { createI18n } from './strings.js';
+import { loadRankings, clearRankings } from './ranking-storage.js';
+import { initialRankingsLevel } from './ranking.js';
+import { formatDuration, formatDate } from '../shared/format.js';
+import { createLevelTabs } from '../ui/level-tabs.js';
+import { createModal } from '../ui/modal.js';
+import { createI18n } from '../i18n/i18n.js';
 
 export function createRecordsModal({ storage, i18n = createI18n('pt-BR'), onExit }) {
   const { t } = i18n;

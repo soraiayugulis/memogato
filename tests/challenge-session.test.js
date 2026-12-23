@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEcoSession, createChallengeSession } from '../challenge-session.js';
+import { createChallengeSession } from '../src/challenges/challenge-session.js';
 
 const ECO_CONFIG = Object.freeze({
   id: 'eco',
@@ -26,7 +26,7 @@ function seededRandom(seed = 42) {
 }
 
 function makeSession(overrides = {}) {
-  return createEcoSession({ config: ECO_CONFIG, random: seededRandom(), ...overrides });
+  return createChallengeSession({ config: ECO_CONFIG, random: seededRandom(), ...overrides });
 }
 
 function pairsOf(snapshot) {
@@ -51,12 +51,12 @@ function playAllPairs(session, startTs = 0) {
 }
 
 test('missing or invalid config fails explicitly', () => {
-  assert.throws(() => createEcoSession(), /config/);
-  assert.throws(() => createEcoSession({}), /config/);
-  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, id: 'outro' } }), /id/);
-  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, level: 'hard' } }), /level|pairCount/);
-  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, columns: 4 } }), /grid|fit/);
-  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, pairCount: 8 } }), /pairCount/);
+  assert.throws(() => createChallengeSession(), /config/);
+  assert.throws(() => createChallengeSession({}), /config/);
+  assert.throws(() => createChallengeSession({ config: { ...ECO_CONFIG, id: 'outro' } }), /id/);
+  assert.throws(() => createChallengeSession({ config: { ...ECO_CONFIG, level: 'hard' } }), /level|pairCount/);
+  assert.throws(() => createChallengeSession({ config: { ...ECO_CONFIG, columns: 4 } }), /grid|fit/);
+  assert.throws(() => createChallengeSession({ config: { ...ECO_CONFIG, pairCount: 8 } }), /pairCount/);
 });
 
 test('ECO-AC-01: session has 18 cards, 9 pairs, 2 instances and unique keys', () => {
@@ -70,8 +70,8 @@ test('ECO-AC-01: session has 18 cards, 9 pairs, 2 instances and unique keys', ()
 });
 
 test('ECO-AC-01: same random source produces same composition and order', () => {
-  const a = createEcoSession({ config: ECO_CONFIG, random: seededRandom(7) }).snapshot();
-  const b = createEcoSession({ config: ECO_CONFIG, random: seededRandom(7) }).snapshot();
+  const a = createChallengeSession({ config: ECO_CONFIG, random: seededRandom(7) }).snapshot();
+  const b = createChallengeSession({ config: ECO_CONFIG, random: seededRandom(7) }).snapshot();
   assert.deepEqual(a.order, b.order);
   assert.deepEqual(a.cards, b.cards);
 });

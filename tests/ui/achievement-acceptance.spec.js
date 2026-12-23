@@ -128,7 +128,7 @@ test('AB-26: imports and assets use the entry directory, no external network', a
   await page.getByRole('button', { name: 'minhas conquistas', exact: true }).click();
   await page.evaluate(() => document.fonts.ready);
   const base = new URL('.', page.url());
-  for (const name of ['achievements.js', 'achievement-progress.js', 'achievement-card.js']) {
+  for (const name of ['src/achievements/achievements.js', 'src/achievements/achievement-progress.js', 'src/achievements/achievement-card.js']) {
     expect(urls).toContain(new URL(name, base).href);
   }
   for (const asset of ['styles.css', 'img/memogato-crown.png', 'fonts/fredoka-400.woff2', 'fonts/fredoka-700.woff2']) {

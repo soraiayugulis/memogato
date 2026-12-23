@@ -1,7 +1,7 @@
 import { ACHIEVEMENTS } from './achievements.js';
 import { createAchievementCard, appendProgressWarning } from './achievement-card.js';
-import { createModal } from './modal.js';
-import { createI18n } from './strings.js';
+import { createModal } from '../ui/modal.js';
+import { createI18n } from '../i18n/i18n.js';
 
 export function createAchievementsModal({ achievementProgress, i18n = createI18n('pt-BR'), onExitAchievements, onExitVictory, onPlayAgain }) {
   const { t } = i18n;
