@@ -10,11 +10,11 @@ const confirmAction = (page, label) => confirmation(page).getByRole('button', { 
 const resultModal = page => page.locator('.modal-overlay.modal-eco-result');
 
 for (const locale of ['pt-BR', 'en']) {
-  test.describe(`instruções diárias em ${locale}`, () => {
+  test.describe(`daily instructions in ${locale}`, () => {
     test.use({ locale });
-    for (const { id, pairs, topics } of [{ id: 'eco', pairs: 9, topics: 2 }, { id: 'escuridao', pairs: 6, topics: 1 }, { id: 'ordem', pairs: 9, topics: 3 }]) {
-      test(`${id}: texto curto, cancelamento sem efeitos e confirmação única`, async ({ page }, testInfo) => {
-        await page.goto(`/index.html?desafio=${id}`);
+    for (const { id, pairs, topics } of [{ id: 'eco', pairs: 9, topics: 2 }, { id: 'darkness', pairs: 6, topics: 1 }, { id: 'sequence', pairs: 9, topics: 3 }]) {
+      test(`${id}: short text, effect-free cancellation and single confirmation`, async ({ page }, testInfo) => {
+        await page.goto(`/index.html?challenge=${id}`);
         const button = fab(page);
         const instructions = page.locator('.modal-challenge-instructions');
         const begin = instructions.getByRole('button', { name: locale === 'en' ? 'Start' : 'Começar', exact: true });
@@ -30,7 +30,7 @@ for (const locale of ['pt-BR', 'en']) {
         const text = await instructions.locator('.modal-body').innerText();
         expect(text.length).toBeLessThan(280);
         expect(text).toContain(String(pairs));
-        if (id === 'ordem') {
+        if (id === 'sequence') {
           expect(text).toContain('20 s');
           expect(text).toContain('X');
           expect(text).toContain(locale === 'en' ? '3 attempts per day.' : '3 tentativas por dia.');
@@ -66,7 +66,7 @@ for (const locale of ['pt-BR', 'en']) {
         await expect(instructions).toBeHidden();
         const after = await saved();
         expect(after[0]).toBe(before[0]);
-        if (id === 'ordem') {
+        if (id === 'sequence') {
           expect(Object.values(JSON.parse(after[1]).attempts).map(entry => entry.used)).toEqual([1]);
         } else expect(after[1]).toBe(before[1]);
       });
@@ -74,8 +74,8 @@ for (const locale of ['pt-BR', 'en']) {
   });
 }
 
-test('instruções dev acompanham o desafio selecionado e devolvem foco ao atalho de origem', async ({ page }) => {
-  await page.goto('/index.html?dev=1&desafio=ordem');
+test('dev instructions follow the selected challenge and return focus to the origin shortcut', async ({ page }) => {
+  await page.goto('/index.html?dev=1&challenge=sequence');
   const instructions = page.locator('.modal-challenge-instructions');
   const eco = startModal(page).getByRole('button', { name: 'desafio eco', exact: true });
   await eco.click();
@@ -90,7 +90,7 @@ test('instruções dev acompanham o desafio selecionado e devolvem foco ao atalh
   await expect(cards(page)).toHaveCount(12);
 });
 
-test('instruções revalidam oferta e conclusão antes de preparar a partida', async ({ page }) => {
+test('instructions revalidate offer and completion before preparing the round', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 0, 1, 23, 59) });
   const fronts = [];
   page.on('request', request => {
@@ -107,7 +107,7 @@ test('instruções revalidam oferta e conclusão antes de preparar a partida', a
   expect(fronts).toEqual([]);
   await fab(page).click();
   await page.evaluate(() => {
-    localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { '2026-01-02': { challengeId: 'escuridao', ruleVersion: 1 } } }));
+    localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { '2026-01-02': { challengeId: 'darkness', ruleVersion: 1 } } }));
   });
   await instructions.getByRole('button', { name: 'Começar', exact: true }).click();
   await expect(fab(page)).toBeDisabled();
@@ -116,7 +116,7 @@ test('instruções revalidam oferta e conclusão antes de preparar a partida', a
 });
 
 async function startEco(page) {
-  await page.goto('/index.html?desafio=eco');
+  await page.goto('/index.html?challenge=eco');
   await expect(fab(page)).toBeVisible();
   await fab(page).click();
   await beginChallenge(page);
@@ -145,8 +145,8 @@ function todayKeySeed() {
   })()`;
 }
 
-test('FAB habilitado informa desafio disponível e fica após as ações existentes', async ({ page }) => {
-  await page.goto('/index.html?desafio=eco');
+test('enabled FAB reports the available challenge and sits after the existing actions', async ({ page }) => {
+  await page.goto('/index.html?challenge=eco');
   await expect(fab(page)).toBeVisible();
   await expect(fab(page)).toBeEnabled();
   await expect(fab(page)).toHaveText('desafio eco');
@@ -161,16 +161,16 @@ test('FAB habilitado informa desafio disponível e fica após as ações existen
   expect(box.height).toBeGreaterThanOrEqual(44);
 });
 
-test('FAB desabilitado informa conclusão do dia e sai da navegação sequencial', async ({ page }) => {
+test('disabled FAB reports the day completion and leaves sequential navigation', async ({ page }) => {
   await page.addInitScript(todayKeySeed());
-  await page.goto('/index.html?desafio=eco');
+  await page.goto('/index.html?challenge=eco');
   await expect(fab(page)).toBeVisible();
   await expect(fab(page)).toBeDisabled();
   await expect(fab(page)).toHaveText('concluído hoje');
   await expect(cards(page)).toHaveCount(0);
 });
 
-test('confirmar instruções inicia partida eco com 18 cartas em grid 6x3', async ({ page }) => {
+test('confirming instructions starts an eco round with 18 cards on a 6x3 grid', async ({ page }) => {
   await startEco(page);
   await expect(startModal(page)).toBeHidden();
   const grid = await page.locator('.memory-game').evaluate(el => ({
@@ -183,8 +183,8 @@ test('confirmar instruções inicia partida eco com 18 cartas em grid 6x3', asyn
   for (const group of groups) expect(group).toHaveLength(2);
 });
 
-test('duplo toque no FAB inicia apenas uma sessão', async ({ page }) => {
-  await page.goto('/index.html?desafio=eco');
+test('double-tapping the FAB starts only one session', async ({ page }) => {
+  await page.goto('/index.html?challenge=eco');
   await fab(page).dispatchEvent('click');
   await fab(page).dispatchEvent('click');
   await expect(page.getByRole('dialog')).toHaveCount(1);
@@ -193,7 +193,7 @@ test('duplo toque no FAB inicia apenas uma sessão', async ({ page }) => {
   await expect(cards(page)).toHaveCount(18);
 });
 
-test('ECO-AC-24: mismatch observa 1000ms, move/fecha e troca na conclusão', async ({ page }) => {
+test('ECO-AC-24: mismatch observes 1000ms, moves/closes and swaps on resolution', async ({ page }) => {
   await page.clock.install();
   await startEco(page);
   const groups = await pairGroups(page);
@@ -233,7 +233,7 @@ test('ECO-AC-24: mismatch observa 1000ms, move/fecha e troca na conclusão', asy
   expect((await classes())[third]).toContain('flip');
 });
 
-test('ECO-AC-15: movimento reduzido fecha/troca em 1000ms e libera só em 1500ms', async ({ page }) => {
+test('ECO-AC-15: reduced motion closes/swaps in 1000ms and releases only at 1500ms', async ({ page }) => {
   await page.clock.install();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await startEco(page);
@@ -255,7 +255,7 @@ test('ECO-AC-15: movimento reduzido fecha/troca em 1000ms e libera só em 1500ms
   expect(await cards(page).nth(third).evaluate(el => el.className)).toContain('flip');
 });
 
-test('match eco usa feedback convencional e mantém par aberto', async ({ page }) => {
+test('eco match uses conventional feedback and keeps the pair open', async ({ page }) => {
   await startEco(page);
   const [[first, second]] = await pairGroups(page);
   await cards(page).nth(first).dispatchEvent('click');
@@ -265,7 +265,7 @@ test('match eco usa feedback convencional e mantém par aberto', async ({ page }
   await expect(page.locator('.memory-card.matched')).toHaveCount(2);
 });
 
-test('restart eco restaura o tabuleiro inicial fechado', async ({ page }) => {
+test('eco restart restores the initial face-down board', async ({ page }) => {
   await page.clock.install();
   await startEco(page);
   const initial = await cardIdentities(page);
@@ -279,7 +279,7 @@ test('restart eco restaura o tabuleiro inicial fechado', async ({ page }) => {
   await expect(page.locator('.memory-card.flip')).toHaveCount(0);
 });
 
-test('desistir do eco volta à inicial sem gravar conclusão nem rankings', async ({ page }) => {
+test('giving up on eco returns to start without writing completion or rankings', async ({ page }) => {
   await startEco(page);
   await cards(page).first().click();
   await controls(page).getByRole('button', { name: 'desistir' }).click();
@@ -294,7 +294,7 @@ test('desistir do eco volta à inicial sem gravar conclusão nem rankings', asyn
   ])).toEqual([null, null, null]);
 });
 
-test('vitória grava o dia, exibe resumo e desabilita o FAB; rankings e conquistas intactos', async ({ page }) => {
+test('win writes the day, shows summary and disables the FAB; rankings and achievements intact', async ({ page }) => {
   await page.clock.install();
   await startEco(page);
   await finishEco(page, await pairGroups(page));
@@ -322,11 +322,11 @@ test('vitória grava o dia, exibe resumo e desabilita o FAB; rankings e conquist
   ])).toEqual([null, null]);
 });
 
-test('conclusão persistida mantém FAB desabilitado ao reabrir; outra data reabilita', async ({ browser }) => {
+test('persisted completion keeps the FAB disabled on reopen; another date re-enables it', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.addInitScript(todayKeySeed());
-  await page.goto('/index.html?desafio=eco');
+  await page.goto('/index.html?challenge=eco');
   await expect(fab(page)).toBeDisabled();
   await context.close();
 
@@ -335,23 +335,23 @@ test('conclusão persistida mantém FAB desabilitado ao reabrir; outra data reab
   await page2.addInitScript(`(() => {
     localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { '2000-01-01': { challengeId: 'eco', ruleVersion: 1 } } }));
   })()`);
-  await page2.goto('/index.html?desafio=eco');
+  await page2.goto('/index.html?challenge=eco');
   await expect(fab(page2)).toBeEnabled();
   await context2.close();
 });
 
-test('payload inválido permanece inalterado e resumo avisa memória temporária', async ({ page }) => {
+test('invalid payload stays unchanged and the summary warns of temporary memory', async ({ page }) => {
   await page.clock.install();
-  await page.addInitScript(`localStorage.setItem('memogato.daily.v1', '{lixo inválido')`);
+  await page.addInitScript(`localStorage.setItem('memogato.daily.v1', 'invalid garbage')`);
   await startEco(page);
   await finishEco(page, await pairGroups(page));
   await expect(resultModal(page).locator('.modal-body')).toContainText(/não foi salv|memória/i);
-  expect(await page.evaluate(() => localStorage.getItem('memogato.daily.v1'))).toBe('{lixo inválido');
+  expect(await page.evaluate(() => localStorage.getItem('memogato.daily.v1'))).toBe('invalid garbage');
 });
 
-test('falha de imagem no preload volta à inicial com aviso e acesso preservado', async ({ page }) => {
+test('image failure on preload returns to start with a warning and preserved access', async ({ page }) => {
   await page.route('**/img/memogato-back.jpeg', route => route.abort());
-  await page.goto('/index.html?desafio=eco');
+  await page.goto('/index.html?challenge=eco');
   await fab(page).click();
   await beginChallenge(page);
   await expect(startModal(page)).toBeVisible();
@@ -361,7 +361,7 @@ test('falha de imagem no preload volta à inicial com aviso e acesso preservado'
   expect(await page.evaluate(() => localStorage.getItem('memogato.daily.v1'))).toBeNull();
 });
 
-test('confirmação pausa métricas mas não a resolução de mismatch', async ({ page }) => {
+test('confirmation pauses metrics but not the mismatch resolution', async ({ page }) => {
   await page.clock.install();
   await startEco(page);
   const groups = await pairGroups(page);
@@ -375,9 +375,9 @@ test('confirmação pausa métricas mas não a resolução de mismatch', async (
 });
 
 for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
-  test(`ECO-AC-29: FAB e controles não cobrem ações nem cartas em ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  test(`ECO-AC-29: FAB and controls do not cover actions or cards at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto('/index.html?desafio=eco');
+    await page.goto('/index.html?challenge=eco');
     const fabBox = await fab(page).boundingBox();
     expect(fabBox.width).toBeGreaterThanOrEqual(44);
     expect(fabBox.height).toBeGreaterThanOrEqual(44);
@@ -401,7 +401,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }
   });
 }
 
-test('ECO-AC-30: carta fechada do eco não expõe identidade na árvore acessível', async ({ page }) => {
+test('ECO-AC-30: eco face-down card does not expose identity in the accessible tree', async ({ page }) => {
   await startEco(page);
   const alts = await page.locator('.memory-card .front-face').evaluateAll(imgs => imgs.map(img => img.getAttribute('alt')));
   expect(alts.every(alt => alt === '')).toBe(true);
@@ -409,7 +409,7 @@ test('ECO-AC-30: carta fechada do eco não expõe identidade na árvore acessív
   expect(await page.evaluate(() => document.querySelector('.memory-card').tabIndex)).toBe(-1);
 });
 
-test('build inclui os módulos do desafio no pacote web', async ({ request }) => {
+test('build includes the challenge modules in the web package', async ({ request }) => {
   for (const file of ['challenge-session.js', 'daily-challenge.js']) {
     const response = await request.get(`/${file}`);
     expect(response.ok()).toBe(true);

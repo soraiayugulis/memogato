@@ -30,7 +30,7 @@ async function seedRecords(page) {
   });
 }
 
-test('diálogo inicial nomeado, título focado e IDs únicos em todas as modais', async ({ page }) => {
+test('named initial dialog, focused title and unique IDs across all modals', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(page.getByRole('dialog', { name: 'vamos jogar!', exact: true })).toBeVisible();
@@ -49,7 +49,7 @@ test('diálogo inicial nomeado, título focado e IDs únicos em todas as modais'
   await expect(title(page, 'start')).toHaveCSS('outline-style', 'none');
 });
 
-test('Tab e Shift+Tab contêm foco na inicial; Escape e clique no fundo não fecham', async ({ page }) => {
+test('Tab and Shift+Tab contain focus on the initial screen; Escape and backdrop click do not close', async ({ page }) => {
   await page.goto('/index.html');
   await expect(title(page, 'start')).toBeFocused();
   await page.keyboard.press('Tab');
@@ -73,7 +73,7 @@ test('Tab e Shift+Tab contêm foco na inicial; Escape e clique no fundo não fec
 });
 
 for (const method of ['Escape', 'voltar']) {
-  test(`seleção retorna à origem com ${method}, sem iniciar partida`, async ({ page }) => {
+  test(`selection returns to origin with ${method}, without starting a round`, async ({ page }) => {
     await page.goto('/index.html');
     await button(page, 'start', 'começar').click();
     await expect(title(page, 'level')).toBeFocused();
@@ -89,7 +89,7 @@ for (const method of ['Escape', 'voltar']) {
   });
 }
 
-test('recordes respeitam tab roving, botão desabilitado e retorno à ação de origem', async ({ page }) => {
+test('records respect tab roving, disabled button and return to the origin action', async ({ page }) => {
   await page.goto('/index.html');
   for (let cycle = 0; cycle < 3; cycle += 1) {
     await button(page, 'start', 'meus recordes').click();
@@ -110,7 +110,7 @@ test('recordes respeitam tab roving, botão desabilitado e retorno à ação de 
   }
 });
 
-test('confirmação recalcula controles e Escape cancela sem sair de recordes', async ({ page }) => {
+test('confirmation recalculates controls and Escape cancels without leaving records', async ({ page }) => {
   await seedRecords(page);
   await page.goto('/index.html');
   await button(page, 'start', 'meus recordes').click();
@@ -126,7 +126,7 @@ test('confirmação recalcula controles e Escape cancela sem sair de recordes', 
   await expect(modal(page, 'records')).toBeVisible();
 });
 
-test('confirmação usa o nível da aba inicial quando não é médio', async ({ page }) => {
+test('confirmation uses the initial tab level when it is not medium', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('memogato.rankings', JSON.stringify({
       easy: [{ date: '2026-12-07T10:00:00.000Z', attempts: 10, durationMs: 5000 }], medium: [], hard: []
@@ -142,7 +142,7 @@ test('confirmação usa o nível da aba inicial quando não é médio', async ({
   await expect(button(page, 'records', 'limpar este nível')).toBeDisabled();
 });
 
-test('confirmação aceita devolve foco à aba quando limpar fica desabilitado', async ({ page }) => {
+test('accepted confirmation returns focus to the tab when clear becomes disabled', async ({ page }) => {
   await seedRecords(page);
   await page.goto('/index.html');
   await button(page, 'start', 'meus recordes').click();
@@ -154,7 +154,7 @@ test('confirmação aceita devolve foco à aba quando limpar fica desabilitado',
   await expect(button(page, 'records', 'voltar')).toBeFocused();
 });
 
-test('fundo fica inerte e tentativas de foco externo não escapam do diálogo', async ({ page }) => {
+test('background stays inert and external focus attempts do not escape the dialog', async ({ page }) => {
   await page.goto('/index.html');
   expect(await page.locator('.game-header, .game-container, .site-footer').evaluateAll(elements =>
     elements.every(el => el.inert))).toBe(true);
@@ -170,7 +170,7 @@ test('fundo fica inerte e tentativas de foco externo não escapam do diálogo', 
   expect(await title(page, 'start').evaluate(el => Boolean(el.closest('[inert], [aria-hidden="true"]')))).toBe(false);
 });
 
-test('sem controles habilitados, Tab e Shift+Tab mantêm foco no título', async ({ page }) => {
+test('with no enabled controls, Tab and Shift+Tab keep focus on the title', async ({ page }) => {
   await page.goto('/index.html');
   await modal(page, 'start').locator('button').evaluateAll(elements => {
     elements.forEach(el => { el.disabled = true; });
@@ -181,7 +181,7 @@ test('sem controles habilitados, Tab e Shift+Tab mantêm foco no título', async
   await expect(title(page, 'start')).toBeFocused();
 });
 
-test('iniciar partida libera o fundo e não deixa foco em conteúdo oculto', async ({ page }) => {
+test('starting a round releases the background and leaves no focus on hidden content', async ({ page }) => {
   await page.goto('/index.html');
   await playEasy(page);
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -192,7 +192,7 @@ test('iniciar partida libera o fundo e não deixa foco em conteúdo oculto', asy
 });
 
 for (const action of ['Escape', 'voltar', 'mais uma vez!']) {
-  test(`vitória isola tabuleiro e navega por ${action} sem perder o foco`, async ({ page }) => {
+  test(`win isolates the board and navigates via ${action} without losing focus`, async ({ page }) => {
     await page.goto('/index.html');
     await win(page);
     await expect(page.getByRole('dialog', { name: 'muito bem!', exact: true })).toBeVisible();

@@ -30,12 +30,12 @@ function resolveStorage(storage) {
 }
 
 const ECO_CONFIG = Object.freeze({ id: 'eco', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
-const ESCURIDAO_CONFIG = Object.freeze({ id: 'escuridao', rows: 3, columns: 4, pairCount: 6 });
-const ORDEM_CONFIG = Object.freeze({ id: 'ordem', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
+const DARKNESS_CONFIG = Object.freeze({ id: 'darkness', rows: 3, columns: 4, pairCount: 6 });
+const SEQUENCE_CONFIG = Object.freeze({ id: 'sequence', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
 const TRIPLET_CONFIG = Object.freeze({ id: 'triplet', groupCount: 6, rows: 6, columns: 3 });
-const CHALLENGE_CONFIGS = Object.freeze({ eco: ECO_CONFIG, escuridao: ESCURIDAO_CONFIG, ordem: ORDEM_CONFIG, triplet: TRIPLET_CONFIG });
-const CHALLENGE_BACK_IMAGES = Object.freeze({ escuridao: 'img/memogato-back-black.jpeg' });
-const ESCURIDAO_THEME_CLASS = 'tema-escuridao';
+const CHALLENGE_CONFIGS = Object.freeze({ eco: ECO_CONFIG, darkness: DARKNESS_CONFIG, sequence: SEQUENCE_CONFIG, triplet: TRIPLET_CONFIG });
+const CHALLENGE_BACK_IMAGES = Object.freeze({ darkness: 'img/memogato-back-black.jpeg' });
+const DARKNESS_THEME_CLASS = 'theme-darkness';
 const ECO_OBSERVE_MS = 1000;
 const ECO_RESOLVE_MS = 500;
 
@@ -46,8 +46,8 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   const achievementProgress = createAchievementProgress({ storage });
   const devParams = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
   const devMode = devParams.get('dev') === '1';
-  const daily = createDailyChallengeProgress({ storage, now, challengeOverride: devParams.get('desafio') });
-  if (devParams.get('limpar-diario') === '1') daily.clear(daily.currentDateKey());
+  const daily = createDailyChallengeProgress({ storage, now, challengeOverride: devParams.get('challenge') });
+  if (devParams.get('clear-daily') === '1') daily.clear(daily.currentDateKey());
   let achievementRound = null;
   const board = document.querySelector('.memory-game');
   board.setAttribute('aria-label', t('app.boardLabel'));
@@ -71,33 +71,33 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   let pendingChallenge = null;
   let midnightTimer = null;
   const roundNotice = document.createElement('p');
-  roundNotice.className = 'ordem-notice';
+  roundNotice.className = 'sequence-notice';
   roundNotice.setAttribute('role', 'status');
   roundNotice.hidden = true;
   let hudTimer = null;
   let targetSignature = '';
   let pendingChallengeResult = null;
   const unsavedResults = new Map();
-  const ordemHud = document.createElement('section');
-  ordemHud.className = 'ordem-hud';
-  ordemHud.hidden = true;
+  const sequenceHud = document.createElement('section');
+  sequenceHud.className = 'sequence-hud';
+  sequenceHud.hidden = true;
   const targetList = document.createElement('ol');
-  targetList.className = 'ordem-targets';
-  targetList.setAttribute('aria-label', t('ordem.sequence'));
+  targetList.className = 'sequence-targets';
+  targetList.setAttribute('aria-label', t('sequence.targets'));
   const metricsRow = document.createElement('div');
-  metricsRow.className = 'ordem-metrics';
-  const [attemptLabel, movesLabel, timeLabel] = ['ordem-attempt', 'ordem-moves', 'ordem-time'].map(className => {
+  metricsRow.className = 'sequence-metrics';
+  const [attemptLabel, movesLabel, timeLabel] = ['sequence-attempt', 'sequence-moves', 'sequence-time'].map(className => {
     const element = document.createElement('span');
     element.className = className;
     metricsRow.appendChild(element);
     return element;
   });
   const lastAttemptNotice = document.createElement('p');
-  lastAttemptNotice.className = 'ordem-last-attempt';
+  lastAttemptNotice.className = 'sequence-last-attempt';
   lastAttemptNotice.hidden = true;
-  lastAttemptNotice.textContent = t('ordem.lastAttempt');
-  ordemHud.append(targetList, metricsRow);
-  board.before(ordemHud, lastAttemptNotice, roundNotice);
+  lastAttemptNotice.textContent = t('sequence.lastAttempt');
+  sequenceHud.append(targetList, metricsRow);
+  board.before(sequenceHud, lastAttemptNotice, roundNotice);
 
   const manager = createModalManager();
   const controls = document.createElement('div');
@@ -142,11 +142,11 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     roundNotice.textContent = '';
     clearInterval(hudTimer);
     hudTimer = null;
-    ordemHud.hidden = true;
+    sequenceHud.hidden = true;
     lastAttemptNotice.hidden = true;
     targetList.replaceChildren();
     targetSignature = '';
-    document.body.classList.remove('tema-ordem');
+    document.body.classList.remove('theme-sequence');
     clearChallengeTimers();
     state = null;
     currentLevel = null;
@@ -154,7 +154,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     logicCards = [];
     metadataByKey = new Map();
     metadataByElement = new Map();
-    document.body.classList.remove(ESCURIDAO_THEME_CLASS);
+    document.body.classList.remove(DARKNESS_THEME_CLASS);
     board.replaceChildren();
   }
 
@@ -176,14 +176,14 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     const offeredId = daily.offeredChallengeId();
     const status = daily.admissionStatus(daily.currentDateKey(), offeredId);
     fab.disabled = !devMode && !status.available && status.reason !== 'storage';
-    fab.textContent = status.reason === 'exhausted' && !devMode ? t('ordem.exhausted')
+    fab.textContent = status.reason === 'exhausted' && !devMode ? t('sequence.exhausted')
       : status.reason === 'completed' && !devMode ? t('challenge.fab.done')
         : t('challenge.fab.available', { name: t(`challenge.name.${offeredId}`) });
     pendingSaveActions.replaceChildren(...[...unsavedResults.values()].map(context => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'modal-button';
-      button.textContent = t('ordem.saveAgain');
+      button.textContent = t('sequence.saveAgain');
       button.addEventListener('click', () => {
         pendingChallengeResult = context;
         renderChallengeResult();
@@ -226,7 +226,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
 
     const level = LEVELS[levelId];
     const deck = createDeck(levelId, random);
-    document.body.classList.remove(ESCURIDAO_THEME_CLASS);
+    document.body.classList.remove(DARKNESS_THEME_CLASS);
     const elements = deck.map(card => createCardElement(card, t));
 
     try {
@@ -358,7 +358,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   notice.hidden = true;
   startModal.body.appendChild(notice);
   const pendingSaveActions = document.createElement('div');
-  pendingSaveActions.className = 'ordem-pending-saves';
+  pendingSaveActions.className = 'sequence-pending-saves';
   startModal.body.appendChild(pendingSaveActions);
 
   const fab = document.createElement('button');
@@ -428,11 +428,11 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     title: t('challenge.result.title'),
     actions: [
       { label: t('nav.back'), primary: true, onClick: () => goToStart() },
-      { label: t('ordem.again'), onClick: () => {
+      { label: t('sequence.again'), onClick: () => {
         if (view !== 'eco-result' || pendingChallengeResult?.result.status !== 'failed') return;
-        enterChallenge('ordem');
+        enterChallenge('sequence');
       } },
-      { label: t('ordem.saveAgain'), onClick: retryChallengeSave }
+      { label: t('sequence.saveAgain'), onClick: retryChallengeSave }
     ]
   });
   challengeResultModal.actionButtons.slice(1).forEach(button => { button.hidden = true; });
@@ -443,32 +443,32 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   }
 
   function updateChallengeControls() {
-    if (challengeId !== 'ordem' || !challengeSession) return;
-    const status = daily.admissionStatus(daily.currentDateKey(), 'ordem');
+    if (challengeId !== 'sequence' || !challengeSession) return;
+    const status = daily.admissionStatus(daily.currentDateKey(), 'sequence');
     restartButton.disabled = !devMode && ['exhausted', 'completed'].includes(status.reason);
     lastAttemptNotice.hidden = devMode || status.used < 3 || status.reason === 'completed';
   }
 
   function renderOrderHud(snapshot = challengeSession?.snapshot()) {
-    if (challengeId !== 'ordem' || !snapshot) return;
-    ordemHud.hidden = false;
-    attemptLabel.textContent = t('ordem.attempt', { n: challengeAttempt });
-    movesLabel.textContent = t('ordem.movesValue', { n: snapshot.attempts });
-    timeLabel.textContent = t('ordem.timeValue', { duration: formatDuration(snapshot.totalMs) });
+    if (challengeId !== 'sequence' || !snapshot) return;
+    sequenceHud.hidden = false;
+    attemptLabel.textContent = t('sequence.attempt', { n: challengeAttempt });
+    movesLabel.textContent = t('sequence.movesValue', { n: snapshot.attempts });
+    timeLabel.textContent = t('sequence.timeValue', { duration: formatDuration(snapshot.totalMs) });
     const signature = JSON.stringify(snapshot.targets);
     if (signature === targetSignature) return;
     targetSignature = signature;
     targetList.replaceChildren(...snapshot.targets.map((target, index) => {
       const item = document.createElement('li');
-      item.className = 'ordem-target';
+      item.className = 'sequence-target';
       item.dataset.pairId = target.pairId;
       item.dataset.status = target.status;
       const next = target.pairId === snapshot.nextTargetId;
       if (next) item.setAttribute('aria-current', 'step');
       const card = snapshot.cards.find(card => card.pairId === target.pairId);
       const name = t('card.frontAlt', { letter: card.imageId.split('-').pop().toUpperCase() });
-      item.setAttribute('aria-label', t('ordem.targetLabel', {
-        position: index + 1, name, status: t(next ? 'ordem.target.next' : `ordem.target.${target.status}`)
+      item.setAttribute('aria-label', t('sequence.targetLabel', {
+        position: index + 1, name, status: t(next ? 'sequence.target.next' : `sequence.target.${target.status}`)
       }));
       const image = document.createElement('img');
       image.src = `img/${card.imageId}.jpeg`;
@@ -489,8 +489,8 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   }
 
   function showAdmissionError(reason) {
-    notice.textContent = t(reason === 'exhausted' ? 'ordem.exhausted'
-      : reason === 'completed' ? 'challenge.fab.done' : reason === 'changed' ? 'ordem.dayChanged' : 'ordem.storageError');
+    notice.textContent = t(reason === 'exhausted' ? 'sequence.exhausted'
+      : reason === 'completed' ? 'challenge.fab.done' : reason === 'changed' ? 'sequence.dayChanged' : 'sequence.storageError');
     notice.hidden = false;
     goToStart();
   }
@@ -524,10 +524,10 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     const elementByKey = new Map(initial.cards.map(card => [card.key, createCardElement(card, t, backSrc)]));
     elementByKey.forEach(element => {
       element.querySelector('.front-face').alt = '';
-      if (offeredId === 'ordem') {
+      if (offeredId === 'sequence') {
         element.tabIndex = 0;
         element.setAttribute('role', 'button');
-        element.setAttribute('aria-label', t('ordem.cardHidden'));
+        element.setAttribute('aria-label', t('sequence.cardHidden'));
       }
     });
 
@@ -555,8 +555,8 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
 
     board.style.setProperty('--grid-cols', config.columns);
     board.style.setProperty('--grid-rows', config.rows);
-    document.body.classList.toggle(ESCURIDAO_THEME_CLASS, offeredId === 'escuridao');
-    document.body.classList.toggle('tema-ordem', offeredId === 'ordem');
+    document.body.classList.toggle(DARKNESS_THEME_CLASS, offeredId === 'darkness');
+    document.body.classList.toggle('theme-sequence', offeredId === 'sequence');
     board.replaceChildren(...initial.order.map(key => elementByKey.get(key)));
     cardMetadata = initial.order.map(key => ({
       element: elementByKey.get(key),
@@ -575,20 +575,20 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     challengeId = config.id;
     roundNotice.hidden = true;
     updateChallengeControls();
-    if (offeredId === 'ordem') startOrderHud();
+    if (offeredId === 'sequence') startOrderHud();
     setView(VIEW.PLAYING);
-    if (offeredId === 'ordem') metadataByKey.get(initial.order[0]).element.focus();
+    if (offeredId === 'sequence') metadataByKey.get(initial.order[0]).element.focus();
   }
 
   function restartChallengeRound() {
-    if (challengeId === 'ordem') {
+    if (challengeId === 'sequence') {
       const dateKey = daily.currentDateKey();
-      const admission = daily.consumeAttempt(dateKey, 'ordem', `restart-${++admissionSequence}`, { bypass: devMode });
+      const admission = daily.consumeAttempt(dateKey, 'sequence', `restart-${++admissionSequence}`, { bypass: devMode });
       if (!admission.admitted) {
         manager.showOnly(null);
         setView(VIEW.PLAYING);
         challengeSession.resume();
-        roundNotice.textContent = t(admission.reason === 'exhausted' ? 'ordem.exhausted' : 'ordem.restartError');
+        roundNotice.textContent = t(admission.reason === 'exhausted' ? 'sequence.exhausted' : 'sequence.restartError');
         roundNotice.hidden = false;
         updateChallengeControls();
         quitButton.focus();
@@ -605,13 +605,13 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     cardMetadata.forEach(({ element }) => {
       element.classList.remove('flip', 'matched', 'eco-swapping');
       element.style.translate = '';
-      if (challengeId === 'ordem') {
+      if (challengeId === 'sequence') {
         element.tabIndex = 0;
-        element.setAttribute('aria-label', t('ordem.cardHidden'));
+        element.setAttribute('aria-label', t('sequence.cardHidden'));
       }
     });
     renderChallengeBoard();
-    if (challengeId === 'ordem') startOrderHud();
+    if (challengeId === 'sequence') startOrderHud();
     manager.showOnly(null);
     setView(VIEW.PLAYING);
     (restartButton.disabled ? quitButton : restartButton).focus();
@@ -674,30 +674,30 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
       keys.forEach(key => {
         const element = metadataByKey.get(key)?.element;
         element?.classList.remove('flip');
-        if (challengeId === 'ordem') element?.setAttribute('aria-label', t('ordem.cardHidden'));
+        if (challengeId === 'sequence') element?.setAttribute('aria-label', t('sequence.cardHidden'));
       });
     }, UNFLIP_DELAY_MS));
   }
 
   function renderChallengeResult() {
     const { result, persisted } = pendingChallengeResult;
-    const ordem = result.challengeId === 'ordem';
-    challengeResultModal.overlay.classList.toggle('modal-ordem-result', ordem);
-    challengeResultModal.titleElement.textContent = t(result.status === 'failed' ? 'ordem.failure'
-      : ordem ? 'ordem.success' : 'challenge.result.title');
+    const isSequenceResult = result.challengeId === 'sequence';
+    challengeResultModal.overlay.classList.toggle('modal-sequence-result', isSequenceResult);
+    challengeResultModal.titleElement.textContent = t(result.status === 'failed' ? 'sequence.failure'
+      : isSequenceResult ? 'sequence.success' : 'challenge.result.title');
     challengeResultModal.body.replaceChildren();
-    if (ordem) {
+    if (isSequenceResult) {
       const summary = document.createElement('dl');
-      summary.className = 'ordem-summary';
+      summary.className = 'sequence-summary';
       const fields = [
-        ['ordem.playTime', formatDuration(result.durationMs)],
-        ['ordem.penalties', `+${formatDuration(result.penaltyMs)} · ${result.violations} X`],
-        ['ordem.totalTime', formatDuration(result.totalMs)],
-        ['ordem.moves', String(result.attempts)]
+        ['sequence.playTime', formatDuration(result.durationMs)],
+        ['sequence.penalties', `+${formatDuration(result.penaltyMs)} · ${result.violations} X`],
+        ['sequence.totalTime', formatDuration(result.totalMs)],
+        ['sequence.moves', String(result.attempts)]
       ];
       fields.forEach(([label, value]) => {
         const row = document.createElement('div');
-        if (label === 'ordem.totalTime') row.className = 'ordem-summary-total';
+        if (label === 'sequence.totalTime') row.className = 'sequence-summary-total';
         const term = document.createElement('dt');
         term.textContent = t(label);
         const detail = document.createElement('dd');
@@ -706,9 +706,9 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
         summary.appendChild(row);
       });
       challengeResultModal.body.appendChild(summary);
-      if (result.status === 'failed' && daily.admissionStatus(daily.currentDateKey(), 'ordem').reason === 'exhausted') {
+      if (result.status === 'failed' && daily.admissionStatus(daily.currentDateKey(), 'sequence').reason === 'exhausted') {
         const exhausted = document.createElement('p');
-        exhausted.textContent = t('ordem.exhausted');
+        exhausted.textContent = t('sequence.exhausted');
         challengeResultModal.body.appendChild(exhausted);
       }
     } else {
@@ -720,12 +720,12 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
       const warning = document.createElement('p');
       warning.className = 'eco-result-warning';
       warning.setAttribute('role', 'status');
-      warning.textContent = t(ordem ? 'ordem.notSaved' : 'challenge.result.notSaved');
+      warning.textContent = t(isSequenceResult ? 'sequence.notSaved' : 'challenge.result.notSaved');
       challengeResultModal.body.appendChild(warning);
     }
-    const canReplay = devMode || daily.admissionStatus(daily.currentDateKey(), 'ordem').available;
-    challengeResultModal.actionButtons[0].textContent = t(ordem ? 'ordem.back' : 'nav.back');
-    challengeResultModal.actionButtons[1].hidden = !ordem || result.status !== 'failed' || !canReplay;
+    const canReplay = devMode || daily.admissionStatus(daily.currentDateKey(), 'sequence').available;
+    challengeResultModal.actionButtons[0].textContent = t(isSequenceResult ? 'sequence.back' : 'nav.back');
+    challengeResultModal.actionButtons[1].hidden = !isSequenceResult || result.status !== 'failed' || !canReplay;
     challengeResultModal.actionButtons[2].hidden = persisted || result.status !== 'completed';
   }
 
@@ -744,7 +744,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
     const { persisted } = result.status === 'completed'
       ? daily.complete(challengeDateKey, result.challengeId) : { persisted: true };
     pendingChallengeResult = { dateKey: challengeDateKey, result: { ...result }, persisted };
-    if (!persisted && result.challengeId === 'ordem') unsavedResults.set(challengeDateKey, pendingChallengeResult);
+    if (!persisted && result.challengeId === 'sequence') unsavedResults.set(challengeDateKey, pendingChallengeResult);
     if (persisted && result.status === 'completed') {
       for (const context of unsavedResults.values()) context.persisted = true;
       unsavedResults.clear();
@@ -762,7 +762,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   }
 
   function handleChallengeClick(clickedCard) {
-    const before = challengeId === 'ordem' ? challengeSession.snapshot() : null;
+    const before = challengeId === 'sequence' ? challengeSession.snapshot() : null;
     const outcome = challengeSession.select(clickedCard.key);
     if (outcome.type === 'ignored') return;
     if (before) {
@@ -771,7 +771,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
       const card = after.cards.find(card => card.key === clickedCard.key);
       clickedCard.element.setAttribute('aria-label', t('card.frontAlt', { letter: card.imageId.split('-').pop().toUpperCase() }));
       if (after.violations > before.violations) {
-        roundNotice.textContent = t('ordem.violation');
+        roundNotice.textContent = t('sequence.violation');
         roundNotice.hidden = false;
       }
     }
@@ -783,9 +783,9 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
       outcome.keys.forEach(key => {
         const element = metadataByKey.get(key).element;
         element.classList.add('matched');
-        if (challengeId === 'ordem') {
+        if (challengeId === 'sequence') {
           element.tabIndex = -1;
-          element.setAttribute('aria-label', t('ordem.cardFound', { name: element.getAttribute('aria-label') }));
+          element.setAttribute('aria-label', t('sequence.cardFound', { name: element.getAttribute('aria-label') }));
         }
         element.addEventListener('animationend', () => element.classList.remove('matched'), { once: true });
       });
@@ -891,7 +891,7 @@ export function bootstrapMemoryGame(random = Math.random, storage, i18n = create
   }, true);
 
   board.addEventListener('keydown', event => {
-    if (challengeId !== 'ordem' || !['Enter', ' '].includes(event.key)) return;
+    if (challengeId !== 'sequence' || !['Enter', ' '].includes(event.key)) return;
     const card = event.target.closest('.memory-card');
     if (!card || !board.contains(card)) return;
     event.preventDefault();

@@ -30,7 +30,7 @@ function finish(controller, level = 'easy', date = DATE) {
   return controller.completeRound(controller.beginRound(level), date);
 }
 
-test('AB-10/11: conclusão é única mesmo após outra partida e snapshots não vazam referências', () => {
+test('AB-10/11: completion is unique even after another round and snapshots do not leak references', () => {
   const storage = fakeStorage();
   const controller = createAchievementProgress({ storage });
   const handle = controller.beginRound('hard');
@@ -50,7 +50,7 @@ test('AB-10/11: conclusão é única mesmo após outra partida e snapshots não 
   assert.deepEqual(storage.reads, [KEY]);
 });
 
-test('AB-04: início, cancelamento, substituição e handles estrangeiros não contam', () => {
+test('AB-04: start, cancel, replacement and foreign handles do not count', () => {
   const storage = fakeStorage();
   const controller = createAchievementProgress({ storage });
   const cancelled = controller.beginRound('easy');
@@ -69,7 +69,7 @@ test('AB-04: início, cancelamento, substituição e handles estrangeiros não c
   assert.equal(controller.completeRound(current, DATE).snapshot.completions.easy, 1);
 });
 
-test('nível ou data inválidos não consomem a partida válida', () => {
+test('invalid level or date do not consume the valid round', () => {
   const storage = fakeStorage();
   const controller = createAchievementProgress({ storage });
   const handle = controller.beginRound('hard');
@@ -83,7 +83,7 @@ test('nível ou data inválidos não consomem a partida válida', () => {
   assert.deepEqual(controller.completeRound(handle, DATE).newlyUnlocked, ['first-hard-completion']);
 });
 
-test('AB-15/16: falha mantém concessão e retry só ocorre na próxima vitória com snapshot inteiro', () => {
+test('AB-15/16: failure keeps the grant and retry only happens on the next win with a whole snapshot', () => {
   const storage = fakeStorage({ [KEY]: JSON.stringify({
     version: 1, completions: { easy: 4, medium: 0, hard: 0 }, unlockedAt: {}
   }) });
@@ -108,7 +108,7 @@ test('AB-15/16: falha mantém concessão e retry só ocorre na próxima vitória
   assert.equal(storage.writes.length, 2);
 });
 
-test('AB-13/14: reload preserva concessões sem anúncio e ranking permanece intocado', () => {
+test('AB-13/14: reload preserves grants without announcement and ranking stays untouched', () => {
   const storage = fakeStorage({ 'memogato.rankings': 'legacy rankings' });
   const controller = createAchievementProgress({ storage });
   finish(controller, 'hard');
@@ -119,7 +119,7 @@ test('AB-13/14: reload preserva concessões sem anúncio e ranking permanece int
   assert.ok(storage.writes.every(([key]) => key === KEY));
 });
 
-test('AB-17/18: sessão temporária nunca escreve mesmo após storage voltar; novo bootstrap relê', () => {
+test('AB-17/18: temporary session never writes even after storage returns; new bootstrap rereads', () => {
   for (const brokenRead of [false, true]) {
     const storage = fakeStorage({ [KEY]: '{invalid' });
     storage.failRead = brokenRead;
@@ -138,7 +138,7 @@ test('AB-17/18: sessão temporária nunca escreve mesmo após storage voltar; no
   }
 });
 
-test('falhas consecutivas acumulam todos os níveis e persistem concessões atomicamente', () => {
+test('consecutive failures accumulate all levels and persist grants atomically', () => {
   const storage = fakeStorage();
   storage.failWrite = true;
   const controller = createAchievementProgress({ storage });
@@ -157,7 +157,7 @@ test('falhas consecutivas acumulam todos os níveis e persistem concessões atom
   assert.equal(storage.writes.length, 4);
 });
 
-test('memória e deduplicação são atualizadas antes de tentar a escrita', () => {
+test('memory and deduplication are updated before attempting the write', () => {
   let controller;
   let handle;
   let writes = 0;
@@ -179,7 +179,7 @@ test('memória e deduplicação são atualizadas antes de tentar a escrita', () 
   assert.equal(writes, 1);
 });
 
-test('AB-14: limpar ranking de qualquer nível preserva o progresso persistido', () => {
+test('AB-14: clearing any level ranking preserves persisted progress', () => {
   const record = { date: DATE, attempts: 12, durationMs: 6000 };
   const storage = fakeStorage({
     'memogato.rankings': JSON.stringify({ easy: [record], medium: [record], hard: [record] })
@@ -194,7 +194,7 @@ test('AB-14: limpar ranking de qualquer nível preserva o progresso persistido',
   assert.equal(createAchievementProgress({ storage }).getSnapshot().snapshot.completions.hard, 1);
 });
 
-test('novo bootstrap recupera snapshot original após falha de leitura, sem memória temporária', () => {
+test('new bootstrap recovers the original snapshot after a read failure, without temporary memory', () => {
   const storage = fakeStorage();
   finish(createAchievementProgress({ storage }), 'hard');
   const original = storage.dump()[KEY];
@@ -209,7 +209,7 @@ test('novo bootstrap recupera snapshot original após falha de leitura, sem mem�
   assert.equal(storage.writes.length, 1);
 });
 
-test('sem storage ainda permite completar e deduplicar na sessão temporária', () => {
+test('without storage it still allows completing and deduplicating in the temporary session', () => {
   const controller = createAchievementProgress();
   const handle = controller.beginRound('hard');
   const result = controller.completeRound(handle, DATE);
@@ -219,7 +219,7 @@ test('sem storage ainda permite completar e deduplicar na sessão temporária', 
   assert.equal(controller.getSnapshot().snapshot.completions.hard, 1);
 });
 
-test('AB-01: ausência de progresso começa em zero sem consultar ranking legado', () => {
+test('AB-01: missing progress starts at zero without consulting legacy ranking', () => {
   const storage = fakeStorage({ 'memogato.rankings': '[{"level":"hard"}]' });
   const controller = createAchievementProgress({ storage });
   assert.deepEqual(controller.getSnapshot(), { snapshot: createInitialProgress(), persistenceStatus: 'saved' });
@@ -228,7 +228,7 @@ test('AB-01: ausência de progresso começa em zero sem consultar ranking legado
   assert.deepEqual(storage.writes, []);
 });
 
-test('AB-13: carrega snapshot válido sem escrever nem compartilhar referências retornadas', () => {
+test('AB-13: loads a valid snapshot without writing or sharing returned references', () => {
   const snapshot = {
     version: 1, completions: { easy: 0, medium: 0, hard: 1 },
     unlockedAt: { 'first-hard-completion': DATE }
@@ -246,7 +246,7 @@ test('AB-13: carrega snapshot válido sem escrever nem compartilhar referências
 for (const raw of ['', '{invalid', 'null', '[]', '{"version":2}', JSON.stringify({
   version: 1, completions: { easy: 0, medium: 0, hard: 1 }, unlockedAt: {}
 })]) {
-  test(`AB-17: preserva conteúdo inválido ${JSON.stringify(raw)} sem reparar`, () => {
+  test(`AB-17: preserves invalid content ${JSON.stringify(raw)} without repairing`, () => {
     const storage = fakeStorage({ [KEY]: raw });
     const controller = createAchievementProgress({ storage });
     assert.deepEqual(controller.getSnapshot(), { snapshot: createInitialProgress(), persistenceStatus: 'temporary' });
@@ -255,7 +255,7 @@ for (const raw of ['', '{invalid', 'null', '[]', '{"version":2}', JSON.stringify
   });
 }
 
-test('AB-18: leitura indisponível e storage ausente produzem estado temporário', () => {
+test('AB-18: unavailable read and missing storage produce a temporary state', () => {
   const storage = fakeStorage({ [KEY]: 'original' });
   storage.failRead = true;
   assert.equal(createAchievementProgress({ storage }).getSnapshot().persistenceStatus, 'temporary');

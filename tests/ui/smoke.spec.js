@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/index.html');
 });
 
-test('LV-38 smoke: modal inicial as-is com título e botões exatos', async ({ page }) => {
+test('LV-38 smoke: initial modal as-is with exact title and buttons', async ({ page }) => {
   const startModal = page.locator('.modal-overlay.modal-start');
   await expect(startModal).toBeVisible();
   await expect(startModal.locator('.modal-title')).toHaveText('vamos jogar!');
@@ -17,11 +17,11 @@ test('LV-38 smoke: modal inicial as-is com título e botões exatos', async ({ p
   await expect(buttons.nth(2)).toHaveText('minhas conquistas');
 });
 
-test('smoke: tabuleiro inicia vazio até a escolha de nível', async ({ page }) => {
+test('smoke: board starts empty until level choice', async ({ page }) => {
   await expect(page.locator('.memory-card')).toHaveCount(0);
 });
 
-test('smoke: meus recordes abre modal de recordes e voltar retorna', async ({ page }) => {
+test('smoke: my records opens the records modal and back returns', async ({ page }) => {
   const startModal = page.locator('.modal-overlay.modal-start');
   const recordsModal = page.locator('.modal-overlay.modal-records');
 
@@ -36,7 +36,7 @@ test('smoke: meus recordes abre modal de recordes e voltar retorna', async ({ pa
   await expect(startModal).toBeVisible();
 });
 
-test('smoke: começar abre seleção de nível; escolha inicia partida', async ({ page }) => {
+test('smoke: start opens level selection; choice starts a round', async ({ page }) => {
   const startModal = page.locator('.modal-overlay.modal-start');
   await startModal.getByRole('button', { name: 'começar' }).click();
   await expect(startModal).toBeHidden();
@@ -63,7 +63,7 @@ const SEEDED_RANDOM_INIT = `
   })();
 `;
 
-test('smoke: aleatoriedade injetada é reproduzível entre carregamentos', async ({ browser }) => {
+test('smoke: injected randomness is reproducible across loads', async ({ browser }) => {
   const readOrders = async () => {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -84,7 +84,7 @@ test('smoke: aleatoriedade injetada é reproduzível entre carregamentos', async
   expect(first).toEqual(second);
 });
 
-test('smoke: storage isolado entre testes', async ({ page }) => {
+test('smoke: storage isolated between tests', async ({ page }) => {
   const rankings = await page.evaluate(() => localStorage.getItem('memogato.rankings'));
   expect(rankings).toBeNull();
 });

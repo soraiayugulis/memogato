@@ -22,14 +22,14 @@ async function finish(page) {
   await expect(page.locator('.modal-victory')).toBeVisible();
 }
 
-test('GC-20: metadados identificam MemoGato e habilitam viewport edge-to-edge', async ({ page }) => {
+test('GC-20: metadata identifies MemoGato and enables edge-to-edge viewport', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page).toHaveTitle('MemoGato');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F1F1F1');
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/);
 });
 
-test('SystemBars: configuração fixa para ícones escuros e insets nativos', async ({ request }) => {
+test('SystemBars: fixed configuration for dark icons and native insets', async ({ request }) => {
   const response = await request.get('/capacitor.config.json');
   expect(response.ok()).toBe(true);
   const config = await response.json();
@@ -40,7 +40,7 @@ test('SystemBars: configuração fixa para ícones escuros e insets nativos', as
   });
 });
 
-test('GC-21: match anima somente o par, preserva flip e limpa após animationend', async ({ page }) => {
+test('GC-21: match animates only the pair, preserves flip and clears after animationend', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await play(page);
   const cards = page.locator('.memory-card');
@@ -80,7 +80,7 @@ test('GC-21: match anima somente o par, preserva flip e limpa após animationend
   await expect(page.locator('.memory-card.matched')).toHaveCount(0);
 });
 
-test('GC-19: movimento reduzido mantém flip sem transição, escala ou shake', async ({ page }) => {
+test('GC-19: reduced motion keeps flip without transition, scale or shake', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await play(page);
   const cards = page.locator('.memory-card');
@@ -108,7 +108,7 @@ test('GC-19: movimento reduzido mantém flip sem transição, escala ou shake', 
   await page.mouse.up();
 });
 
-test('controles flutuantes usam borda das abas, texto normal e cantos opostos', async ({ page }) => {
+test('floating controls use the tab border, normal text and opposite corners', async ({ page }) => {
   await page.goto('/index.html');
   await page.locator('.modal-start').getByRole('button', { name: 'meus recordes' }).click();
   const border = await page.locator('.level-tabs').evaluate(el => getComputedStyle(el).borderTopColor);
@@ -126,7 +126,7 @@ test('controles flutuantes usam borda das abas, texto normal e cantos opostos', 
 });
 
 for (const [label, title] of [['desistir', 'desistir da partida?'], ['reiniciar', 'recomeçar esta partida?']]) {
-  test(`GC-11/16: ${label} confirma, isola cartas e cancelar restaura tabuleiro e foco`, async ({ page }) => {
+  test(`GC-11/16: ${label} confirms, isolates cards and cancel restores board and focus`, async ({ page }) => {
     await play(page);
     const cards = page.locator('.memory-card');
     const [[first, second], [third]] = await pairGroups(page);
@@ -162,7 +162,7 @@ for (const [label, title] of [['desistir', 'desistir da partida?'], ['reiniciar'
   });
 }
 
-test('GC-12: desistir cancela sem gravar recorde ou conclusão', async ({ page }) => {
+test('GC-12: give up cancels without writing record or completion', async ({ page }) => {
   await play(page);
   await page.locator('.memory-card').first().click();
   await action(page, 'desistir').click();
@@ -175,7 +175,7 @@ test('GC-12: desistir cancela sem gravar recorde ou conclusão', async ({ page }
 });
 
 for (const [label, count] of [['fácil!', 12], ['médio!', 18], ['difícil!', 24]]) {
-  test(`GC-13: reiniciar ${label} mantém nível, zera cartas e restaura foco`, async ({ page }) => {
+  test(`GC-13: restarting ${label} keeps the level, zeroes cards and restores focus`, async ({ page }) => {
     await play(page, label);
     await page.locator('.memory-card').first().click();
     await action(page, 'reiniciar').click();
@@ -195,7 +195,7 @@ for (const [label, count] of [['fácil!', 12], ['médio!', 18], ['difícil!', 24
   });
 }
 
-test('GC-15: Escape abre desistência e cancela sem reabrir', async ({ page }) => {
+test('GC-15: Escape opens give-up and cancels without reopening', async ({ page }) => {
   await play(page);
   await page.keyboard.press('Escape');
   await expect(confirmation(page)).toBeVisible();
@@ -206,7 +206,7 @@ test('GC-15: Escape abre desistência e cancela sem reabrir', async ({ page }) =
   await expect(action(page, 'desistir')).toBeFocused();
 });
 
-test('GC-14: reinício invalida mismatch anterior; GC-15: Escape ignorado em preparação', async ({ page }) => {
+test('GC-14: restart invalidates a previous mismatch; GC-15: Escape ignored while preparing', async ({ page }) => {
   await page.clock.install();
   await play(page);
   const [[first], [other]] = await pairGroups(page);
@@ -227,7 +227,7 @@ test('GC-14: reinício invalida mismatch anterior; GC-15: Escape ignorado em pre
   await expect(page.locator('.memory-card.flip')).toHaveCount(1);
 });
 
-test('GC-16: mismatch continua durante confirmação', async ({ page }) => {
+test('GC-16: mismatch continues during confirmation', async ({ page }) => {
   await page.clock.install();
   await play(page);
   const [[first], [other]] = await pairGroups(page);
@@ -242,7 +242,7 @@ test('GC-16: mismatch continua durante confirmação', async ({ page }) => {
   expect(rankings.easy[0].attempts).toBe(7);
 });
 
-test('GC-17: espera inicial e confirmações não entram na duração gravada', async ({ page }) => {
+test('GC-17: initial wait and confirmations do not enter the recorded duration', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-07T00:00:00Z') });
   await play(page);
   await page.clock.pauseAt(new Date('2026-12-07T00:00:10Z'));
@@ -270,7 +270,7 @@ test('GC-17: espera inicial e confirmações não entram na duração gravada', 
   expect(rankings.easy[0].durationMs).toBe(3000);
 });
 
-test('GC-10: controles somente em partida e sem alterar largura do grid', async ({ page }) => {
+test('GC-10: controls only during a round and without changing the grid width', async ({ page }) => {
   await page.goto('/index.html');
   await expect(controls(page)).toHaveCount(1);
   await expect(controls(page)).toBeHidden();
@@ -294,7 +294,7 @@ test('GC-10: controles somente em partida e sem alterar largura do grid', async 
 
 for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
   for (const label of ['fácil!', 'médio!', 'difícil!']) {
-    test(`GC-22: controles não cobrem cartas em ${viewport.width}x${viewport.height} ${label}`, async ({ page }) => {
+    test(`GC-22: controls do not cover cards at ${viewport.width}x${viewport.height} ${label}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await play(page, label);
       await expect(controls(page)).toBeVisible();
@@ -321,7 +321,7 @@ for (const [level, label, count] of [
   ['medium', 'médio!', 18],
   ['hard', 'difícil!', 24]
 ]) {
-  test(`GC-18: ${level} não expõe data-framework e registra partida completa`, async ({ page }) => {
+  test(`GC-18: ${level} does not expose data-framework and records a complete round`, async ({ page }) => {
     await page.goto('/index.html');
     await page.locator('.modal-start').getByRole('button', { name: 'começar', exact: true }).click();
     await page.locator('.modal-level').getByRole('button', { name: label, exact: true }).click();

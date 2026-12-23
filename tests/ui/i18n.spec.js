@@ -11,7 +11,7 @@ function seedProgress(page, progress) {
 test.describe('locale en-US', () => {
   test.use({ locale: 'en-US' });
 
-  test('I-03/I-08: modal inicial, lang do documento e aria-label do tabuleiro em en', async ({ page }) => {
+  test('I-03/I-08: initial modal, document lang and board aria-label in en', async ({ page }) => {
     await page.goto('/index.html');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('.memory-game')).toHaveAttribute('aria-label', 'Memory game board');
@@ -24,7 +24,7 @@ test.describe('locale en-US', () => {
     await expect(buttons.nth(2)).toHaveText('my achievements');
   });
 
-  test('seleção de nível exibe dificuldades em en', async ({ page }) => {
+  test('level selection shows difficulties in en', async ({ page }) => {
     await page.goto('/index.html');
     await page.locator('.modal-overlay.modal-start').getByRole('button', { name: 'start' }).click();
     const levelModal = page.locator('.modal-overlay.modal-level');
@@ -34,7 +34,7 @@ test.describe('locale en-US', () => {
     await expect(levelModal.locator('.modal-actions .modal-button')).toHaveText('back');
   });
 
-  test('recordes vazios renderizam mensagem e abas em en', async ({ page }) => {
+  test('empty records render message and tabs in en', async ({ page }) => {
     await page.goto('/index.html');
     await page.locator('.modal-overlay.modal-start').getByRole('button', { name: 'my records' }).click();
     const recordsModal = page.locator('.modal-overlay.modal-records');
@@ -47,7 +47,7 @@ test.describe('locale en-US', () => {
     await expect(recordsModal.getByRole('button', { name: 'back' })).toBeVisible();
   });
 
-  test('álbum de conquistas em en: desbloqueada mostra tradução, bloqueada mantém sigilo', async ({ page }) => {
+  test('achievement album in en: unlocked shows translation, locked keeps secrecy', async ({ page }) => {
     await seedProgress(page, {
       version: 1,
       completions: { easy: 0, medium: 0, hard: 1 },
@@ -70,10 +70,10 @@ test.describe('locale en-US', () => {
   });
 });
 
-test.describe('fallback de locale', () => {
+test.describe('locale fallback', () => {
   test.use({ locale: 'fr-FR' });
 
-  test('I-05: locale não suportado renderiza pt-BR', async ({ page }) => {
+  test('I-05: unsupported locale renders pt-BR', async ({ page }) => {
     await page.goto('/index.html');
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
     const startModal = page.locator('.modal-overlay.modal-start');

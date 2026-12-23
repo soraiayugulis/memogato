@@ -4,12 +4,12 @@ export const DAILY_VERSION = 1;
 export const DAILY_AGENDA_VERSION = 1;
 export const DAILY_CHALLENGES = Object.freeze({
   eco: Object.freeze({ ruleVersion: 1 }),
-  escuridao: Object.freeze({ ruleVersion: 1 }),
-  ordem: Object.freeze({ ruleVersion: 1 }),
+  darkness: Object.freeze({ ruleVersion: 1 }),
+  sequence: Object.freeze({ ruleVersion: 1 }),
   triplet: Object.freeze({ ruleVersion: 1 })
 });
 
-const AGENDA = Object.freeze(['eco', 'escuridao', 'ordem', 'triplet']);
+const AGENDA = Object.freeze(['eco', 'darkness', 'sequence', 'triplet']);
 const AGENDA_EPOCH_DAY = Date.UTC(2026, 0, 1) / 86400000;
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const knownChallenge = id => Object.hasOwn(DAILY_CHALLENGES, id);
@@ -30,7 +30,7 @@ export function isValidDateKey(dateKey) {
 
 export function challengeForDateKey(dateKey) {
   if (!isValidDateKey(dateKey)) {
-    throw new Error(`memogato: dateKey inválido "${dateKey}"`);
+    throw new Error(`memogato: invalid dateKey "${dateKey}"`);
   }
   const [year, month, day] = dateKey.split('-').map(Number);
   const dayIndex = Math.floor(Date.UTC(year, month - 1, day) / 86400000 - AGENDA_EPOCH_DAY);
@@ -109,15 +109,15 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
   }
 
   function validateContext(dateKey, challengeId) {
-    if (!isValidDateKey(dateKey)) throw new Error(`memogato: dateKey inválido "${dateKey}"`);
-    if (!knownChallenge(challengeId)) throw new Error(`memogato: challengeId desconhecido "${challengeId}"`);
+    if (!isValidDateKey(dateKey)) throw new Error(`memogato: invalid dateKey "${dateKey}"`);
+    if (!knownChallenge(challengeId)) throw new Error(`memogato: unknown challengeId "${challengeId}"`);
   }
 
   function admissionStatus(dateKey = currentDateKey(), challengeId = offeredChallengeId()) {
     validateContext(dateKey, challengeId);
     const savedCompletions = readCompletions();
     if (isCompleted(dateKey)) return { available: false, reason: 'completed', used: 0, remaining: 0 };
-    if (challengeId !== 'ordem') return { available: true, reason: null, used: 0, remaining: null };
+    if (challengeId !== 'sequence') return { available: true, reason: null, used: 0, remaining: null };
     const saved = read(DAILY_ATTEMPTS_STORAGE_KEY, 'attempts', isValidDailyAttemptsPayload);
     if (savedCompletions === null || saved === null) return { available: false, reason: 'storage', used: 0, remaining: 0 };
     const used = saved[dateKey]?.challengeId === challengeId ? saved[dateKey].used : 0;
@@ -126,14 +126,14 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
 
   function consumeAttempt(dateKey, challengeId, requestId, { bypass = false } = {}) {
     validateContext(dateKey, challengeId);
-    if (!requestId) throw new Error('memogato: requestId obrigatório');
+    if (!requestId) throw new Error('memogato: requestId required');
     const previous = consumedRequests.get(requestId);
     if (previous) return previous.dateKey === dateKey && previous.challengeId === challengeId
       ? { ...previous } : { admitted: false, reason: 'request-conflict' };
     const status = admissionStatus(dateKey, challengeId);
     if (!bypass && !status.available) return { admitted: false, ...status };
-    const used = challengeId === 'ordem' ? (bypass ? Math.min(3, status.used + 1) : status.used + 1) : 0;
-    if (challengeId === 'ordem' && !bypass) {
+    const used = challengeId === 'sequence' ? (bypass ? Math.min(3, status.used + 1) : status.used + 1) : 0;
+    if (challengeId === 'sequence' && !bypass) {
       const saved = read(DAILY_ATTEMPTS_STORAGE_KEY, 'attempts', isValidDailyAttemptsPayload);
       if (!saved || !write(DAILY_ATTEMPTS_STORAGE_KEY, {
         version: DAILY_VERSION, attempts: { ...saved, [dateKey]: { challengeId, used } }
@@ -170,7 +170,7 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
   }
 
   function clear(dateKey) {
-    if (!isValidDateKey(dateKey)) throw new Error(`memogato: dateKey inválido "${dateKey}"`);
+    if (!isValidDateKey(dateKey)) throw new Error(`memogato: invalid dateKey "${dateKey}"`);
     const saved = readCompletions();
     completions.delete(dateKey);
     let persisted = saved !== null;

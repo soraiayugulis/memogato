@@ -17,9 +17,9 @@ function completeSequence(levels) {
   return levels.reduce((progress, level) => complete(progress, level).progress, createInitialProgress());
 }
 
-describe('transições de conquistas', () => {
+describe('achievement transitions', () => {
   for (const level of ['easy', 'medium']) {
-    test(`AB-24: concluir ${level} incrementa somente seu contador sem conceder conquista`, () => {
+    test(`AB-24: completing ${level} increments only its counter without granting an achievement`, () => {
       const result = complete(createInitialProgress(), level);
 
       assert.deepEqual(result, {
@@ -33,7 +33,7 @@ describe('transições de conquistas', () => {
     });
   }
 
-  test('AB-05: primeira difícil concede desafio aceito uma vez e preserva a primeira data', () => {
+  test('AB-05: first hard grants challenge accepted once and preserves the first date', () => {
     const first = complete(createInitialProgress(), 'hard');
     const second = complete(first.progress, 'hard', NEXT_DATE);
 
@@ -46,7 +46,7 @@ describe('transições de conquistas', () => {
   });
 
   for (const level of ['easy', 'medium', 'hard']) {
-    test(`AB-06: quarta, quinta e sexta conclusões no ${level} delimitam a segunda conquista`, () => {
+    test(`AB-06: fourth, fifth and sixth completions on ${level} delimit the second achievement`, () => {
       const fourth = completeSequence(Array(4).fill(level));
       const fifth = complete(fourth, level, NEXT_DATE);
       const sixth = complete(fifth.progress, level, '2026-12-07T12:00:00.000Z');
@@ -62,7 +62,7 @@ describe('transições de conquistas', () => {
     });
   }
 
-  test('AB-07: duas fáceis, duas médias e uma difícil não somam cinco no mesmo nível', () => {
+  test('AB-07: two easy, two medium and one hard do not add up to five on the same level', () => {
     const progress = completeSequence(['easy', 'easy', 'medium', 'medium']);
     const result = complete(progress, 'hard', NEXT_DATE);
 
@@ -71,7 +71,7 @@ describe('transições de conquistas', () => {
     assert.equal(Object.hasOwn(result.progress.unlockedAt, 'five-games-one-level'), false);
   });
 
-  test('AB-08: primeira difícil após fácil e médio concede duas em ordem e com a mesma data', () => {
+  test('AB-08: first hard after easy and medium grants two in order with the same date', () => {
     const progress = completeSequence(['easy', 'medium']);
     const result = complete(progress, 'hard', NEXT_DATE);
 
@@ -82,7 +82,7 @@ describe('transições de conquistas', () => {
     });
   });
 
-  test('AB-09: quinta média concede a segunda sem concluir todos os níveis', () => {
+  test('AB-09: fifth medium grants the second without completing all levels', () => {
     const progress = completeSequence(['easy', 'easy', 'easy', ...Array(4).fill('medium')]);
     const result = complete(progress, 'medium');
 
@@ -91,7 +91,7 @@ describe('transições de conquistas', () => {
     assert.equal(Object.hasOwn(result.progress.unlockedAt, 'all-levels-played'), false);
   });
 
-  test('terceira conquista é concedida também quando fácil ou médio é o último nível', () => {
+  test('third achievement is also granted when easy or medium is the last level', () => {
     for (const [previous, last] of [[['hard', 'medium'], 'easy'], [['easy', 'hard'], 'medium']]) {
       const progress = completeSequence(previous);
       const result = complete(progress, last, NEXT_DATE);
@@ -103,7 +103,7 @@ describe('transições de conquistas', () => {
     }
   });
 
-  test('cinco conclusões posteriores em outro nível não reconcedem a segunda conquista', () => {
+  test('five later completions on another level do not regrant the second achievement', () => {
     const first = completeSequence(Array(5).fill('easy'));
     const result = completeSequence([...Array(5).fill('easy'), ...Array(5).fill('hard')]);
     const next = complete(result, 'hard', NEXT_DATE);
@@ -115,7 +115,7 @@ describe('transições de conquistas', () => {
     assert.deepEqual(next.progress.unlockedAt, result.unlockedAt);
   });
 
-  test('AB-24: mesmos inputs produzem a mesma saída sem mutar ou compartilhar objetos de entrada', () => {
+  test('AB-24: same inputs produce the same output without mutating or sharing input objects', () => {
     const progress = completeSequence(['easy', 'medium']);
     const before = structuredClone(progress);
     Object.freeze(progress.completions);
@@ -138,9 +138,9 @@ describe('transições de conquistas', () => {
   });
 });
 
-describe('limites e entradas inválidas', () => {
+describe('limits and invalid inputs', () => {
   for (const level of ['easy', 'medium', 'hard']) {
-    test(`AB-25: contador ${level} satura sem overflow nem reconcessão`, () => {
+    test(`AB-25: ${level} counter saturates without overflow or regrant`, () => {
       const progress = {
         version: 1,
         completions: { easy: 1, medium: 1, hard: 1, [level]: Number.MAX_SAFE_INTEGER - 1 },
@@ -161,7 +161,7 @@ describe('limites e entradas inválidas', () => {
     });
   }
 
-  test('nível ausente, desconhecido ou herdado não produz efeitos', () => {
+  test('missing, unknown or inherited level produces no effects', () => {
     const progress = createInitialProgress();
     for (const level of [undefined, null, '', 'expert', 'EASY', 'fácil', 'constructor', '__proto__', 1, {}, []]) {
       assert.deepEqual(complete(progress, level), { progress, newlyUnlocked: [] });
@@ -169,17 +169,17 @@ describe('limites e entradas inválidas', () => {
     assert.deepEqual(progress, createInitialProgress());
   });
 
-  test('conclusão ausente ou malformada não lança nem altera progresso', () => {
+  test('missing or malformed completion neither throws nor changes progress', () => {
     const progress = createInitialProgress();
     for (const completion of [undefined, null, false, 1, 'hard', [], {}]) {
       assert.deepEqual(applyCompletion(progress, completion), { progress, newlyUnlocked: [] });
     }
   });
 
-  test('horário inválido ou não canônico não incrementa nem concede', () => {
+  test('invalid or non-canonical time neither increments nor grants', () => {
     const progress = completeSequence(['easy', 'medium']);
     for (const completedAt of [
-      undefined, null, 0, new Date(FIRST_DATE), '', 'inválida',
+      undefined, null, 0, new Date(FIRST_DATE), '', 'invalid',
       '2026-12-07', '2026-12-07T10:00:00Z', '2026-12-07T10:00:00.000+00:00',
       '2026-12-07T11:00:00.000+01:00', '2026-02-30T10:00:00.000Z'
     ]) {
@@ -203,43 +203,43 @@ function invalidProgressCases() {
     unlockedAt: { 'first-hard-completion': FIRST_DATE }
   };
   return [
-    ['objeto vazio', {}],
+    ['empty object', {}],
     ['array', []],
     ['null', null],
     ['undefined', undefined],
-    ['booleano', false],
-    ['número', 1],
-    ['string JSON', JSON.stringify(createInitialProgress())],
-    ['versão ausente', changedProgress(p => { delete p.version; })],
-    ['versão desconhecida', changedProgress(p => { p.version = 2; })],
-    ['versão string', changedProgress(p => { p.version = '1'; })],
-    ['campo extra na raiz', changedProgress(p => { p.roundId = 'old-round'; })],
-    ['contadores ausentes', changedProgress(p => { delete p.completions; })],
-    ['contadores null', changedProgress(p => { p.completions = null; })],
-    ['contadores array', changedProgress(p => { p.completions = []; })],
-    ['nível extra', changedProgress(p => { p.completions.expert = 1; })],
-    ['mapa de concessões ausente', changedProgress(p => { delete p.unlockedAt; })],
-    ['mapa de concessões null', changedProgress(p => { p.unlockedAt = null; })],
-    ['mapa de concessões array', changedProgress(p => { p.unlockedAt = []; })],
-    ['ID desconhecido', changedProgress(p => { p.unlockedAt.unknown = FIRST_DATE; })],
+    ['boolean', false],
+    ['number', 1],
+    ['JSON string', JSON.stringify(createInitialProgress())],
+    ['missing version', changedProgress(p => { delete p.version; })],
+    ['unknown version', changedProgress(p => { p.version = 2; })],
+    ['string version', changedProgress(p => { p.version = '1'; })],
+    ['extra root field', changedProgress(p => { p.roundId = 'old-round'; })],
+    ['missing counters', changedProgress(p => { delete p.completions; })],
+    ['null counters', changedProgress(p => { p.completions = null; })],
+    ['array counters', changedProgress(p => { p.completions = []; })],
+    ['extra level', changedProgress(p => { p.completions.expert = 1; })],
+    ['missing grants map', changedProgress(p => { delete p.unlockedAt; })],
+    ['null grants map', changedProgress(p => { p.unlockedAt = null; })],
+    ['array grants map', changedProgress(p => { p.unlockedAt = []; })],
+    ['unknown ID', changedProgress(p => { p.unlockedAt.unknown = FIRST_DATE; })],
     ['ID constructor', changedProgress(p => { p.unlockedAt.constructor = FIRST_DATE; })],
     ['ID __proto__', { ...createInitialProgress(), unlockedAt: JSON.parse('{"__proto__":"2026-12-07T10:00:00.000Z"}') }],
-    ['primeira difícil sem concessão', changedProgress(p => { p.completions.hard = 1; })],
-    ['primeira difícil sem condição', changedProgress(p => { p.unlockedAt['first-hard-completion'] = FIRST_DATE; })],
-    ['cinco no nível sem concessão', changedProgress(p => { p.completions.medium = 5; })],
-    ['cinco no nível sem condição', changedProgress(p => { p.unlockedAt['five-games-one-level'] = FIRST_DATE; })],
-    ['todos os níveis sem concessão', { ...hard, completions: { easy: 1, medium: 1, hard: 1 } }],
-    ['todos os níveis sem condição', changedProgress(p => { p.unlockedAt['all-levels-played'] = FIRST_DATE; })],
-    ...[undefined, null, 42, '', 'inválida', '2026-12-07T10:00:00Z',
+    ['first hard without grant', changedProgress(p => { p.completions.hard = 1; })],
+    ['first hard without condition', changedProgress(p => { p.unlockedAt['first-hard-completion'] = FIRST_DATE; })],
+    ['five on a level without grant', changedProgress(p => { p.completions.medium = 5; })],
+    ['five on a level without condition', changedProgress(p => { p.unlockedAt['five-games-one-level'] = FIRST_DATE; })],
+    ['all levels without grant', { ...hard, completions: { easy: 1, medium: 1, hard: 1 } }],
+    ['all levels without condition', changedProgress(p => { p.unlockedAt['all-levels-played'] = FIRST_DATE; })],
+    ...[undefined, null, 42, '', 'invalid', '2026-12-07T10:00:00Z',
       '2026-12-07T10:00:00.000+00:00', '2026-02-30T10:00:00.000Z'
-    ].map((date, index) => [`data inválida ${index + 1}`, changedProgress(p => {
+    ].map((date, index) => [`invalid date ${index + 1}`, changedProgress(p => {
       p.unlockedAt['first-hard-completion'] = date;
     }, hard)])
   ];
 }
 
-describe('validação estrita do snapshot', () => {
-  test('aceita progresso vazio, parcial e completo sem mutar a entrada', () => {
+describe('strict snapshot validation', () => {
+  test('accepts empty, partial and complete progress without mutating input', () => {
     const snapshots = [
       createInitialProgress(),
       { version: 1, completions: { easy: 4, medium: 0, hard: 0 }, unlockedAt: {} },
@@ -276,7 +276,7 @@ describe('validação estrita do snapshot', () => {
   });
 
   for (const [name, progress] of invalidProgressCases()) {
-    test(`rejeita ${name} sem reparar o snapshot`, () => {
+    test(`rejects ${name} without repairing the snapshot`, () => {
       const before = structuredClone(progress);
       assert.equal(isValidProgress(progress), false);
       assert.deepEqual(progress, before);
@@ -286,7 +286,7 @@ describe('validação estrita do snapshot', () => {
   }
 
   for (const level of ['easy', 'medium', 'hard']) {
-    test(`rejeita contador ${level} ausente, não inteiro seguro ou negativo`, () => {
+    test(`rejects ${level} counter missing, unsafe integer or negative`, () => {
       const missing = changedProgress(p => { delete p.completions[level]; });
       assert.equal(isValidProgress(missing), false);
       assert.deepEqual(complete(missing, level), { progress: missing, newlyUnlocked: [] });
@@ -298,7 +298,7 @@ describe('validação estrita do snapshot', () => {
     });
   }
 
-  test('toda transição válida mantém snapshot válido, inclusive sem novas concessões', () => {
+  test('every valid transition keeps a valid snapshot, even without new grants', () => {
     let progress = createInitialProgress();
     for (const level of ['medium', 'hard', ...Array(6).fill('easy'), ...Array(5).fill('medium')]) {
       progress = complete(progress, level).progress;
@@ -307,8 +307,8 @@ describe('validação estrita do snapshot', () => {
   });
 });
 
-describe('catálogo de conquistas', () => {
-  test('AB-20: mantém exatamente três IDs e chaves de texto na ordem aprovada', () => {
+describe('achievement catalog', () => {
+  test('AB-20: keeps exactly three IDs and text keys in the approved order', () => {
     assert.deepEqual(ACHIEVEMENTS.map(({ id, nameKey, descriptionKey }) => ({ id, nameKey, descriptionKey })), [
       {
         id: 'first-hard-completion',
@@ -330,7 +330,7 @@ describe('catálogo de conquistas', () => {
     ACHIEVEMENTS.forEach(achievement => assert.ok(Object.isFrozen(achievement)));
   });
 
-  test('cria snapshots iniciais independentes, zerados e versionados', () => {
+  test('creates independent, zeroed and versioned initial snapshots', () => {
     const first = createInitialProgress();
     const second = createInitialProgress();
 

@@ -22,7 +22,7 @@ function selectPair(state, cards, pairIndex, firstTimestamp, secondTimestamp = f
   return selectCard(state, cards, String(pairIndex * 2 + 1), secondTimestamp);
 }
 
-test('GC-01: iniciar rodada zera tentativas e duração sem iniciar relógio', () => {
+test('GC-01: starting a round zeroes attempts and duration without starting the clock', () => {
   const state = createGameState();
   state.attempts = 3;
   state.roundStartedAt = 1000;
@@ -39,7 +39,7 @@ test('GC-01: iniciar rodada zera tentativas e duração sem iniciar relógio', (
   assert.equal(state.pausedMs, 0);
 });
 
-test('GC-02: primeira seleção válida inicia relógio e seleções posteriores preservam início', () => {
+test('GC-02: first valid selection starts the clock and later selections preserve the start', () => {
   const state = createGameState();
   const cards = createCards();
   startRound(state);
@@ -61,7 +61,7 @@ for (const [reason, key, overrides] of [
   ['already-matched', '0', { matchedCards: ['0', '1'], matchedPairs: 1 }],
   ['completed', '0', { phase: PHASES.COMPLETED }]
 ]) {
-  test(`GC-03: seleção ignorada por ${reason} não inicia relógio`, () => {
+  test(`GC-03: selection ignored by ${reason} does not start the clock`, () => {
     const state = Object.assign(createGameState(), overrides);
 
     assert.deepEqual(selectCard(state, createCards(), key, 1000), { type: 'ignored', reason });
@@ -73,7 +73,7 @@ for (const [id, pauses, expected] of [
   ['GC-05', [[2000, 5000]], 57000],
   ['GC-06', [[2000, 5000], [10000, 15000]], 52000]
 ]) {
-  test(`${id}: duração desconta intervalos de pausa`, () => {
+  test(`${id}: duration discounts pause intervals`, () => {
     const state = createGameState();
     const cards = createCards();
     startRound(state);
@@ -94,7 +94,7 @@ for (const [id, pauses, expected] of [
   });
 }
 
-test('GC-07: pausa antes do início e retomada sem pausa são no-op', () => {
+test('GC-07: pause before start and resume without pause are no-ops', () => {
   const state = createGameState();
   const initial = structuredClone(state);
   pauseRound(state, 0);
@@ -107,7 +107,7 @@ test('GC-07: pausa antes do início e retomada sem pausa são no-op', () => {
   assert.deepEqual(state, playing);
 });
 
-test('GC-07: pausa dupla e retomada dupla não alteram o intervalo original', () => {
+test('GC-07: double pause and double resume do not change the original interval', () => {
   const state = createGameState();
   selectCard(state, createCards(), '0', 0);
   pauseRound(state, 0);
@@ -119,7 +119,7 @@ test('GC-07: pausa dupla e retomada dupla não alteram o intervalo original', ()
   assert.equal(state.pausedMs, 2000);
 });
 
-test('GC-07: pausa após vitória é no-op', () => {
+test('GC-07: pause after a win is a no-op', () => {
   const state = createGameState();
   const cards = createCards();
   for (let index = 0; index < 6; index += 1) selectPair(state, cards, index, index * 1000);
@@ -130,7 +130,7 @@ test('GC-07: pausa após vitória é no-op', () => {
 });
 
 for (const reset of [startRound, restartGameState]) {
-  test(`GC-08: ${reset.name} zera campos do cronômetro após pausa`, () => {
+  test(`GC-08: ${reset.name} zeroes clock fields after pause`, () => {
     const state = createGameState();
     assert.equal(state.pausedAt, null);
     assert.equal(state.pausedMs, 0);
@@ -148,7 +148,7 @@ for (const reset of [startRound, restartGameState]) {
   });
 }
 
-test('não deve contar primeira carta do par como tentativa', () => {
+test('does not count the first card of a pair as an attempt', () => {
   const state = createGameState();
   const cards = createCards();
   startRound(state);
@@ -159,7 +159,7 @@ test('não deve contar primeira carta do par como tentativa', () => {
   assert.equal(state.attempts, 0);
 });
 
-test('deve contar tentativa na segunda carta em caso de match', () => {
+test('counts an attempt on the second card on a match', () => {
   const state = createGameState();
   const cards = createCards();
   startRound(state);
@@ -170,7 +170,7 @@ test('deve contar tentativa na segunda carta em caso de match', () => {
   assert.equal(state.attempts, 1);
 });
 
-test('deve contar tentativa na segunda carta em caso de mismatch', () => {
+test('counts an attempt on the second card on a mismatch', () => {
   const state = createGameState();
   const cards = createCards();
   startRound(state);
@@ -182,7 +182,7 @@ test('deve contar tentativa na segunda carta em caso de mismatch', () => {
   assert.equal(state.attempts, 1);
 });
 
-test('não deve contar seleções ignoradas como tentativa', () => {
+test('does not count ignored selections as attempts', () => {
   const state = createGameState();
   const cards = createCards();
   startRound(state);
@@ -194,7 +194,7 @@ test('não deve contar seleções ignoradas como tentativa', () => {
   assert.equal(state.attempts, 0);
 });
 
-test('GC-04: mede duração do primeiro clique em 1000 até vitória em 61000', () => {
+test('GC-04: measures duration from the first click at 1000 to the win at 61000', () => {
   const state = createGameState();
   const cards = createCards();
   startRound(state);
@@ -210,7 +210,7 @@ test('GC-04: mede duração do primeiro clique em 1000 até vitória em 61000', 
   assert.equal(state.lastDurationMs, 60000);
 });
 
-test('deve zerar tentativas e relógio ao reiniciar', () => {
+test('zeroes attempts and clock on restart', () => {
   const state = createGameState();
   const cards = createCards();
   startRound(state);

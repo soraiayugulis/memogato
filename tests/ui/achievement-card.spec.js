@@ -12,7 +12,7 @@ async function renderCards(page, models) {
   }, models);
 }
 
-test('bloqueado ignora metadados secretos e expõe somente conteúdo genérico', async ({ page }) => {
+test('locked ignores secret metadata and exposes only generic content', async ({ page }) => {
   await renderCards(page, [{ unlocked: false, name: 'desafio aceito!', description: 'difícil pela primeira vez', id: 'first-hard-completion' }]);
   const card = page.getByRole('listitem');
   await expect(card).toHaveText('conquista ainda não descoberta');
@@ -23,7 +23,7 @@ test('bloqueado ignora metadados secretos e expõe somente conteúdo genérico',
   }))).toEqual({ opacity: '1', mask: expect.stringContaining('memogato-crown.png') });
 });
 
-test('revelado usa PNG original decorativo e texto literal, sem ações, datas ou IDs', async ({ page }) => {
+test('revealed uses the original decorative PNG and literal text, no actions, dates or IDs', async ({ page }) => {
   await renderCards(page, [{ unlocked: true, name: '<img id="unsafe">', description: 'descrição revelada' }]);
   const card = page.getByRole('listitem');
   await expect(card).toContainText('<img id="unsafe">');
@@ -45,7 +45,7 @@ test('revelado usa PNG original decorativo e texto literal, sem ações, datas o
   await expect(card.locator('#unsafe, button, a, [tabindex], [id], time')).toHaveCount(0);
 });
 
-test('múltiplos cartões não geram IDs nem controles ou ordem de tabulação', async ({ page }) => {
+test('multiple cards generate no IDs nor controls or tab order', async ({ page }) => {
   await renderCards(page, [{ unlocked: false }, { unlocked: true, name: 'nome', description: 'descrição' }, { unlocked: false }]);
   await expect(page.getByRole('listitem')).toHaveCount(3);
   await expect(page.locator('.achievement-list [id], .achievement-list [tabindex], .achievement-list button')).toHaveCount(0);

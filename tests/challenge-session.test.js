@@ -10,8 +10,8 @@ const ECO_CONFIG = Object.freeze({
   pairCount: 9
 });
 
-const ESCURIDAO_CONFIG = Object.freeze({
-  id: 'escuridao',
+const DARKNESS_CONFIG = Object.freeze({
+  id: 'darkness',
   rows: 3,
   columns: 4,
   pairCount: 6
@@ -50,16 +50,16 @@ function playAllPairs(session, startTs = 0) {
   return outcomes;
 }
 
-test('configuração ausente ou inválida falha explicitamente', () => {
+test('missing or invalid config fails explicitly', () => {
   assert.throws(() => createEcoSession(), /config/);
   assert.throws(() => createEcoSession({}), /config/);
   assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, id: 'outro' } }), /id/);
   assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, level: 'hard' } }), /level|pairCount/);
-  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, columns: 4 } }), /grade|comporta/);
+  assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, columns: 4 } }), /grid|fit/);
   assert.throws(() => createEcoSession({ config: { ...ECO_CONFIG, pairCount: 8 } }), /pairCount/);
 });
 
-test('ECO-AC-01: sessão tem 18 cartas, 9 pares, 2 instâncias e chaves únicas', () => {
+test('ECO-AC-01: session has 18 cards, 9 pairs, 2 instances and unique keys', () => {
   const snapshot = makeSession().snapshot();
   assert.equal(snapshot.cards.length, 18);
   assert.equal(snapshot.order.length, 18);
@@ -69,14 +69,14 @@ test('ECO-AC-01: sessão tem 18 cartas, 9 pares, 2 instâncias e chaves únicas'
   for (const pair of pairs) assert.equal(pair.length, 2);
 });
 
-test('ECO-AC-01: mesma fonte aleatória produz mesma composição e ordem', () => {
+test('ECO-AC-01: same random source produces same composition and order', () => {
   const a = createEcoSession({ config: ECO_CONFIG, random: seededRandom(7) }).snapshot();
   const b = createEcoSession({ config: ECO_CONFIG, random: seededRandom(7) }).snapshot();
   assert.deepEqual(a.order, b.order);
   assert.deepEqual(a.cards, b.cards);
 });
 
-test('ECO-AC-02: primeira seleção revela carta sem contar tentativa e inicia cronômetro', () => {
+test('ECO-AC-02: first selection reveals card without counting an attempt and starts the timer', () => {
   const session = makeSession();
   const [first] = session.snapshot().order;
   const outcome = session.select(first, 1000);
@@ -85,7 +85,7 @@ test('ECO-AC-02: primeira seleção revela carta sem contar tentativa e inicia c
   assert.deepEqual(session.snapshot().openKeys, [first]);
 });
 
-test('segunda seleção válida conta uma tentativa', () => {
+test('second valid selection counts one attempt', () => {
   const session = makeSession();
   const [[first, second]] = pairsOf(session.snapshot());
   session.select(first, 0);
@@ -96,7 +96,7 @@ test('segunda seleção válida conta uma tentativa', () => {
   assert.deepEqual(session.snapshot().openKeys, []);
 });
 
-test('ECO-AC-07: mesma carta, casada ou desconhecida são ignoradas sem métricas', () => {
+test('ECO-AC-07: same, matched or unknown card are ignored without metrics', () => {
   const session = makeSession();
   const [[first, second]] = pairsOf(session.snapshot());
   assert.equal(session.select('desconhecida', 0).type, 'ignored');
@@ -107,7 +107,7 @@ test('ECO-AC-07: mesma carta, casada ou desconhecida são ignoradas sem métrica
   assert.equal(session.snapshot().attempts, 1);
 });
 
-test('ECO-AC-09: nono match produz sucesso único com tentativas e duração', () => {
+test('ECO-AC-09: ninth match produces a single success with attempts and duration', () => {
   const session = makeSession();
   const outcomes = playAllPairs(session, 1000);
   const victories = outcomes.filter(o => o.type === 'victory');
@@ -122,7 +122,7 @@ test('ECO-AC-09: nono match produz sucesso único com tentativas e duração', (
   assert.equal(session.select(session.snapshot().order[0], 99999).type, 'ignored');
 });
 
-test('pausa e retomada descontam tempo pausado; fora de ordem não alteram duração', () => {
+test('pause and resume discount paused time; out-of-order calls do not change duration', () => {
   const session = makeSession();
   session.pause(0);
   session.resume(0);
@@ -148,11 +148,11 @@ test('pausa e retomada descontam tempo pausado; fora de ordem não alteram dura�
     if (last.type === 'victory') victory = last;
   }
   assert.ok(victory);
-  // última seleção em 7500; duração = 7500 - 1000 - (4000-2000) = 4500
+  // last selection at 7500; duration = 7500 - 1000 - (4000-2000) = 4500
   assert.equal(victory.result.durationMs, 4500);
 });
 
-test('sessão cancelada não pode ser reativada', () => {
+test('cancelled session cannot be reactivated', () => {
   const session = makeSession();
   session.cancel();
   assert.equal(session.snapshot().phase, 'cancelled');
@@ -161,7 +161,7 @@ test('sessão cancelada não pode ser reativada', () => {
   assert.equal(session.snapshot().phase, 'cancelled');
 });
 
-test('snapshot retorna cópias que não permitem mutação externa', () => {
+test('snapshot returns copies that do not allow external mutation', () => {
   const session = makeSession();
   const snapshot = session.snapshot();
   snapshot.order[0] = 'adulterado';
@@ -181,7 +181,7 @@ function mismatchPair(snapshot) {
     if (existing !== undefined) return [existing, key];
     seen.set(card.pairId, key);
   }
-  throw new Error('sem par de mismatch');
+  throw new Error('no mismatch pair');
 }
 
 function differentPairKeys(snapshot) {
@@ -194,7 +194,7 @@ function differentPairKeys(snapshot) {
   return [a, other];
 }
 
-test('mismatch entra em observação sem trocar a ordem', () => {
+test('mismatch enters observation without swapping the order', () => {
   const session = makeSession();
   const before = session.snapshot().order;
   const [a, b] = differentPairKeys(session.snapshot());
@@ -207,7 +207,7 @@ test('mismatch entra em observação sem trocar a ordem', () => {
   assert.deepEqual(session.snapshot().pendingMismatch.keys, [a, b]);
 });
 
-test('ECO-AC-05: seleção durante observação e resolução é ignorada', () => {
+test('ECO-AC-05: selection during observation and resolution is ignored', () => {
   const session = makeSession();
   const [a, b] = differentPairKeys(session.snapshot());
   session.select(a, 0);
@@ -219,7 +219,7 @@ test('ECO-AC-05: seleção durante observação e resolução é ignorada', () =
   assert.equal(session.snapshot().attempts, 1);
 });
 
-test('ECO-AC-04: conclusão troca só as duas posições, fecha e libera seleção', () => {
+test('ECO-AC-04: resolution swaps only the two positions, closes and releases selection', () => {
   const session = makeSession();
   const before = [...session.snapshot().order];
   const [a, b] = differentPairKeys(session.snapshot());
@@ -243,7 +243,7 @@ test('ECO-AC-04: conclusão troca só as duas posições, fecha e libera seleç�
   assert.equal(session.select(third, 500).type, 'first');
 });
 
-test('ECO-AC-06: início/conclusão repetidos ou fora de ordem são ignorados', () => {
+test('ECO-AC-06: repeated or out-of-order start/resolution are ignored', () => {
   const session = makeSession();
   const [a, b] = differentPairKeys(session.snapshot());
   assert.equal(session.beginMismatchResolution().type, 'ignored');
@@ -260,7 +260,7 @@ test('ECO-AC-06: início/conclusão repetidos ou fora de ordem são ignorados', 
   assert.deepEqual(session.snapshot().order, expected);
 });
 
-test('ECO-AC-10: restart restaura ordem inicial, chaves e zera métricas', () => {
+test('ECO-AC-10: restart restores initial order, keys and zeroes metrics', () => {
   const session = makeSession();
   const initial = session.snapshot();
   const [a, b] = differentPairKeys(initial);
@@ -280,7 +280,7 @@ test('ECO-AC-10: restart restaura ordem inicial, chaves e zera métricas', () =>
   assert.equal(restarted.result, null);
 });
 
-test('restart durante resolução invalida efeito pendente sem troca', () => {
+test('restart during resolution invalidates the pending effect without swapping', () => {
   const session = makeSession();
   const before = [...session.snapshot().order];
   const [a, b] = differentPairKeys(session.snapshot());
@@ -292,7 +292,7 @@ test('restart durante resolução invalida efeito pendente sem troca', () => {
   assert.deepEqual(session.snapshot().order, before);
 });
 
-test('restart após vitória não é permitido e cancelamento permanece', () => {
+test('restart after win is not allowed and cancellation remains', () => {
   const session = makeSession();
   playAllPairs(session, 0);
   assert.equal(session.snapshot().phase, 'completed');
@@ -302,13 +302,13 @@ test('restart após vitória não é permitido e cancelamento permanece', () => 
   assert.equal(session.snapshot().phase, 'completed');
 });
 
-const ORDEM_CONFIG = Object.freeze({ id: 'ordem', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
+const SEQUENCE_CONFIG = Object.freeze({ id: 'sequence', level: 'medium', rows: 6, columns: 3, pairCount: 9 });
 
 function makeOrdemSession(random = seededRandom()) {
-  return createChallengeSession({ config: ORDEM_CONFIG, random });
+  return createChallengeSession({ config: SEQUENCE_CONFIG, random });
 }
 
-function ordemFixture(random) {
+function sequenceFixture(random) {
   const session = makeOrdemSession(random);
   const initial = session.snapshot(0);
   const targets = initial.targets.map(target => target.pairId);
@@ -322,7 +322,7 @@ function ordemFixture(random) {
   return { session, initial, targets, free, match };
 }
 
-test('ORD-AC-01: dado random controlado, gerar ordem reproduz nove pares e três alvos presentes', () => {
+test('SEQ-AC-01: given controlled random, generating sequence reproduces nine pairs and three present targets', () => {
   const a = makeOrdemSession().snapshot(0);
   const b = makeOrdemSession().snapshot(0);
   assert.deepEqual(a, b);
@@ -336,13 +336,13 @@ test('ORD-AC-01: dado random controlado, gerar ordem reproduz nove pares e três
   }
   assert.equal(a.durationMs, 0);
   assert.equal(a.nextTargetId, a.targets[0].pairId);
-  assert.throws(() => createChallengeSession({ config: { ...ORDEM_CONFIG, pairCount: 6 } }));
-  assert.throws(() => createChallengeSession({ config: { ...ORDEM_CONFIG, rows: 3, columns: 6 } }));
+  assert.throws(() => createChallengeSession({ config: { ...SEQUENCE_CONFIG, pairCount: 6 } }));
+  assert.throws(() => createChallengeSession({ config: { ...SEQUENCE_CONFIG, rows: 3, columns: 6 } }));
 });
 
 for (const [sequence, violations] of [[[0, 1, 2], 0], [[1, 0, 2], 1], [[2, 1, 0], 2], [[0, 2, 1], 1]]) {
-  test(`ORD-AC-02/04/05/07: dados alvos A-I-B, completar ${sequence} termina com ${violations} X só no nono par`, () => {
-    const { session, targets, free, match } = ordemFixture();
+  test(`SEQ-AC-02/04/05/07: given targets A-I-B, completing ${sequence} ends with ${violations} X only on the ninth pair`, () => {
+    const { session, targets, free, match } = sequenceFixture();
     match(free[0]);
     for (const index of sequence) assert.equal(match(targets[index]).type, 'match');
     assert.equal(session.snapshot(1500).result, null);
@@ -363,8 +363,8 @@ for (const [sequence, violations] of [[[0, 1, 2], 0], [[1, 0, 2], 1], [[2, 1, 0]
   });
 }
 
-test('ORD-AC-03: revelar alvo, mismatch e inválidos não penalizam nem deslocam cartas', () => {
-  const { session, initial, targets } = ordemFixture();
+test('SEQ-AC-03: revealing a target, mismatch and invalid selections neither penalize nor move cards', () => {
+  const { session, initial, targets } = sequenceFixture();
   const first = initial.cards.find(card => card.pairId === targets[1]).key;
   const other = initial.cards.find(card => card.pairId !== targets[1]).key;
   assert.equal(session.select('unknown', 0).type, 'ignored');
@@ -382,8 +382,8 @@ test('ORD-AC-03: revelar alvo, mismatch e inválidos não penalizam nem deslocam
   assert.deepEqual(after.openKeys, []);
 });
 
-test('ORD-AC-04/06: violação avança primeiro pendente, só penaliza uma vez e desconta pausas', () => {
-  const { session, targets, initial, match } = ordemFixture();
+test('SEQ-AC-04/06: violation advances the first pending target, only penalizes once and discounts pauses', () => {
+  const { session, targets, initial, match } = sequenceFixture();
   match(targets[1]);
   assert.equal(session.snapshot(1200).nextTargetId, targets[0]);
   assert.equal(session.snapshot(1200).targets[1].status, 'violated');
@@ -399,8 +399,8 @@ test('ORD-AC-04/06: violação avança primeiro pendente, só penaliza uma vez e
   assert.equal(session.snapshot(3000).targets[0].status, 'pending');
 });
 
-test('ORD-AC-11: reinício mantém pares/alvos, muda disposição e zera tudo mesmo com random constante', () => {
-  const { session, initial, targets, match } = ordemFixture(() => 0.999999);
+test('SEQ-AC-11: restart keeps pairs/targets, changes layout and zeroes everything even with constant random', () => {
+  const { session, initial, targets, match } = sequenceFixture(() => 0.999999);
   match(targets[1]);
   session.pause(1500);
   for (let index = 0; index < 3; index += 1) {
@@ -422,10 +422,10 @@ test('ORD-AC-11: reinício mantém pares/alvos, muda disposição e zera tudo me
 });
 
 function makeEscuridaoSession(overrides = {}) {
-  return createChallengeSession({ config: ESCURIDAO_CONFIG, random: seededRandom(), ...overrides });
+  return createChallengeSession({ config: DARKNESS_CONFIG, random: seededRandom(), ...overrides });
 }
 
-test('ESC-AC-01: escuridão tem 12 cartas, 6 pares de memogato-black-*, grade 3×4', () => {
+test('DARK-AC-01: darkness has 12 cards, 6 pairs of memogato-black-*, 3×4 grid', () => {
   const snapshot = makeEscuridaoSession().snapshot();
   assert.equal(snapshot.cards.length, 12);
   assert.equal(new Set(snapshot.order).size, 12);
@@ -435,21 +435,21 @@ test('ESC-AC-01: escuridão tem 12 cartas, 6 pares de memogato-black-*, grade 3�
   for (const card of snapshot.cards) assert.match(card.imageId, /^memogato-black-/);
 });
 
-test('ESC-AC-01: escuridão é reproduzível para a mesma fonte aleatória', () => {
-  const a = createChallengeSession({ config: ESCURIDAO_CONFIG, random: seededRandom(7) }).snapshot();
-  const b = createChallengeSession({ config: ESCURIDAO_CONFIG, random: seededRandom(7) }).snapshot();
+test('DARK-AC-01: darkness is reproducible for the same random source', () => {
+  const a = createChallengeSession({ config: DARKNESS_CONFIG, random: seededRandom(7) }).snapshot();
+  const b = createChallengeSession({ config: DARKNESS_CONFIG, random: seededRandom(7) }).snapshot();
   assert.deepEqual(a.order, b.order);
   assert.deepEqual(a.cards, b.cards);
 });
 
-test('escuridão rejeita configuração incompatível', () => {
+test('darkness rejects incompatible config', () => {
   assert.throws(() => createChallengeSession(), /config/);
-  assert.throws(() => createChallengeSession({ config: { ...ESCURIDAO_CONFIG, pairCount: 9 } }), /pairCount/);
-  assert.throws(() => createChallengeSession({ config: { ...ESCURIDAO_CONFIG, columns: 3 } }), /comporta|grade/);
-  assert.throws(() => createChallengeSession({ config: { id: 'desconhecido', pairCount: 6, rows: 3, columns: 4 } }), /id/);
+  assert.throws(() => createChallengeSession({ config: { ...DARKNESS_CONFIG, pairCount: 9 } }), /pairCount/);
+  assert.throws(() => createChallengeSession({ config: { ...DARKNESS_CONFIG, columns: 3 } }), /fit|grid/);
+  assert.throws(() => createChallengeSession({ config: { id: 'unknown', pairCount: 6, rows: 3, columns: 4 } }), /id/);
 });
 
-test('ESC-AC-02: mismatch do escuridão fecha sem trocar posições', () => {
+test('DARK-AC-02: darkness mismatch closes without swapping positions', () => {
   const session = makeEscuridaoSession();
   const before = [...session.snapshot().order];
   const [a, b] = differentPairKeys(session.snapshot());
@@ -466,7 +466,7 @@ test('ESC-AC-02: mismatch do escuridão fecha sem trocar posições', () => {
   assert.deepEqual(after.order, before);
 });
 
-test('ESC-AC-03: escuridão ignora seleção durante observação e resolução', () => {
+test('DARK-AC-03: darkness ignores selection during observation and resolution', () => {
   const session = makeEscuridaoSession();
   const [a, b] = differentPairKeys(session.snapshot());
   session.select(a, 0);
@@ -478,20 +478,20 @@ test('ESC-AC-03: escuridão ignora seleção durante observação e resolução'
   assert.equal(session.snapshot().attempts, 1);
 });
 
-test('ESC-AC-04: sexto par emite sucesso único com challengeId escuridao', () => {
+test('DARK-AC-04: sixth pair emits a single success with challengeId darkness', () => {
   const session = makeEscuridaoSession();
   const outcomes = playAllPairs(session, 1000);
   const victories = outcomes.filter(o => o.type === 'victory');
   assert.equal(victories.length, 1);
   const { result } = victories[0];
-  assert.equal(result.challengeId, 'escuridao');
+  assert.equal(result.challengeId, 'darkness');
   assert.equal(result.ruleVersion, 1);
   assert.equal(result.status, 'completed');
   assert.equal(result.attempts, 6);
   assert.equal(session.snapshot().phase, 'completed');
 });
 
-test('ESC-AC-05: restart do escuridão restaura ordem e zera métricas', () => {
+test('DARK-AC-05: darkness restart restores order and zeroes metrics', () => {
   const session = makeEscuridaoSession();
   const initial = session.snapshot();
   const [a, b] = differentPairKeys(initial);
@@ -533,13 +533,13 @@ function playAllGroups(session, startTs = 0) {
   return outcomes;
 }
 
-test('trinca rejeita configuração incompatível', () => {
-  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, groupCount: 9 } }), /trinca|grupo/);
-  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, rows: 3, columns: 6 } }), /trinca|grade|comporta/);
-  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, columns: 4 } }), /trinca|grade|comporta/);
+test('triplet rejects incompatible config', () => {
+  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, groupCount: 9 } }), /triplet|groups/);
+  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, rows: 3, columns: 6 } }), /triplet|grid|fit/);
+  assert.throws(() => createChallengeSession({ config: { ...TRIPLET_CONFIG, columns: 4 } }), /triplet|grid|fit/);
 });
 
-test('TRI-AC-01: trinca tem 18 cartas, 6 grupos, 3 instâncias e chaves únicas', () => {
+test('TRI-AC-01: triplet has 18 cards, 6 groups, 3 instances and unique keys', () => {
   const snapshot = makeTripletSession().snapshot();
   assert.equal(snapshot.cards.length, 18);
   assert.equal(new Set(snapshot.order).size, 18);
@@ -551,14 +551,14 @@ test('TRI-AC-01: trinca tem 18 cartas, 6 grupos, 3 instâncias e chaves únicas'
   assert.equal(snapshot.totalGroups, 6);
 });
 
-test('TRI-AC-01: mesma fonte aleatória produz mesma composição e ordem', () => {
+test('TRI-AC-01: same random source produces same composition and order', () => {
   const a = createChallengeSession({ config: TRIPLET_CONFIG, random: seededRandom(7) }).snapshot();
   const b = createChallengeSession({ config: TRIPLET_CONFIG, random: seededRandom(7) }).snapshot();
   assert.deepEqual(a.order, b.order);
   assert.deepEqual(a.cards, b.cards);
 });
 
-test('TRI-AC-02: segunda seleção revela sem avaliar nem contar jogada', () => {
+test('TRI-AC-02: second selection reveals without evaluating or counting a move', () => {
   const session = makeTripletSession();
   const [a, b] = allDifferentGroupKeys(session.snapshot());
   assert.equal(session.select(a, 0).type, 'first');
@@ -570,7 +570,7 @@ test('TRI-AC-02: segunda seleção revela sem avaliar nem contar jogada', () => 
   assert.equal(snapshot.pendingMismatch, null);
 });
 
-test('TRI-AC-03: trinca igual casa o grupo na terceira seleção', () => {
+test('TRI-AC-03: matching triplet settles the group on the third selection', () => {
   const session = makeTripletSession();
   const [group] = pairsOf(session.snapshot());
   session.select(group[0], 0);
@@ -590,7 +590,7 @@ test('TRI-AC-03: trinca igual casa o grupo na terceira seleção', () => {
 });
 
 for (const [name, pick] of [['a,a,b', differentGroupKeys], ['a,b,c', allDifferentGroupKeys]]) {
-  test(`TRI-AC-04: erro de grupo ${name} fecha as três cartas na resolução`, () => {
+  test(`TRI-AC-04: group error ${name} closes all three cards on resolution`, () => {
     const session = makeTripletSession();
     const before = [...session.snapshot().order];
     const [a, b, c] = pick(session.snapshot());
@@ -616,7 +616,7 @@ for (const [name, pick] of [['a,a,b', differentGroupKeys], ['a,b,c', allDifferen
   });
 }
 
-test('TRI-AC-05: mesma carta, casada ou desconhecida são ignoradas sem métricas', () => {
+test('TRI-AC-05: same, matched or unknown card are ignored without metrics', () => {
   const session = makeTripletSession();
   const [[first, second, third]] = pairsOf(session.snapshot());
   assert.equal(session.select('desconhecida', 0).type, 'ignored');
@@ -628,7 +628,7 @@ test('TRI-AC-05: mesma carta, casada ou desconhecida são ignoradas sem métrica
   assert.equal(session.snapshot().attempts, 1);
 });
 
-test('TRI-AC-06: seleção durante observação e resolução é ignorada', () => {
+test('TRI-AC-06: selection during observation and resolution is ignored', () => {
   const session = makeTripletSession();
   const [a, b, c] = differentGroupKeys(session.snapshot());
   session.select(a, 0);
@@ -641,7 +641,7 @@ test('TRI-AC-06: seleção durante observação e resolução é ignorada', () =
   assert.equal(session.snapshot().attempts, 1);
 });
 
-test('TRI-AC-07: sexto grupo emite vitória única sem matchedPairs', () => {
+test('TRI-AC-07: sixth group emits a single win without matchedPairs', () => {
   const session = makeTripletSession();
   const outcomes = playAllGroups(session, 1000);
   const victories = outcomes.filter(o => o.type === 'victory');
@@ -658,7 +658,7 @@ test('TRI-AC-07: sexto grupo emite vitória única sem matchedPairs', () => {
   assert.equal(session.select(session.snapshot().order[0], 99999).type, 'ignored');
 });
 
-test('TRI-AC-08: restart reembaralha posições, mantém composição e zera métricas', () => {
+test('TRI-AC-08: restart reshuffles positions, keeps composition and zeroes metrics', () => {
   const session = makeTripletSession();
   const initial = session.snapshot();
   const [group] = pairsOf(initial);
@@ -681,7 +681,7 @@ test('TRI-AC-08: restart reembaralha posições, mantém composição e zera mé
   assert.equal(restarted.result, null);
 });
 
-test('TRI-AC-08: restart muda disposição mesmo com fonte degenerada', () => {
+test('TRI-AC-08: restart changes layout even with a degenerate source', () => {
   const session = makeTripletSession({ random: () => 0.999999 });
   for (let index = 0; index < 3; index += 1) {
     const before = session.snapshot().order;
@@ -690,7 +690,7 @@ test('TRI-AC-08: restart muda disposição mesmo com fonte degenerada', () => {
   }
 });
 
-test('TRI-AC-09: restart com grupo parcialmente aberto limpa seleções sem resolver', () => {
+test('TRI-AC-09: restart with a partially open group clears selections without resolving', () => {
   const session = makeTripletSession();
   const [a, b] = allDifferentGroupKeys(session.snapshot());
   session.select(a, 0);
@@ -702,7 +702,7 @@ test('TRI-AC-09: restart com grupo parcialmente aberto limpa seleções sem reso
   assert.equal(after.phase, 'awaiting-selection');
 });
 
-test('TRI-AC-10: restart durante resolução invalida resolução pendente de três cartas', () => {
+test('TRI-AC-10: restart during resolution invalidates the pending three-card resolution', () => {
   const session = makeTripletSession();
   const [a, b, c] = differentGroupKeys(session.snapshot());
   session.select(a, 0);
@@ -714,7 +714,7 @@ test('TRI-AC-10: restart durante resolução invalida resolução pendente de tr
   assert.equal(session.snapshot().pendingMismatch, null);
 });
 
-test('TRI-AC-11: restart em sessão terminal é ignorado', () => {
+test('TRI-AC-11: restart on a terminal session is ignored', () => {
   const session = makeTripletSession();
   playAllGroups(session, 0);
   assert.equal(session.snapshot().phase, 'completed');
@@ -724,7 +724,7 @@ test('TRI-AC-11: restart em sessão terminal é ignorado', () => {
   assert.equal(session.snapshot().phase, 'completed');
 });
 
-test('TRI-AC-12: snapshot de trinca retorna cópias imutáveis', () => {
+test('TRI-AC-12: triplet snapshot returns immutable copies', () => {
   const session = makeTripletSession();
   const snapshot = session.snapshot();
   snapshot.order[0] = 'adulterado';
