@@ -191,7 +191,7 @@ test('complete rejects an unknown challengeId', () => {
 });
 
 test('invalid or future payload stays byte-for-byte unchanged and completion stays in memory', () => {
-  for (const raw of ['{lixo', validPayload({ '2026-12-14': { challengeId: 'eco', ruleVersion: 2 } }), JSON.stringify({ version: 9, completions: {} })]) {
+  for (const raw of ['{garbage', validPayload({ '2026-12-14': { challengeId: 'eco', ruleVersion: 2 } }), JSON.stringify({ version: 9, completions: {} })]) {
     const storage = memoryStorage({ [DAILY_STORAGE_KEY]: raw });
     const progress = makeProgress({ storage });
     assert.equal(progress.isCompleted('2026-12-14'), false);

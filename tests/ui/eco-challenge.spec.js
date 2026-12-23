@@ -342,11 +342,11 @@ test('persisted completion keeps the FAB disabled on reopen; another date re-ena
 
 test('invalid payload stays unchanged and the summary warns of temporary memory', async ({ page }) => {
   await page.clock.install();
-  await page.addInitScript(`localStorage.setItem('memogato.daily.v1', '{lixo inválido')`);
+  await page.addInitScript(`localStorage.setItem('memogato.daily.v1', 'invalid garbage')`);
   await startEco(page);
   await finishEco(page, await pairGroups(page));
   await expect(resultModal(page).locator('.modal-body')).toContainText(/não foi salv|memória/i);
-  expect(await page.evaluate(() => localStorage.getItem('memogato.daily.v1'))).toBe('{lixo inválido');
+  expect(await page.evaluate(() => localStorage.getItem('memogato.daily.v1'))).toBe('invalid garbage');
 });
 
 test('image failure on preload returns to start with a warning and preserved access', async ({ page }) => {

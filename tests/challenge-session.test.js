@@ -148,7 +148,7 @@ test('pause and resume discount paused time; out-of-order calls do not change du
     if (last.type === 'victory') victory = last;
   }
   assert.ok(victory);
-  // última seleção em 7500; duração = 7500 - 1000 - (4000-2000) = 4500
+  // last selection at 7500; duration = 7500 - 1000 - (4000-2000) = 4500
   assert.equal(victory.result.durationMs, 4500);
 });
 

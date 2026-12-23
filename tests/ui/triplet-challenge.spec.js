@@ -97,7 +97,7 @@ test('TRI-AC: matching triplet keeps all three open; a,a,b closes all three', as
   let snapshot = await classes(page);
   for (const index of groups[0]) expect(snapshot[index]).toContain('flip');
 
-  // erro: a,a,b fecha as três após a observação
+  // error: a,a,b closes all three after observation
   const [a, b, other] = [groups[1][0], groups[1][1], groups[2][0]];
   await cards(page).nth(a).dispatchEvent('click');
   await cards(page).nth(b).dispatchEvent('click');

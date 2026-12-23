@@ -157,7 +157,7 @@ test('writes the win only to the played level list', () => {
   assert.equal(persisted.hard[0].attempts, 20);
   assert.equal(persisted.easy.length, 0);
   assert.equal(persisted.medium.length, 0);
-  assert.equal(persisted.hard[0].level, undefined, 'nível implícito pelo grupo');
+  assert.equal(persisted.hard[0].level, undefined, 'level implied by the group');
 });
 
 test('does not write a round without a level or with an invalid level', () => {

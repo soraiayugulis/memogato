@@ -69,7 +69,7 @@ describe('image selection per level', () => {
       const set = new Set(images);
       const isBlack = BLACK_SET.every(id => set.has(id));
       const isWhite = WHITE_SET.every(id => set.has(id));
-      assert.ok(isBlack !== isWhite, `rodada ${round} misturou cores ou perdeu imagens`);
+      assert.ok(isBlack !== isWhite, `round ${round} mixed colors or lost images`);
       assert.equal(images.length, 6);
     }
   });
