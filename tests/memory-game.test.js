@@ -24,7 +24,7 @@ function selectPair(state, cards, pairIndex) {
   return selectCard(state, cards, secondKey);
 }
 
-test('deve criar estado inicial da partida', () => {
+test('creates the initial round state', () => {
   const state = createGameState();
 
   assert.equal(state.phase, PHASES.IDLE);
@@ -37,7 +37,7 @@ test('deve criar estado inicial da partida', () => {
   assert.equal(state.totalPairs, 6);
 });
 
-test('deve registrar primeira carta sem executar comparação', () => {
+test('registers the first card without comparing', () => {
   const state = createGameState();
   const cards = createCards();
 
@@ -51,7 +51,7 @@ test('deve registrar primeira carta sem executar comparação', () => {
   assert.equal(state.secondCard, null);
 });
 
-test('deve ignorar segundo clique na mesma primeira carta', () => {
+test('ignores a second click on the same first card', () => {
   const state = createGameState();
   const cards = createCards();
 
@@ -64,7 +64,7 @@ test('deve ignorar segundo clique na mesma primeira carta', () => {
   assert.equal(state.secondCard, null);
 });
 
-test('deve ignorar carta desconhecida', () => {
+test('ignores an unknown card', () => {
   const state = createGameState();
   const cards = createCards();
 
@@ -75,7 +75,7 @@ test('deve ignorar carta desconhecida', () => {
   assert.equal(state.phase, PHASES.IDLE);
 });
 
-test('deve confirmar par correto antes da vitória e resetar rodada', () => {
+test('confirms a correct pair before the win and resets the round', () => {
   const state = createGameState();
   const cards = createCards();
 
@@ -92,7 +92,7 @@ test('deve confirmar par correto antes da vitória e resetar rodada', () => {
   assert.deepEqual(state.matchedCards, ['0', '1']);
 });
 
-test('deve bloquear partida após par incorreto até resolução', () => {
+test('blocks the round after an incorrect pair until resolution', () => {
   const state = createGameState();
   const cards = createCards();
 
@@ -119,7 +119,7 @@ test('deve bloquear partida após par incorreto até resolução', () => {
   assert.equal(state.secondCard, null);
 });
 
-test('não deve resolver mismatch fora do estado bloqueado', () => {
+test('does not resolve mismatch outside the blocked state', () => {
   const state = createGameState();
 
   const outcome = resolveMismatch(state);
@@ -128,7 +128,7 @@ test('não deve resolver mismatch fora do estado bloqueado', () => {
   assert.equal(state.phase, PHASES.IDLE);
 });
 
-test('deve ignorar carta já pareada', () => {
+test('ignores an already matched card', () => {
   const state = createGameState();
   const cards = createCards();
 
@@ -140,7 +140,7 @@ test('deve ignorar carta já pareada', () => {
   assert.equal(state.phase, PHASES.IDLE);
 });
 
-test('deve concluir partida ao encontrar sexto par', () => {
+test('completes the round upon finding the sixth pair', () => {
   const state = createGameState();
   const cards = createCards();
   let outcome;
@@ -158,7 +158,7 @@ test('deve concluir partida ao encontrar sexto par', () => {
   assert.equal(state.lockBoard, false);
 });
 
-test('deve ignorar cliques após partida concluída', () => {
+test('ignores clicks after the round is completed', () => {
   const state = createGameState();
   const cards = createCards();
 
@@ -173,7 +173,7 @@ test('deve ignorar cliques após partida concluída', () => {
   assert.equal(state.phase, PHASES.COMPLETED);
 });
 
-test('deve reiniciar estado da partida', () => {
+test('restarts the round state', () => {
   const state = createGameState();
   const cards = createCards();
 
@@ -193,7 +193,7 @@ test('deve reiniciar estado da partida', () => {
   assert.equal(state.totalPairs, 6);
 });
 
-test('deve gerar ordens de embaralhamento com aleatoriedade controlada', () => {
+test('generates shuffle orders with controlled randomness', () => {
   const randomValues = [0, 0.5, 0.999999, 0.25];
   let index = 0;
 
@@ -203,7 +203,7 @@ test('deve gerar ordens de embaralhamento com aleatoriedade controlada', () => {
   assert.equal(index, 4);
 });
 
-test('deve manter ordens de embaralhamento dentro do intervalo para 12 cartas', () => {
+test('keeps shuffle orders within range for 12 cards', () => {
   const orders = createShuffleOrders(12, () => 0.999999);
 
   assert.equal(orders.length, 12);

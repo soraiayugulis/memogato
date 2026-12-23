@@ -41,8 +41,8 @@ async function boardGeometry(page) {
   });
 }
 
-test.describe('LV-39: estilos computados dos botões de nível', () => {
-  test('fundos em cinzas claros progressivos, texto e contorno pretos', async ({ page }) => {
+test.describe('LV-39: computed styles of the level buttons', () => {
+  test('progressive light-gray backgrounds, black text and outline', async ({ page }) => {
     await openLevelModal(page);
 
     const levels = ['easy', 'medium', 'hard'];
@@ -63,7 +63,7 @@ test.describe('LV-39: estilos computados dos botões de nível', () => {
     expect(expectedLuminance[1]).toBeGreaterThan(expectedLuminance[2]);
   });
 
-  test('hover e foco mantêm texto e contorno pretos', async ({ page }) => {
+  test('hover and focus keep black text and outline', async ({ page }) => {
     await openLevelModal(page);
     const hard = levelModal(page).getByRole('button', { name: 'difícil!' });
 
@@ -89,7 +89,7 @@ test.describe('LV-39: estilos computados dos botões de nível', () => {
     expect(styles.outline).not.toBe('none');
   });
 
-  test('botões são retangulares compactos (altura menor que largura)', async ({ page }) => {
+  test('buttons are compact rectangles (shorter than wide)', async ({ page }) => {
     await openLevelModal(page);
     for (const name of ['fácil!', 'médio!', 'difícil!']) {
       const box = await levelModal(page).getByRole('button', { name }).boundingBox();
@@ -98,8 +98,8 @@ test.describe('LV-39: estilos computados dos botões de nível', () => {
   });
 });
 
-test.describe('LV-05: título da modal de nível', () => {
-  test('painel dimensionado pelo conteúdo, sem espaço vertical morto', async ({ page }) => {
+test.describe('LV-05: level modal title', () => {
+  test('panel sized by content, no dead vertical space', async ({ page }) => {
     await openLevelModal(page);
     const panelBox = await levelModal(page).locator('.modal-panel').boundingBox();
     const titleBox = await levelModal(page).locator('.modal-title').boundingBox();
@@ -110,10 +110,10 @@ test.describe('LV-05: título da modal de nível', () => {
   });
 });
 
-test.describe('matriz visual: grid por nível e viewport', () => {
+test.describe('visual matrix: grid per level and viewport', () => {
   for (const [width, height] of VIEWPORTS) {
     for (const level of ['easy', 'medium', 'hard']) {
-      test(`${level} em ${width}x${height}: ${GRID[level].columns} colunas, ${GRID[level].rows} linhas, cartas quadradas, sem overflow`, async ({ page }) => {
+      test(`${level} at ${width}x${height}: ${GRID[level].columns} columns, ${GRID[level].rows} rows, square cards, no overflow`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await openLevelModal(page);
         await chooseLevel(page, level);
@@ -139,14 +139,14 @@ test.describe('matriz visual: grid por nível e viewport', () => {
   }
 });
 
-test.describe('LV-24/LV-25/LV-40: modal de recordes por dificuldade', () => {
+test.describe('LV-24/LV-25/LV-40: records modal per difficulty', () => {
   async function seedRankings(page, entries) {
     await page.addInitScript(records => {
       localStorage.setItem('memogato.rankings', JSON.stringify(records));
     }, entries);
   }
 
-  test('exibe abas em português e tabela somente do nível selecionado, sem coluna nível', async ({ page }) => {
+  test('shows tabs in Portuguese and a table only for the selected level, no level column', async ({ page }) => {
     await seedRankings(page, {
       easy: [{ date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 6000 }],
       medium: [{ date: '2026-12-03T10:00:00Z', attempts: 50, durationMs: 120000 }],
@@ -172,7 +172,7 @@ test.describe('LV-24/LV-25/LV-40: modal de recordes por dificuldade', () => {
     }
   });
 
-  test('primeira linha inteira em Fredoka 700', async ({ page }) => {
+  test('entire first row in Fredoka 700', async ({ page }) => {
     await seedRankings(page, {
       easy: [],
       medium: [
@@ -194,7 +194,7 @@ test.describe('LV-24/LV-25/LV-40: modal de recordes por dificuldade', () => {
     expect(Number(await lastRow.evaluate(el => getComputedStyle(el).fontWeight))).toBeLessThan(700);
   });
 
-  test('top 1 de cada nível exibe coroa em vez do numeral', async ({ page }) => {
+  test('top 1 of each level shows a crown instead of the numeral', async ({ page }) => {
     const entries = [
       { date: '2026-12-01T10:00:00Z', attempts: 12, durationMs: 6000 },
       { date: '2026-12-02T10:00:00Z', attempts: 40, durationMs: 90000 }
@@ -213,7 +213,7 @@ test.describe('LV-24/LV-25/LV-40: modal de recordes por dificuldade', () => {
     }
   });
 
-  test('legado em array é descartado sem migrar registros para as abas', async ({ page }) => {
+  test('legacy array is discarded without migrating records to the tabs', async ({ page }) => {
     await seedRankings(page, [
       { date: '2026-11-30T10:00:00Z', attempts: 6, durationMs: 30000 },
       { date: '2026-12-02T10:00:00Z', attempts: 40, durationMs: 90000, level: 'medium' }

@@ -28,13 +28,13 @@ async function finishEscuridao(page, groups) {
   await expect(resultModal(page)).toBeVisible();
 }
 
-test('FAB exibe o desafio do dia conforme a agenda/override', async ({ page }) => {
+test('FAB shows the challenge of the day per agenda/override', async ({ page }) => {
   await page.goto('/index.html?challenge=darkness');
   await expect(fab(page)).toBeEnabled();
   await expect(fab(page)).toHaveText('desafio escuridão');
 });
 
-test('confirmar instruções inicia escuridão com 12 cartas black em grid 4x3', async ({ page }) => {
+test('confirming instructions starts darkness with 12 black cards on a 4x3 grid', async ({ page }) => {
   await startEscuridao(page);
   await expect(startModal(page)).toBeHidden();
   const grid = await board(page).evaluate(el => ({
@@ -49,7 +49,7 @@ test('confirmar instruções inicia escuridão com 12 cartas black em grid 4x3',
   expect(identities.every(id => id.startsWith('memogato-black-'))).toBe(true);
 });
 
-test('DARK-AC-02: mismatch do escuridão observa 1500ms e fecha sem trocar posições', async ({ page }) => {
+test('DARK-AC-02: darkness mismatch observes 1500ms and closes without swapping positions', async ({ page }) => {
   await page.clock.install();
   await startEscuridao(page);
   const groups = await pairGroups(page);
@@ -78,7 +78,7 @@ test('DARK-AC-02: mismatch do escuridão observa 1500ms e fecha sem trocar posi�
   expect((await classes())[third]).toContain('flip');
 });
 
-test('tema escuro cobre o fundo do jogo e é removido ao voltar', async ({ page }) => {
+test('dark theme covers the game background and is removed on return', async ({ page }) => {
   await startEscuridao(page);
   await expect(page.locator('body')).toHaveClass(/theme-darkness/);
   const backs = await page.locator('.memory-card .back-face').evaluateAll(imgs => imgs.map(img => img.getAttribute('src')));
@@ -93,7 +93,7 @@ test('tema escuro cobre o fundo do jogo e é removido ao voltar', async ({ page 
   await expect(fab(page)).toBeEnabled();
 });
 
-test('restart mantém tema, tabuleiro inicial e zera métricas', async ({ page }) => {
+test('restart keeps theme and initial board and zeroes metrics', async ({ page }) => {
   await page.clock.install();
   await startEscuridao(page);
   const initial = await cardIdentities(page);
@@ -106,7 +106,7 @@ test('restart mantém tema, tabuleiro inicial e zera métricas', async ({ page }
   await expect(page.locator('body')).toHaveClass(/theme-darkness/);
 });
 
-test('vitória grava challengeId darkness, exibe resumo e restaura tema claro', async ({ page }) => {
+test('win writes challengeId darkness, shows summary and restores the light theme', async ({ page }) => {
   await page.clock.install();
   await startEscuridao(page);
   await finishEscuridao(page, await pairGroups(page));
@@ -134,7 +134,7 @@ test('vitória grava challengeId darkness, exibe resumo e restaura tema claro', 
   ])).toEqual([null, null]);
 });
 
-test('clear-daily=1 limpa a conclusão do dia para testes', async ({ page }) => {
+test('clear-daily=1 clears the day completion for tests', async ({ page }) => {
   await page.addInitScript(`(() => {
     const d = new Date();
     const key = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
@@ -146,7 +146,7 @@ test('clear-daily=1 limpa a conclusão do dia para testes', async ({ page }) => 
   await expect(fab(page)).toBeEnabled();
 });
 
-test('falha de imagem no preload volta à inicial sem tema e sem bloquear o dia', async ({ page }) => {
+test('image failure on preload returns to start without theme and without blocking the day', async ({ page }) => {
   await page.route('**/img/memogato-back-black.jpeg', route => route.abort());
   await page.goto('/index.html?challenge=darkness');
   await fab(page).click();
@@ -158,7 +158,7 @@ test('falha de imagem no preload volta à inicial sem tema e sem bloquear o dia'
   await expect(fab(page)).toBeEnabled();
 });
 
-test('dev=1 exibe quatro desafios e permite jogar sem esperar 24h', async ({ page }) => {
+test('dev=1 shows four challenges and allows playing without waiting 24h', async ({ page }) => {
   await page.clock.install();
   await page.goto('/index.html?dev=1');
   const mainFab = startModal(page).locator('.challenge-fab:not(.challenge-fab--alt)');
@@ -177,7 +177,7 @@ test('dev=1 exibe quatro desafios e permite jogar sem esperar 24h', async ({ pag
   for (const button of await altFab.all()) await expect(button).toBeEnabled();
 });
 
-test('DARK-AC-10: carta fechada localizável e sem identidade exposta', async ({ page }) => {
+test('DARK-AC-10: face-down card is localizable with no exposed identity', async ({ page }) => {
   await startEscuridao(page);
   const alts = await page.locator('.memory-card .front-face').evaluateAll(imgs => imgs.map(img => img.getAttribute('alt')));
   expect(alts.every(alt => alt === '')).toBe(true);
@@ -188,7 +188,7 @@ test('DARK-AC-10: carta fechada localizável e sem identidade exposta', async ({
 });
 
 for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
-  test(`DARK-AC-18: cartas legíveis e controles sem sobreposição em ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  test(`DARK-AC-18: legible cards and controls without overlap at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await startEscuridao(page);
     const group = await controls(page).boundingBox();

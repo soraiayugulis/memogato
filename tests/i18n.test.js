@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createI18n, LOCALES } from '../strings.js';
 
-test('SEQ-AC-18: textos de ordem estão traduzidos e interpolam sem chaves ausentes', () => {
+test('SEQ-AC-18: sequence texts are translated and interpolate without missing keys', () => {
   const keys = ['back', 'attempt', 'violation', 'lastAttempt', 'exhausted',
     'success', 'failure', 'storageError', 'restartError', 'dayChanged', 'notSaved', 'again', 'saveAgain',
     'playTime', 'penalties', 'totalTime', 'moves', 'movesValue', 'timeValue', 'targets', 'target.pending',
@@ -22,7 +22,7 @@ test('SEQ-AC-18: textos de ordem estão traduzidos e interpolam sem chaves ausen
   }
 });
 
-test('instruções compartilhadas têm textos curtos e traduzidos para cada desafio', () => {
+test('shared instructions have short, translated texts for each challenge', () => {
   for (const locale of LOCALES) {
     const { t } = createI18n(locale);
     const warnings = captureWarn(() => {
@@ -66,57 +66,57 @@ function captureWarn(fn) {
   return calls;
 }
 
-describe('createI18n — resolução de locale', () => {
-  test('I-01: locale explícito pt-BR resolve pt-BR', () => {
+describe('createI18n — locale resolution', () => {
+  test('I-01: explicit pt-BR locale resolves pt-BR', () => {
     const i18n = createI18n('pt-BR');
     assert.equal(i18n.locale, 'pt-BR');
     assert.equal(i18n.t('start.title'), 'vamos jogar!');
   });
 
-  test('I-02: locale explícito en resolve en', () => {
+  test('I-02: explicit en locale resolves en', () => {
     const i18n = createI18n('en');
     assert.equal(i18n.locale, 'en');
     assert.equal(i18n.t('start.title'), "let's play!");
   });
 
-  test('I-03: navigator.language en-US resolve en', () => {
+  test('I-03: navigator.language en-US resolves en', () => {
     withNavigatorLanguage('en-US', () => {
       assert.equal(createI18n().locale, 'en');
     });
   });
 
-  test('I-04: pt-PT e pt caem para pt-BR pela subtag base', () => {
+  test('I-04: pt-PT and pt fall back to pt-BR via the base subtag', () => {
     assert.equal(createI18n('pt-PT').locale, 'pt-BR');
     assert.equal(createI18n('pt').locale, 'pt-BR');
   });
 
-  test('subtag base de en-US e en resolve en', () => {
+  test('base subtag of en-US and en resolves en', () => {
     assert.equal(createI18n('en-US').locale, 'en');
     assert.equal(createI18n('en-GB').locale, 'en');
   });
 
-  test('I-05: locale desconhecido cai para o fallback pt-BR', () => {
+  test('I-05: unknown locale falls back to pt-BR', () => {
     assert.equal(createI18n('fr-FR').locale, 'pt-BR');
     assert.equal(createI18n('fr-FR').t('start.title'), 'vamos jogar!');
   });
 
-  test('fallback explícito diferente é respeitado', () => {
+  test('a different explicit fallback is respected', () => {
     assert.equal(createI18n('fr-FR', 'en').locale, 'en');
   });
 
-  test('locale e navigator ausentes usam o fallback', () => {
+  test('missing locale and navigator use the fallback', () => {
     withNavigatorLanguage(undefined, () => {
       assert.equal(createI18n().locale, 'pt-BR');
     });
   });
 
-  test('LOCALES expõe pt-BR e en', () => {
+  test('LOCALES exposes pt-BR and en', () => {
     assert.deepEqual([...LOCALES], ['pt-BR', 'en']);
   });
 });
 
-describe('t(key, params) — interpolação e faltas', () => {
-  test('interpola {level} com o valor fornecido', () => {
+describe('t(key, params) — interpolation and misses', () => {
+  test('interpolates {level} with the given value', () => {
     const i18n = createI18n('pt-BR');
     assert.equal(
       i18n.t('records.empty', { level: 'fácil' }),
@@ -124,18 +124,18 @@ describe('t(key, params) — interpolação e faltas', () => {
     );
   });
 
-  test('param ausente deixa o placeholder literal', () => {
+  test('missing param leaves the placeholder literal', () => {
     const i18n = createI18n('pt-BR');
     assert.equal(i18n.t('records.empty'), 'nenhum recorde no nível {level} ainda. vamos jogar?');
     assert.equal(i18n.t('records.empty', {}), 'nenhum recorde no nível {level} ainda. vamos jogar?');
   });
 
-  test('valores não-string são convertidos', () => {
+  test('non-string values are converted', () => {
     const i18n = createI18n('en');
     assert.equal(i18n.t('records.rank', { n: 2 }), '#2');
   });
 
-  test('I-06: chave inexistente retorna a própria chave e emite warn', () => {
+  test('I-06: missing key returns the key itself and emits a warn', () => {
     const i18n = createI18n('en');
     const warnings = captureWarn(() => {
       assert.equal(i18n.t('missing.key'), 'missing.key');
@@ -143,7 +143,7 @@ describe('t(key, params) — interpolação e faltas', () => {
     assert.equal(warnings.length, 1);
   });
 
-  test('chave ausente no locale cai para o fallback antes de faltar', () => {
+  test('key missing in the locale falls back before missing', () => {
     const i18n = createI18n('en');
     const warnings = captureWarn(() => {
       assert.equal(typeof i18n.t('nav.back'), 'string');
@@ -154,7 +154,7 @@ describe('t(key, params) — interpolação e faltas', () => {
 });
 
 describe('plural(count, key) — Intl.PluralRules', () => {
-  test('I-07 pt-BR: one interpola {name}, other interpola {n}', () => {
+  test('I-07 pt-BR: one interpolates {name}, other interpolates {n}', () => {
     const i18n = createI18n('pt-BR');
     assert.equal(
       i18n.plural(1, 'victory.new', { name: 'desafio aceito!' }),
@@ -163,7 +163,7 @@ describe('plural(count, key) — Intl.PluralRules', () => {
     assert.equal(i18n.plural(3, 'victory.new'), '3 novas conquistas!');
   });
 
-  test('I-07 en: one interpola {name}, other interpola {n}', () => {
+  test('I-07 en: one interpolates {name}, other interpolates {n}', () => {
     const i18n = createI18n('en');
     assert.equal(
       i18n.plural(1, 'victory.new', { name: 'challenge accepted!' }),

@@ -11,7 +11,7 @@ const COMPLETE = {
 
 for (const viewport of [{ width: 320, height: 568 }, { width: 320, height: 480 }, { width: 568, height: 320 }, { width: 1024, height: 768 }]) {
   for (const unlocked of [false, true]) {
-    test(`AB-21/22: ${viewport.width}x${viewport.height}, álbum ${unlocked ? 'completo' : 'bloqueado'}`, async ({ page }) => {
+    test(`AB-21/22: ${viewport.width}x${viewport.height}, album ${unlocked ? 'complete' : 'locked'}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       if (unlocked) await page.addInitScript(progress => {
         localStorage.setItem('memogato.progress.v1', JSON.stringify(progress));
@@ -55,7 +55,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 320, height: 480 }
 }
 
 for (const viewport of [{ width: 320, height: 480 }, { width: 568, height: 320 }]) {
-  test(`AB-21/22: múltiplas novidades e aviso de escrita em ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  test(`AB-21/22: multiple novelties and write notice at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.addInitScript(() => {
       localStorage.setItem('memogato.progress.v1', JSON.stringify({
@@ -94,7 +94,7 @@ for (const viewport of [{ width: 320, height: 480 }, { width: 568, height: 320 }
   });
 }
 
-test('AB-21: textos do álbum têm contraste mínimo de 4,5:1', async ({ page }) => {
+test('AB-21: album texts have a minimum contrast of 4.5:1', async ({ page }) => {
   await page.addInitScript(progress => localStorage.setItem('memogato.progress.v1', JSON.stringify(progress)), COMPLETE);
   await page.goto(ENTRY);
   await page.getByRole('button', { name: 'minhas conquistas', exact: true }).click();
@@ -121,7 +121,7 @@ test('AB-21: textos do álbum têm contraste mínimo de 4,5:1', async ({ page })
   expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
 });
 
-test('AB-26: imports e assets usam o diretório da entrada, sem rede externa', async ({ page, request }) => {
+test('AB-26: imports and assets use the entry directory, no external network', async ({ page, request }) => {
   const urls = [];
   page.on('request', req => urls.push(req.url()));
   await page.goto(ENTRY);

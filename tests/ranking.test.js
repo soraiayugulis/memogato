@@ -24,27 +24,27 @@ function createFakeStorage(initial = {}) {
   };
 }
 
-test('deve computar score como tentativas + segundos', () => {
+test('computes score as attempts + seconds', () => {
   assert.equal(computeScore({ attempts: 8, durationMs: 60000 }), 68);
   assert.equal(computeScore({ attempts: 8, durationMs: 60999 }), 68);
   assert.equal(computeScore({ attempts: 6, durationMs: 30000 }), 36);
 });
 
-test('deve ler listas vazias por nível quando a chave não existe', () => {
+test('reads empty per-level lists when the key is missing', () => {
   const storage = createFakeStorage();
 
   assert.deepEqual(loadRankings(storage), EMPTY_RANKINGS);
   assert.equal(storage.dump()[RANKING_KEY], undefined, 'leitura não deve escrever');
 });
 
-test('deve resetar quando o JSON está corrompido', () => {
+test('resets when the JSON is corrupted', () => {
   const storage = createFakeStorage({ [RANKING_KEY]: '{invalid json' });
 
   assert.deepEqual(loadRankings(storage), EMPTY_RANKINGS);
   assert.deepEqual(JSON.parse(storage.dump()[RANKING_KEY]), EMPTY_RANKINGS);
 });
 
-test('deve resetar o payload legado em array plano sem migrar registros', () => {
+test('resets the legacy flat-array payload without migrating records', () => {
   const legacy = [
     { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000, level: 'easy' },
     { date: '2026-12-02T10:00:00Z', attempts: 30, durationMs: 90000, level: 'hard' }
@@ -55,7 +55,7 @@ test('deve resetar o payload legado em array plano sem migrar registros', () => 
   assert.deepEqual(JSON.parse(storage.dump()[RANKING_KEY]), EMPTY_RANKINGS);
 });
 
-test('deve resetar quando um nível presente não é lista', () => {
+test('resets when a present level is not a list', () => {
   const storage = createFakeStorage({
     [RANKING_KEY]: JSON.stringify({ easy: 5, medium: [], hard: [] })
   });
@@ -64,7 +64,7 @@ test('deve resetar quando um nível presente não é lista', () => {
   assert.deepEqual(JSON.parse(storage.dump()[RANKING_KEY]), EMPTY_RANKINGS);
 });
 
-test('deve ler lista ausente em objeto válido como vazia sem reescrever', () => {
+test('reads a missing list in a valid object as empty without rewriting', () => {
   const entry = { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000 };
   const payload = { easy: [entry] };
   const storage = createFakeStorage({ [RANKING_KEY]: JSON.stringify(payload) });
@@ -77,7 +77,7 @@ test('deve ler lista ausente em objeto válido como vazia sem reescrever', () =>
   assert.equal(storage.dump()[RANKING_KEY], JSON.stringify(payload), 'leitura não deve reescrever');
 });
 
-test('deve descartar entradas que não são objetos dentro de uma lista válida', () => {
+test('discards non-object entries inside a valid list', () => {
   const valid = { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000 };
   const storage = createFakeStorage({
     [RANKING_KEY]: JSON.stringify({ easy: [null, 'x', valid], medium: [], hard: [] })
@@ -86,7 +86,7 @@ test('deve descartar entradas que não são objetos dentro de uma lista válida'
   assert.deepEqual(loadRankings(storage).easy, [valid]);
 });
 
-test('deve manter apenas top-5 por nível ordenado por score', () => {
+test('keeps only top-5 per level ordered by score', () => {
   const storage = createFakeStorage();
   const rounds = [
     { date: '2026-12-01T10:00:00Z', attempts: 10, durationMs: 90000 },  // 100
@@ -108,7 +108,7 @@ test('deve manter apenas top-5 por nível ordenado por score', () => {
   assert.equal(rankings.easy[0].attempts, 6);
 });
 
-test('deve desempatar por menor número de tentativas', () => {
+test('breaks ties by the lowest number of attempts', () => {
   const storage = createFakeStorage();
   saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 9, durationMs: 51000, level: 'medium' }); // 60
   saveRound(storage, { date: '2026-12-02T10:00:00Z', attempts: 7, durationMs: 53000, level: 'medium' }); // 60
@@ -119,7 +119,7 @@ test('deve desempatar por menor número de tentativas', () => {
   assert.equal(rankings.medium[1].attempts, 9);
 });
 
-test('empate completo preserva a ordem de inserção', () => {
+test('full tie preserves insertion order', () => {
   const storage = createFakeStorage();
   const first = { date: '2026-12-01T10:00:00Z', attempts: 10, durationMs: 20500, level: 'easy' };
   const second = { date: '2026-12-02T10:00:00Z', attempts: 10, durationMs: 20100, level: 'easy' };
@@ -132,7 +132,7 @@ test('empate completo preserva a ordem de inserção', () => {
   assert.equal(rankings.easy[1].date, second.date);
 });
 
-test('cinco difíceis não eliminam recordes de fácil ou médio', () => {
+test('five hard wins do not evict easy or medium records', () => {
   const storage = createFakeStorage();
   for (let i = 0; i < 5; i += 1) {
     saveRound(storage, { date: `2026-12-0${i + 1}T10:00:00Z`, attempts: 100 + i, durationMs: 300000, level: 'hard' });
@@ -147,7 +147,7 @@ test('cinco difíceis não eliminam recordes de fácil ou médio', () => {
   assert.equal(rankings.easy.length, 1);
 });
 
-test('deve gravar a vitória somente na lista do nível jogado', () => {
+test('writes the win only to the played level list', () => {
   const storage = createFakeStorage();
   saveRound(storage, { date: '2026-12-07T10:00:00Z', attempts: 20, durationMs: 60000, level: 'hard' });
 
@@ -160,7 +160,7 @@ test('deve gravar a vitória somente na lista do nível jogado', () => {
   assert.equal(persisted.hard[0].level, undefined, 'nível implícito pelo grupo');
 });
 
-test('não deve gravar rodada sem nível ou com nível inválido', () => {
+test('does not write a round without a level or with an invalid level', () => {
   const storage = createFakeStorage();
 
   saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000 });
@@ -169,7 +169,7 @@ test('não deve gravar rodada sem nível ou com nível inválido', () => {
   assert.equal(storage.dump()[RANKING_KEY], undefined);
 });
 
-test('deve limpar apenas o nível informado preservando a chave', () => {
+test('clears only the given level preserving the key', () => {
   const storage = createFakeStorage();
   saveRound(storage, { date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000, level: 'easy' });
   saveRound(storage, { date: '2026-12-02T10:00:00Z', attempts: 30, durationMs: 90000, level: 'hard' });
@@ -182,7 +182,7 @@ test('deve limpar apenas o nível informado preservando a chave', () => {
   assert.ok(storage.dump()[RANKING_KEY], 'a chave não deve ser removida');
 });
 
-test('não deve lançar exceção quando a escrita falha', () => {
+test('does not throw when the write fails', () => {
   const storage = {
     getItem: () => null,
     setItem: () => { throw new Error('quota exceeded'); },
@@ -194,7 +194,7 @@ test('não deve lançar exceção quando a escrita falha', () => {
   );
 });
 
-test('falha de escrita preserva o storage anterior', () => {
+test('write failure preserves the previous storage', () => {
   const original = JSON.stringify({ easy: [{ date: '2026-12-01T10:00:00Z', attempts: 6, durationMs: 30000 }] });
   let current = original;
   const storage = {
@@ -209,7 +209,7 @@ test('falha de escrita preserva o storage anterior', () => {
   assert.equal(current, original);
 });
 
-test('seleção inicial segue prioridade médio → fácil → difícil', () => {
+test('initial selection follows the priority medium → easy → hard', () => {
   const withAll = { easy: [{}], medium: [{}], hard: [{}] };
   const onlyEasyAndHard = { easy: [{}], medium: [], hard: [{}] };
   const onlyHard = { easy: [], medium: [], hard: [{}] };
@@ -221,7 +221,7 @@ test('seleção inicial segue prioridade médio → fácil → difícil', () => 
   assert.equal(initialRankingsLevel(allEmpty), 'medium');
 });
 
-test('deve formatar duração como mm:ss', () => {
+test('formats duration as mm:ss', () => {
   assert.equal(formatDuration(0), '00:00');
   assert.equal(formatDuration(59000), '00:59');
   assert.equal(formatDuration(60000), '01:00');
@@ -229,7 +229,7 @@ test('deve formatar duração como mm:ss', () => {
   assert.equal(formatDuration(4520000), '75:20');
 });
 
-test('deve formatar data como dd/mm/aa', () => {
+test('formats date as dd/mm/yy', () => {
   const date = new Date(2026, 11, 6, 15, 30);
 
   assert.equal(formatDate(date.toISOString()), '06/12/26');

@@ -64,7 +64,7 @@ async function saved(page) {
   return page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
 }
 
-test('AB-01/02/03: álbum inicial não importa ranking nem revela condições no DOM', async ({ page }) => {
+test('AB-01/02/03: initial album neither imports ranking nor reveals conditions in the DOM', async ({ page }) => {
   await setup(page, { rankings: { easy: [], medium: [], hard: [{ date: DATE, attempts: 12, durationMs: 6000 }] } });
   await expect(modal(page, 'start').getByRole('button')).toHaveText(['começar', 'meus recordes', 'minhas conquistas', /desafio (eco|escuridão|ordem|trinca)/]);
   await album(page);
@@ -85,7 +85,7 @@ test('AB-01/02/03: álbum inicial não importa ranking nem revela condições no
   expect(await saved(page)).toBeNull();
 });
 
-test('AB-05/10/13: primeira difícil persiste uma vez; reload mantém álbum sem reconceder', async ({ page }) => {
+test('AB-05/10/13: first hard persists once; reload keeps the album without regranting', async ({ page }) => {
   await setup(page);
   await play(page, 'hard');
   await expect(modal(page, 'victory')).toContainText('nova conquista: desafio aceito!');
@@ -104,7 +104,7 @@ test('AB-05/10/13: primeira difícil persiste uma vez; reload mantém álbum sem
   expect((await saved(page)).unlockedAt).toEqual(original.unlockedAt);
 });
 
-test('AB-06/19: quinta fácil concede a segunda; sexta não repete aviso nem descrição acessível', async ({ page }) => {
+test('AB-06/19: fifth easy grants the second; sixth does not repeat notice or accessible description', async ({ page }) => {
   await setup(page, { progress: snapshot(4) });
   await play(page);
   await expect(modal(page, 'victory')).toContainText('nova conquista: de novo, de novo!');
@@ -116,7 +116,7 @@ test('AB-06/19: quinta fácil concede a segunda; sexta não repete aviso nem des
   expect((await saved(page)).unlockedAt).toEqual(first.unlockedAt);
 });
 
-test('AB-08: primeira difícil após fácil/médio anuncia ambas na ordem, sem abrir álbum', async ({ page }) => {
+test('AB-08: first hard after easy/medium announces both in order, without opening the album', async ({ page }) => {
   await setup(page, { progress: snapshot(1, 1) });
   await play(page, 'hard');
   await expect(modal(page, 'victory')).toContainText('2 novas conquistas!');
@@ -129,7 +129,7 @@ test('AB-08: primeira difícil após fácil/médio anuncia ambas na ordem, sem a
   expect(new Set(Object.values(progress.unlockedAt)).size).toBe(1);
 });
 
-test('AB-12: vitória fora do top-5 ainda conta para conquistas', async ({ page }) => {
+test('AB-12: a win outside the top-5 still counts for achievements', async ({ page }) => {
   const best = { date: DATE, attempts: 0, durationMs: 0 };
   await setup(page, { rankings: { easy: Array(5).fill(best), medium: [], hard: [] } });
   await play(page);
@@ -137,7 +137,7 @@ test('AB-12: vitória fora do top-5 ainda conta para conquistas', async ({ page 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('memogato.rankings')).easy)).toEqual(Array(5).fill(best));
 });
 
-test('AB-15/16: falha de progresso não impede ranking; álbum mantém memória e retry remove aviso', async ({ page }) => {
+test('AB-15/16: progress failure does not prevent ranking; album keeps memory and retry removes the notice', async ({ page }) => {
   await setup(page, { progress: snapshot(4), failWrites: 1 });
   await play(page);
   await expect(modal(page, 'victory')).toContainText(PENDING);
@@ -154,7 +154,7 @@ test('AB-15/16: falha de progresso não impede ranking; álbum mantém memória 
   expect(await page.evaluate(() => window.__progressWrites)).toBe(2);
 });
 
-test('AB-23: erro só de ranking não impede concessão nem navegação da vitória', async ({ page }) => {
+test('AB-23: ranking-only error does not prevent granting or win navigation', async ({ page }) => {
   await setup(page, { failRanking: true });
   await play(page, 'hard');
   expect((await saved(page)).completions.hard).toBe(1);
@@ -165,7 +165,7 @@ test('AB-23: erro só de ranking não impede concessão nem navegação da vitó
 });
 
 for (const mode of ['corrupt', 'read', 'getter']) {
-  test(`AB-17/18: ${mode} mantém jogo operável e comunica progresso temporário`, async ({ page }) => {
+  test(`AB-17/18: ${mode} keeps the game operable and communicates temporary progress`, async ({ page }) => {
     const original = mode === 'corrupt' ? '{original invalid' : JSON.stringify(snapshot(4));
     await setup(page, { raw: original, failRead: mode === 'read', failGetter: mode === 'getter' });
     await play(page, 'hard');
@@ -181,7 +181,7 @@ for (const mode of ['corrupt', 'read', 'getter']) {
   });
 }
 
-test('AB-14/20: álbum completo mantém ordem e limpar cada ranking preserva snapshot', async ({ page }) => {
+test('AB-14/20: complete album keeps order and clearing each ranking preserves the snapshot', async ({ page }) => {
   const progress = snapshot(5, 1, 1, { 'first-hard-completion': DATE, 'five-games-one-level': DATE, 'all-levels-played': DATE });
   const record = { date: DATE, attempts: 12, durationMs: 6000 };
   await setup(page, { progress, rankings: { easy: [record], medium: [record], hard: [record] } });
@@ -204,7 +204,7 @@ for (const scenario of [
   { id: 'AB-07', initial: snapshot(2, 2), level: 'hard', names: ['desafio aceito!', 'de tudo um pouco!'] },
   { id: 'AB-09', initial: snapshot(3, 4), level: 'medium', names: ['de novo, de novo!'] }
 ]) {
-  test(`${scenario.id}: avalia contadores por nível, sem somar conclusões diferentes`, async ({ page }) => {
+  test(`${scenario.id}: evaluates per-level counters without adding different completions`, async ({ page }) => {
     await setup(page, { progress: scenario.initial });
     await play(page, scenario.level);
     const progress = await saved(page);
@@ -214,7 +214,7 @@ for (const scenario of [
   });
 }
 
-test('AB-26: build declara os três módulos runtime e assets estão disponíveis na fonte', async ({ request }) => {
+test('AB-26: build declares the three runtime modules and assets are available at the source', async ({ request }) => {
   const response = await request.get('/package.json');
   const pkg = await response.json();
   for (const name of ['achievements.js', 'achievement-progress.js', 'achievement-card.js']) {
@@ -224,7 +224,7 @@ test('AB-26: build declara os três módulos runtime e assets estão disponívei
   expect((await request.get('/img/memogato-crown.png')).ok()).toBe(true);
 });
 
-test('AB-04: preparação falha e partida parcial não contam', async ({ page }) => {
+test('AB-04: failed preparation and partial round do not count', async ({ page }) => {
   await setup(page);
   await page.route('**/img/memogato-*.jpeg', route => route.abort());
   await button(page, 'start', 'começar').click();

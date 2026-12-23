@@ -36,7 +36,7 @@ async function finishOrdem(page, fail = false) {
   await expect(result(page)).toBeVisible();
 }
 
-test('SEQ-AC-08/18: instruções e Escape não consomem; teclado inicia com HUD nomeado', async ({ page }) => {
+test('SEQ-AC-08/18: instructions and Escape do not consume; keyboard starts with a named HUD', async ({ page }) => {
   await page.goto('/index.html?challenge=sequence');
   await fab(page).click();
   const instructions = page.locator('.modal-challenge-instructions');
@@ -55,7 +55,7 @@ test('SEQ-AC-08/18: instruções e Escape não consomem; teclado inicia com HUD 
   await expect(cards(page).first()).toHaveClass(/flip/);
 });
 
-test('SEQ-AC-02/07/19: sucesso tem resumo detalhado, bloqueia entrada e preserva rankings e conquistas', async ({ page }) => {
+test('SEQ-AC-02/07/19: success has a detailed summary, blocks input and preserves rankings and achievements', async ({ page }) => {
   await startOrdem(page);
   await finishOrdem(page);
   await expect(result(page).locator('.modal-title')).toHaveText('Desafio cumprido!');
@@ -69,7 +69,7 @@ test('SEQ-AC-02/07/19: sucesso tem resumo detalhado, bloqueia entrada e preserva
   expect(await used(page)).toBe(1);
 });
 
-test('SEQ-AC-04/07/12: violação avisa +20 s e falha permite replay com nova cobrança', async ({ page }) => {
+test('SEQ-AC-04/07/12: violation warns +20 s and failure allows replay with a new charge', async ({ page }) => {
   await startOrdem(page);
   const targets = await page.locator('.sequence-target').evaluateAll(items => items.map(item => item.dataset.pairId));
   await matchIdentity(page, targets[1]);
@@ -88,7 +88,7 @@ test('SEQ-AC-04/07/12: violação avisa +20 s e falha permite replay com nova co
   await expect(page.locator('.sequence-target[aria-current="step"]')).toHaveCount(1);
 });
 
-test('SEQ-AC-16/20: vitória não salva tem retry real sem custo e mantém data original', async ({ page }) => {
+test('SEQ-AC-16/20: unsaved win has a real free retry and keeps the original date', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 23, 59) });
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
@@ -112,7 +112,7 @@ test('SEQ-AC-16/20: vitória não salva tem retry real sem custo e mantém data 
   expect(await page.evaluate(key => Object.keys(JSON.parse(localStorage.getItem(key)).completions), DAILY_KEY)).toEqual(['2026-12-21']);
 });
 
-test('SEQ-AC-16: voltar da vitória não salva mantém ação de salvar acessível na inicial', async ({ page }) => {
+test('SEQ-AC-16: back from the unsaved win keeps the save action accessible on start', async ({ page }) => {
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function(key, value) {
@@ -132,7 +132,7 @@ test('SEQ-AC-16: voltar da vitória não salva mantém ação de salvar acessív
   expect(await used(page)).toBe(1);
 });
 
-test('SEQ-AC-03/17: mismatch não move cartas e callback antigo não fecha cartas do reinício', async ({ page }) => {
+test('SEQ-AC-03/17: mismatch does not move cards and a stale callback does not close cards after restart', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 12) });
   await page.clock.pauseAt(new Date(2026, 11, 21, 12, 0, 1));
   await startOrdem(page);
@@ -154,7 +154,7 @@ test('SEQ-AC-03/17: mismatch não move cartas e callback antigo não fecha carta
   await expect(page.locator('.sequence-moves')).toHaveText('Jogadas: 0');
 });
 
-test('SEQ-AC-09/17: preparação invalidada não cobra nem substitui partida convencional', async ({ page }) => {
+test('SEQ-AC-09/17: invalidated preparation neither charges nor replaces a conventional round', async ({ page }) => {
   const held = [];
   let holding = true;
   await page.route('**/img/*.jpeg', route => {
@@ -174,7 +174,7 @@ test('SEQ-AC-09/17: preparação invalidada não cobra nem substitui partida con
   await expect(page.locator('.sequence-hud')).toBeHidden();
 });
 
-test('SEQ-AC-20: mudança de oferta durante preload não cobra desafio antigo', async ({ page }) => {
+test('SEQ-AC-20: offer change during preload does not charge the old challenge', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 0, 3, 23, 59) });
   const held = [];
   await page.route('**/img/*.jpeg', route => { held.push(route); });
@@ -191,7 +191,7 @@ test('SEQ-AC-20: mudança de oferta durante preload não cobra desafio antigo', 
   expect(await used(page)).toBe(0);
 });
 
-test('SEQ-AC-20: override revalida data após instruções e grava conclusão no dia admitido', async ({ page }) => {
+test('SEQ-AC-20: override revalidates the date after instructions and writes the completion on the admitted day', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 23, 59) });
   await page.goto('/index.html?challenge=sequence');
   await fab(page).click();
@@ -204,7 +204,7 @@ test('SEQ-AC-20: override revalida data após instruções e grava conclusão no
   expect(await page.evaluate(key => Object.keys(JSON.parse(localStorage.getItem(key)).attempts), ATTEMPTS_KEY)).toEqual(['2026-12-22']);
 });
 
-test('SEQ-AC-13/14: terceira tentativa encerra em falha sem replay nem conclusão', async ({ page }) => {
+test('SEQ-AC-13/14: third attempt ends in failure without replay or completion', async ({ page }) => {
   await startOrdem(page);
   await restart(page);
   await restart(page);
@@ -218,7 +218,7 @@ test('SEQ-AC-13/14: terceira tentativa encerra em falha sem replay nem conclusã
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
 });
 
-test('SEQ-AC-13/20: terceira tentativa volta a permitir reinício no novo dia e bloqueia se novo dia já esgotou', async ({ page }) => {
+test('SEQ-AC-13/20: third attempt allows restart again on the new day and blocks if the new day is already exhausted', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 23, 59) });
   await startOrdem(page);
   await restart(page);
@@ -241,7 +241,7 @@ test('SEQ-AC-13/20: terceira tentativa volta a permitir reinício no novo dia e 
   await expect(restartButton).toBeDisabled();
 });
 
-test('SEQ-AC-20: dev ignora saldo e conclusão sem escrever contador acima de três; limpeza preserva outros dias', async ({ page }) => {
+test('SEQ-AC-20: dev ignores balance and completion without writing a counter above three; clearing preserves other days', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 12) });
   await page.goto('/index.html');
   await page.evaluate(({ attemptsKey, dailyKey }) => {
@@ -261,7 +261,7 @@ test('SEQ-AC-20: dev ignora saldo e conclusão sem escrever contador acima de tr
   await expect(fab(page)).toBeEnabled();
 });
 
-test('SEQ-AC-06: tempo exclui espera inicial e confirmação, somando exatamente 20 s por X', async ({ page }) => {
+test('SEQ-AC-06: time excludes initial wait and confirmation, adding exactly 20 s per X', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 12) });
   await page.clock.pauseAt(new Date(2026, 11, 21, 12, 0, 1));
   await startOrdem(page);
@@ -283,7 +283,7 @@ test('SEQ-AC-06: tempo exclui espera inicial e confirmação, somando exatamente
   expect(values).toEqual(['00:03', '+00:20 · 1 X', '00:23', '9']);
 });
 
-test('SEQ-AC-10: leitura indisponível e falha de escrita bloqueiam admissão, recuperação permite novo pedido', async ({ page }) => {
+test('SEQ-AC-10: unavailable read and write failure block admission; recovery allows a new request', async ({ page }) => {
   await page.addInitScript(() => {
     const get = Storage.prototype.getItem;
     const set = Storage.prototype.setItem;
@@ -316,9 +316,9 @@ test('SEQ-AC-10: leitura indisponível e falha de escrita bloqueiam admissão, r
 for (const locale of ['pt-BR', 'en']) {
   for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
     for (const scale of [100, 200]) {
-      test.describe(`SEQ-AC-18 ${locale} ${viewport.width}x${viewport.height} texto ${scale}%`, () => {
+      test.describe(`SEQ-AC-18 ${locale} ${viewport.width}x${viewport.height} text ${scale}%`, () => {
         test.use({ locale, viewport, reducedMotion: 'reduce' });
-        test('instruções, terceira tentativa, violação e resultado não sobrepõem conteúdo', async ({ page }, testInfo) => {
+        test('instructions, third attempt, violation and result do not overlap content', async ({ page }, testInfo) => {
           await page.goto('/index.html?challenge=sequence');
           await page.addStyleTag({ content: `html { font-size: ${scale}%; }` });
           await fab(page).click();
@@ -377,7 +377,7 @@ async function quit(page) {
   await confirmation(page).getByRole('button', { name: 'desistir', exact: true }).click();
 }
 
-test('SEQ-AC-08/09/15: dado saldo, iniciar duplicado cobra uma vez e reload não retoma tabuleiro', async ({ page }) => {
+test('SEQ-AC-08/09/15: given balance, duplicate start charges once and reload does not resume the board', async ({ page }) => {
   await page.goto('/index.html?challenge=sequence');
   await fab(page).dispatchEvent('click');
   await fab(page).dispatchEvent('click');
@@ -390,7 +390,7 @@ test('SEQ-AC-08/09/15: dado saldo, iniciar duplicado cobra uma vez e reload não
   expect(await used(page)).toBe(1);
 });
 
-test('SEQ-AC-11/12/13: reinício muda disposição, cancelamento não cobra e terceira tentativa não reinicia', async ({ page }) => {
+test('SEQ-AC-11/12/13: restart changes layout, cancellation does not charge and third attempt does not restart', async ({ page }) => {
   await startOrdem(page);
   const before = (await cardIdentities(page)).sort();
   const order = await cardIdentities(page);
@@ -409,7 +409,7 @@ test('SEQ-AC-11/12/13: reinício muda disposição, cancelamento não cobra e te
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
 });
 
-test('SEQ-AC-10/11/17: falha ao salvar reinício preserva partida e resolução de mismatch', async ({ page }) => {
+test('SEQ-AC-10/11/17: failure saving the restart preserves the round and the mismatch resolution', async ({ page }) => {
   await page.clock.install();
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
@@ -436,7 +436,7 @@ test('SEQ-AC-10/11/17: falha ao salvar reinício preserva partida e resolução 
   expect(await used(page)).toBe(2);
 });
 
-test('SEQ-AC-08/10: falha de preload não cobra e permite tentar novamente', async ({ page }) => {
+test('SEQ-AC-08/10: preload failure does not charge and allows trying again', async ({ page }) => {
   await page.route('**/img/*.jpeg', route => route.abort());
   await page.goto('/index.html?challenge=sequence');
   await fab(page).click();
@@ -451,7 +451,7 @@ test('SEQ-AC-08/10: falha de preload não cobra e permite tentar novamente', asy
   expect(await used(page)).toBe(1);
 });
 
-test('SEQ-AC-10/14: contador corrompido bloqueia ordem sem reparar nem bloquear jogo convencional', async ({ page }) => {
+test('SEQ-AC-10/14: corrupted counter blocks sequence without repairing or blocking the conventional game', async ({ page }) => {
   await page.addInitScript(key => localStorage.setItem(key, '{invalid'), ATTEMPTS_KEY);
   await page.goto('/index.html?challenge=sequence');
   await fab(page).click();
@@ -463,7 +463,7 @@ test('SEQ-AC-10/14: contador corrompido bloqueia ordem sem reparar nem bloquear 
   await expect(cards(page)).toHaveCount(12);
 });
 
-test('SEQ-AC-20: reinício após meia-noite consome novo dia, sem devolver o anterior', async ({ page }) => {
+test('SEQ-AC-20: restart after midnight consumes the new day without returning the previous one', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 23, 59, 0) });
   await startOrdem(page);
   await page.clock.setFixedTime(new Date(2026, 11, 22, 0, 1, 0));

@@ -37,8 +37,8 @@ async function storedRankings(page) {
   ));
 }
 
-test.describe('LV-01/LV-38: início abre seleção de nível', () => {
-  test('começar exibe nível, oculta inicial e não inicia rodada', async ({ page }) => {
+test.describe('LV-01/LV-38: start opens level selection', () => {
+  test('start shows level selection, hides the initial screen and does not start a round', async ({ page }) => {
     await page.goto('/index.html');
     await startModal(page).getByRole('button', { name: 'começar' }).click();
 
@@ -50,8 +50,8 @@ test.describe('LV-01/LV-38: início abre seleção de nível', () => {
   });
 });
 
-test.describe('LV-02/LV-03: estrutura e retorno da modal de nível', () => {
-  test('três dificuldades na mesma linha e voltar abaixo', async ({ page }) => {
+test.describe('LV-02/LV-03: level modal structure and return', () => {
+  test('three difficulties on the same row and back below', async ({ page }) => {
     await openLevelModal(page);
 
     const easy = levelModal(page).getByRole('button', { name: 'fácil!' });
@@ -68,7 +68,7 @@ test.describe('LV-02/LV-03: estrutura e retorno da modal de nível', () => {
     expect(backBox.y).toBeGreaterThan(easyBox.y + easyBox.height - 1);
   });
 
-  test('voltar retorna à inicial sem criar rodada nem recorde', async ({ page }) => {
+  test('back returns to start without creating a round or record', async ({ page }) => {
     await openLevelModal(page);
     await levelModal(page).getByRole('button', { name: 'voltar' }).click();
 
@@ -78,8 +78,8 @@ test.describe('LV-02/LV-03: estrutura e retorno da modal de nível', () => {
   });
 });
 
-test.describe('LV-04: cartas bloqueadas com modal aberta', () => {
-  test('evento entregue na carta com a modal de vitória aberta não altera estado', async ({ page }) => {
+test.describe('LV-04: cards blocked with an open modal', () => {
+  test('event delivered on a card with the win modal open does not change state', async ({ page }) => {
     await openLevelModal(page);
     await chooseLevel(page, 'easy');
     await finishRound(page);
@@ -91,17 +91,17 @@ test.describe('LV-04: cartas bloqueadas com modal aberta', () => {
   });
 });
 
-test.describe('LV-07/LV-08/LV-09: contagem de cartas por nível', () => {
+test.describe('LV-07/LV-08/LV-09: card count per level', () => {
   for (const level of ['easy', 'medium', 'hard']) {
-    test(`${level}: tabuleiro com ${LEVEL_CARDS[level]} cartas`, async ({ page }) => {
+    test(`${level}: board with ${LEVEL_CARDS[level]} cards`, async ({ page }) => {
       await openLevelModal(page);
       await chooseLevel(page, level);
     });
   }
 });
 
-test.describe('LV-15/LV-31/LV-32: seleção obrigatória no replay', () => {
-  test('mais uma vez! abre nível sem iniciar rodada nem cronômetro', async ({ page }) => {
+test.describe('LV-15/LV-31/LV-32: mandatory selection on replay', () => {
+  test('play again! opens the level without starting a round or timer', async ({ page }) => {
     await openLevelModal(page);
     await chooseLevel(page, 'easy');
     await finishRound(page);
@@ -112,7 +112,7 @@ test.describe('LV-15/LV-31/LV-32: seleção obrigatória no replay', () => {
     expect(Object.values(await storedRankings(page)).flat()).toHaveLength(1);
   });
 
-  test('voltar na seleção aberta por mais uma vez! retorna à inicial', async ({ page }) => {
+  test('back on the selection opened by play again! returns to start', async ({ page }) => {
     await openLevelModal(page);
     await chooseLevel(page, 'easy');
     await finishRound(page);
@@ -126,9 +126,9 @@ test.describe('LV-15/LV-31/LV-32: seleção obrigatória no replay', () => {
   });
 });
 
-test.describe('LV-16: vitória persiste o nível jogado', () => {
+test.describe('LV-16: win persists the played level', () => {
   for (const level of ['easy', 'medium', 'hard']) {
-    test(`registro gravado somente na lista "${level}"`, async ({ page }) => {
+    test(`record written only to the list "${level}"`, async ({ page }) => {
       await openLevelModal(page);
       await chooseLevel(page, level);
       await finishRound(page);
@@ -147,7 +147,7 @@ test.describe('LV-16: vitória persiste o nível jogado', () => {
   }
 });
 
-test.describe('LV-33: matriz de nove transições após vitória', () => {
+test.describe('LV-33: matrix of nine transitions after a win', () => {
   for (const previous of ['easy', 'medium', 'hard']) {
     for (const next of ['easy', 'medium', 'hard']) {
       test(`${previous} → ${next}`, async ({ page }) => {
@@ -172,8 +172,8 @@ test.describe('LV-33: matriz de nove transições após vitória', () => {
   }
 });
 
-test.describe('LV-34/LV-35: cancelamentos e navegação entre modais', () => {
-  test('três ciclos início → nível → voltar não gravam nem duplicam eventos', async ({ page }) => {
+test.describe('LV-34/LV-35: cancellations and navigation between modals', () => {
+  test('three start → level → back cycles neither write nor duplicate events', async ({ page }) => {
     await page.goto('/index.html');
     for (let i = 0; i < 3; i += 1) {
       await startModal(page).getByRole('button', { name: 'começar' }).click();
@@ -189,7 +189,7 @@ test.describe('LV-34/LV-35: cancelamentos e navegação entre modais', () => {
     await expect(flipped(page)).toHaveCount(1);
   });
 
-  test('mais uma vez! → voltar → recordes → voltar → novo início exige escolha', async ({ page }) => {
+  test('play again! → back → records → back → new start requires a choice', async ({ page }) => {
     await openLevelModal(page);
     await chooseLevel(page, 'medium');
     await finishRound(page);
@@ -215,8 +215,8 @@ test.describe('LV-34/LV-35: cancelamentos e navegação entre modais', () => {
   });
 });
 
-test.describe('LV-36: espera na seleção não conta na duração', () => {
-  test('fixture 61000 → 81000 produz duração de ~20000 ms', async ({ page }) => {
+test.describe('LV-36: waiting on selection does not count in the duration', () => {
+  test('fixture 61000 → 81000 produces a duration of ~20000 ms', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-12-07T00:00:00Z') });
     await page.goto('/index.html');
 
@@ -240,8 +240,8 @@ test.describe('LV-36: espera na seleção não conta na duração', () => {
   });
 });
 
-test.describe('LV-37: vitória não duplica resultado', () => {
-  test('evento tardio após a vitória não gera nova gravação', async ({ page }) => {
+test.describe('LV-37: win does not duplicate the result', () => {
+  test('late event after the win does not produce a new record', async ({ page }) => {
     await openLevelModal(page);
     await chooseLevel(page, 'easy');
     await finishRound(page);
@@ -251,9 +251,9 @@ test.describe('LV-37: vitória não duplica resultado', () => {
   });
 });
 
-test.describe('LV-41/LV-42: falha de imagem retorna à inicial', () => {
+test.describe('LV-41/LV-42: image failure returns to start', () => {
   for (const level of ['easy', 'medium', 'hard']) {
-    test(`${level}: falha na preparação volta à inicial e novo começar exige nível`, async ({ page }) => {
+    test(`${level}: preparation failure returns to start and a new start requires a level`, async ({ page }) => {
       await page.route('**/img/memogato-*.jpeg', route => {
         if (route.request().url().endsWith('memogato-back.jpeg')) {
           return route.continue();
@@ -273,7 +273,7 @@ test.describe('LV-41/LV-42: falha de imagem retorna à inicial', () => {
       await expect(levelModal(page)).toBeVisible();
     });
 
-    test(`${level}: falha do verso na preparação volta à inicial`, async ({ page }) => {
+    test(`${level}: back-image failure during preparation returns to start`, async ({ page }) => {
       await page.route('**/img/memogato-back.jpeg', route => route.abort());
       await openLevelModal(page);
       await levelModal(page).getByRole('button', { name: LEVEL_BUTTON[level] }).click();
@@ -284,7 +284,7 @@ test.describe('LV-41/LV-42: falha de imagem retorna à inicial', () => {
     });
   }
 
-  test('falha de imagem durante a partida retorna à inicial sem gravar', async ({ page }) => {
+  test('image failure during the round returns to start without writing', async ({ page }) => {
     await openLevelModal(page);
     await chooseLevel(page, 'easy');
 
@@ -299,9 +299,9 @@ test.describe('LV-41/LV-42: falha de imagem retorna à inicial', () => {
   });
 });
 
-test.describe('FL-01: retorno direto da vitória à inicial', () => {
+test.describe('FL-01: direct return from the win to start', () => {
   for (const level of ['easy', 'medium', 'hard']) {
-    test(`${level}: voltar na vitória → inicial → novo início exige nível`, async ({ page }) => {
+    test(`${level}: back on the win → start → new start requires a level`, async ({ page }) => {
       await openLevelModal(page);
       await chooseLevel(page, level);
       await finishRound(page);

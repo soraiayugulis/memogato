@@ -29,8 +29,8 @@ function countBy(cards, key) {
 const BLACK_SET = ['memogato-black-a', 'memogato-black-b', 'memogato-black-c', 'memogato-black-d', 'memogato-black-e', 'memogato-black-f'];
 const WHITE_SET = ['memogato-white-g', 'memogato-white-h', 'memogato-white-i', 'memogato-white-j', 'memogato-white-k', 'memogato-white-l'];
 
-describe('configuração dos níveis', () => {
-  test('LV-prep: níveis fácil, médio e difícil com pares, linhas e colunas', () => {
+describe('level configuration', () => {
+  test('LV-prep: easy, medium and hard levels with pairs, rows and columns', () => {
     assert.deepEqual(
       { pairs: LEVELS.easy.pairs, rows: LEVELS.easy.rows, columns: LEVELS.easy.columns },
       { pairs: 6, rows: 3, columns: 4 }
@@ -45,24 +45,24 @@ describe('configuração dos níveis', () => {
     );
   });
 
-  test('catálogo contém exatamente as 12 imagens black a–f e white g–l', () => {
+  test('catalog contains exactly the 12 images black a–f and white g–l', () => {
     assert.equal(CARD_CATALOG.length, 12);
     assert.deepEqual([...CARD_CATALOG], [...BLACK_SET, ...WHITE_SET]);
   });
 });
 
-describe('seleção de imagens por nível', () => {
-  test('LV-07: fácil sorteia conjunto black quando random < 0.5', () => {
+describe('image selection per level', () => {
+  test('LV-07: easy draws the black set when random < 0.5', () => {
     const images = selectLevelImages('easy', () => 0.1);
     assert.deepEqual(new Set(images), new Set(BLACK_SET));
   });
 
-  test('LV-07: fácil sorteia conjunto white quando random >= 0.5', () => {
+  test('LV-07: easy draws the white set when random >= 0.5', () => {
     const images = selectLevelImages('easy', () => 0.9);
     assert.deepEqual(new Set(images), new Set(WHITE_SET));
   });
 
-  test('LV-07: fácil nunca mistura black e white e repetição de cor é válida', () => {
+  test('LV-07: easy never mixes black and white and color repetition is valid', () => {
     const random = seededRandom(7);
     for (let round = 0; round < 10; round += 1) {
       const images = selectLevelImages('easy', random);
@@ -74,20 +74,20 @@ describe('seleção de imagens por nível', () => {
     }
   });
 
-  test('LV-08: médio seleciona nove identidades distintas entre as 12 sem reposição', () => {
+  test('LV-08: medium selects nine distinct identities among the 12 without replacement', () => {
     const images = selectLevelImages('medium', seededRandom(99));
     assert.equal(images.length, 9);
     assert.equal(new Set(images).size, 9);
     images.forEach(id => assert.ok(CARD_CATALOG.includes(id)));
   });
 
-  test('LV-08: médio deixa exatamente três imagens fora da rodada', () => {
+  test('LV-08: medium leaves exactly three images out of the round', () => {
     const images = new Set(selectLevelImages('medium', seededRandom(1234)));
     const absent = CARD_CATALOG.filter(id => !images.has(id));
     assert.equal(absent.length, 3);
   });
 
-  test('LV-08: sequências pseudoaleatórias distintas podem gerar subconjuntos diferentes', () => {
+  test('LV-08: distinct pseudo-random sequences can produce different subsets', () => {
     const a = new Set(selectLevelImages('medium', seededRandom(1)));
     const b = new Set(selectLevelImages('medium', seededRandom(2)));
     const c = new Set(selectLevelImages('medium', seededRandom(3)));
@@ -95,13 +95,13 @@ describe('seleção de imagens por nível', () => {
     assert.ok(signatures.size > 1, 'seleções deveriam variar com a fonte aleatória');
   });
 
-  test('LV-09: difícil usa todas as 12 imagens', () => {
+  test('LV-09: hard uses all 12 images', () => {
     const images = selectLevelImages('hard', seededRandom(5));
     assert.equal(images.length, 12);
     assert.deepEqual(new Set(images), new Set(CARD_CATALOG));
   });
 
-  test('seleção não muta o catálogo global', () => {
+  test('selection does not mutate the global catalog', () => {
     const before = [...CARD_CATALOG];
     selectLevelImages('medium', seededRandom(11));
     selectLevelImages('easy', seededRandom(11));
@@ -109,13 +109,13 @@ describe('seleção de imagens por nível', () => {
     assert.deepEqual([...CARD_CATALOG], before);
   });
 
-  test('nível desconhecido lança erro', () => {
+  test('unknown level throws an error', () => {
     assert.throws(() => selectLevelImages('expert', () => 0));
   });
 });
 
-describe('composição do baralho', () => {
-  test('LV-10: fácil gera 12 cartas, seis pares, cada imagem duas vezes, chaves únicas', () => {
+describe('deck composition', () => {
+  test('LV-10: easy generates 12 cards, six pairs, each image twice, unique keys', () => {
     const deck = createDeck('easy', seededRandom(21));
     assert.equal(deck.length, 12);
     assert.equal(countBy(deck, 'key').size, 12);
@@ -124,7 +124,7 @@ describe('composição do baralho', () => {
     pairs.forEach(count => assert.equal(count, 2));
   });
 
-  test('LV-10: médio gera 18 cartas e nove pares distintos', () => {
+  test('LV-10: medium generates 18 cards and nine distinct pairs', () => {
     const deck = createDeck('medium', seededRandom(21));
     assert.equal(deck.length, 18);
     assert.equal(countBy(deck, 'key').size, 18);
@@ -133,7 +133,7 @@ describe('composição do baralho', () => {
     pairs.forEach(count => assert.equal(count, 2));
   });
 
-  test('LV-10: difícil gera 24 cartas, duas de cada uma das 12 imagens', () => {
+  test('LV-10: hard generates 24 cards, two of each of the 12 images', () => {
     const deck = createDeck('hard', seededRandom(21));
     assert.equal(deck.length, 24);
     assert.equal(countBy(deck, 'key').size, 24);
@@ -142,16 +142,16 @@ describe('composição do baralho', () => {
     CARD_CATALOG.forEach(id => assert.equal(pairs.get(id), 2));
   });
 
-  test('LV-13: mesmo nível, catálogo e seed produzem baralho reproduzível', () => {
+  test('LV-13: same level, catalog and seed produce a reproducible deck', () => {
     const first = createDeck('medium', seededRandom(555));
     const second = createDeck('medium', seededRandom(555));
     assert.deepEqual(first, second);
   });
 });
 
-describe('vitória por nível (parte unitária de LV-11/LV-14)', () => {
+describe('win per level (unit part of LV-11/LV-14)', () => {
   for (const [level, expectedPairs] of [['easy', 6], ['medium', 9], ['hard', 12]]) {
-    test(`LV-11: ${level} vence somente no último de ${expectedPairs} pares`, () => {
+    test(`LV-11: ${level} wins only on the last of ${expectedPairs} pairs`, () => {
       const deck = createDeck(level, seededRandom(77));
       const state = createGameState(expectedPairs);
       startRound(state);
@@ -179,7 +179,7 @@ describe('vitória por nível (parte unitária de LV-11/LV-14)', () => {
     });
   }
 
-  test('LV-14: regras de seleção preservadas no nível difícil', () => {
+  test('LV-14: selection rules preserved on the hard level', () => {
     const deck = createDeck('hard', seededRandom(31));
     const state = createGameState(12);
     startRound(state);
