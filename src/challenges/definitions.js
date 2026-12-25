@@ -10,6 +10,6 @@ export const CHALLENGE_BACK_IMAGES = Object.freeze({ darkness: 'img/memogato-bac
 export const DARKNESS_THEME_CLASS = 'theme-darkness';
 export const SEQUENCE_THEME_CLASS = 'theme-sequence';
 
-export const DEV_ALTERNATE_CHALLENGES = Object.freeze(['darkness', 'sequence', 'triplet']);
+export const CHALLENGE_IDS = Object.freeze(['eco', 'darkness', 'sequence', 'triplet']);
 
 export const knownChallenge = id => Object.hasOwn(CHALLENGES, id);

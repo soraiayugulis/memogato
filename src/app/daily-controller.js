@@ -108,6 +108,10 @@ export function createDailyController({
     return { status: 'ready', controller, focusKey: mounted?.focusKey ?? null, attempt: admission.used, dateKey };
   }
 
+  function select(key) {
+    active?.controller.select(key);
+  }
+
   function restart() {
     return active?.controller.restart() ?? { status: 'ignored' };
   }
@@ -135,5 +139,17 @@ export function createDailyController({
     cancel();
   }
 
-  return { prepare, restart, pause, resume, cancel, complete, retryComplete, dispose };
+  return {
+    prepare,
+    select,
+    restart,
+    pause,
+    resume,
+    cancel,
+    complete,
+    retryComplete,
+    dispose,
+    get activeChallengeId() { return active?.challengeId ?? null; },
+    get activeDateKey() { return active?.dateKey ?? null; }
+  };
 }

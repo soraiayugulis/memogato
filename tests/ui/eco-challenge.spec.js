@@ -410,7 +410,7 @@ test('ECO-AC-30: eco face-down card does not expose identity in the accessible t
 });
 
 test('build includes the challenge modules in the web package', async ({ request }) => {
-  for (const file of ['challenge-session.js', 'daily-challenge.js']) {
+  for (const file of ['src/challenges/challenge-session.js', 'src/daily/daily-progress.js']) {
     const response = await request.get(`/${file}`);
     expect(response.ok()).toBe(true);
   }

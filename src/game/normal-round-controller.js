@@ -125,5 +125,5 @@ export function createNormalRoundController({
     cancel();
   }
 
-  return { prepare, select, pause, resume, restart, cancel, dispose };
+  return { prepare, select, pause, resume, restart, cancel, dispose, get levelId() { return levelId; } };
 }

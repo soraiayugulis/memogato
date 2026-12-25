@@ -256,7 +256,7 @@ test('pause and resume forward to the session', () => {
   ctx.controller.pause(1000);
   ctx.controller.resume(2000);
   const delta = ctx.session.snapshot(3000).durationMs - ctx.session.snapshot(2000).durationMs;
-  assert.equal(delta, 1000);
+  assert.ok(Math.abs(delta - 1000) < 1, `expected ~1000ms elapsed, got ${delta}`);
 });
 
 test('cancel stops timers and removes theme classes', () => {

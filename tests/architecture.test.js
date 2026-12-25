@@ -37,7 +37,7 @@ const PURE_MODULES = [
 const BROWSER_GLOBALS = /\b(document|window|localStorage|location)\b/;
 
 const ALLOWED_EDGES = [
-  [/^src\/main\.js$/, /^src\/app\/bootstrap\.js$/],
+  [/^src\/main\.js$/, /^src\/(app\/|i18n\/)/],
   [/^src\/app\//, /^src\//],
   [/^src\/daily\//, /^src\/(challenges\/definitions\.js|daily\/|i18n\/|shared\/)/],
   [/^src\/challenges\//, /^src\/(game\/|challenges\/|ui\/|i18n\/|shared\/)/],

@@ -2,7 +2,7 @@
   "name": "memogato",
   "version": "1.0.0",
   "description": "**MemoGato** é um jogo da memória com tema de gatos, desenvolvido em **JavaScript puro**, HTML5 e CSS3 — sem frameworks nem dependências de runtime.",
-  "main": "scripts.js",
+  "main": "src/main.js",
   "directories": {
     "doc": "docs",
     "test": "tests"
@@ -11,7 +11,7 @@
     "test": "node --test tests/*.test.js",
     "test:ui": "playwright test --config=.devin/playwright.config.js",
     "test:all": "npm test && npm run test:ui",
-    "build:web": "rm -rf www && mkdir -p www && cp index.html styles.css scripts.js strings.js game-ui.js modal.js records-modal.js card.js level-tabs.js challenge-session.js daily-challenge.js www/ && cp -R src img fonts www/",
+    "build:web": "rm -rf www && mkdir -p www && cp index.html styles.css www/ && cp -R src img fonts www/",
     "cap:sync": "npm run build:web && npx cap sync",
     "apk:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug"
   },

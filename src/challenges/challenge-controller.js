@@ -71,6 +71,10 @@ export function createChallengeController({
     if (disposed) return null;
     attempt = used;
     const initial = session.snapshot();
+    for (const item of prepared.items) {
+      const front = item.element?.querySelector('.front-face');
+      if (front) front.alt = '';
+    }
     boardView.mount(prepared, {
       rows: config.rows,
       columns: config.columns,
