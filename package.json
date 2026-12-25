@@ -2,7 +2,6 @@
   "name": "memogato",
   "version": "1.0.0",
   "description": "**MemoGato** é um jogo da memória com tema de gatos, desenvolvido em **JavaScript puro**, HTML5 e CSS3 — sem frameworks nem dependências de runtime.",
-  "main": "src/main.js",
   "directories": {
     "doc": "docs",
     "test": "tests"
