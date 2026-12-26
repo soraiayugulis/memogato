@@ -64,8 +64,12 @@ for (const phase of ['countdown', 'presenting', 'awaiting-input', 'stage-break']
 test('restart persists once without a confirmation pause and failure preserves the current board', async ({ page }) => {
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
+    window.failedAttemptWrites = 0;
     Storage.prototype.setItem = function(key, value) {
-      if (window.failAttempts && key === 'memogato.daily-attempts.v1') throw new Error('storage unavailable');
+      if (window.failAttempts && key === 'memogato.daily-attempts.v1') {
+        window.failedAttemptWrites += 1;
+        throw new Error('storage unavailable');
+      }
       return set.call(this, key, value);
     };
   });
@@ -76,6 +80,7 @@ test('restart persists once without a confirmation pause and failure preserves t
   });
   const restart = controls(page).getByRole('button', { name: 'reiniciar', exact: true });
   await restart.click();
+  await expect.poll(() => page.evaluate(() => window.failedAttemptWrites)).toBe(1);
   await expect(page.locator('.modal-confirm')).toBeHidden();
   expect(await page.evaluate(() => window.originalTarget === document.querySelector('.flash-target'))).toBe(true);
   expect(await used(page)).toBe(1);
