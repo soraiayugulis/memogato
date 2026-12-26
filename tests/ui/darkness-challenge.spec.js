@@ -158,15 +158,15 @@ test('image failure on preload returns to start without theme and without blocki
   await expect(fab(page)).toBeEnabled();
 });
 
-test('dev=1 shows four challenges and allows playing without waiting 24h', async ({ page }) => {
+test('dev=1 shows five challenges and allows playing without waiting 24h', async ({ page }) => {
   await page.clock.install();
   await page.goto('/index.html?dev=1');
   const mainFab = startModal(page).locator('.challenge-fab:not(.challenge-fab--alt)');
   const altFab = startModal(page).locator('.challenge-fab--alt');
   await expect(mainFab).toBeEnabled();
-  await expect(altFab).toHaveCount(3);
+  await expect(altFab).toHaveCount(4);
   for (const button of await altFab.all()) await expect(button).toBeEnabled();
-  expect((await startModal(page).locator('.challenge-fab').allTextContents()).sort()).toEqual(['desafio eco', 'desafio escuridão', 'desafio ordem', 'desafio trinca']);
+  expect((await startModal(page).locator('.challenge-fab').allTextContents()).sort()).toEqual(['desafio eco', 'desafio escuridão', 'desafio flash', 'desafio ordem', 'desafio trinca']);
 
   await startModal(page).getByRole('button', { name: 'desafio escuridão' }).click();
   await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();

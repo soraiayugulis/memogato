@@ -693,6 +693,11 @@ body.theme-sequence {
   font-weight: 700;
 }
 
+.memory-game.flash-board {
+  display: block;
+  width: auto;
+}
+
 .flash-phase {
   text-align: center;
   min-height: 1.5em;

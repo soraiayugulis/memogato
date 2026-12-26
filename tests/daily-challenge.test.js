@@ -262,18 +262,18 @@ test('agenda alternates challenges by day index and is deterministic', () => {
   const first = challengeForDateKey('2026-12-14');
   assert.equal(challengeForDateKey('2026-12-14'), first);
   assert.notEqual(challengeForDateKey('2026-12-15'), first);
-  assert.equal(challengeForDateKey('2026-12-18'), first);
+  assert.equal(challengeForDateKey('2026-12-19'), first);
   assert.deepEqual(
-    ['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04', '2026-01-05'].map(challengeForDateKey),
-    ['eco', 'darkness', 'sequence', 'triplet', 'eco']
+    ['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04', '2026-01-05', '2026-01-06'].map(challengeForDateKey),
+    ['eco', 'darkness', 'sequence', 'triplet', 'flash', 'eco']
   );
-  assert.equal(challengeForDateKey('2025-12-31'), 'triplet');
-  assert.ok(['eco', 'darkness', 'sequence', 'triplet'].includes(first));
+  assert.equal(challengeForDateKey('2025-12-31'), 'flash');
+  assert.ok(['eco', 'darkness', 'sequence', 'triplet', 'flash'].includes(first));
 });
 
 test('agenda does not break before the epoch or at month/year boundaries', () => {
   for (const dateKey of ['2025-12-31', '2026-01-01', '2026-02-28', '2024-02-29', '2027-01-01']) {
-    assert.ok(['eco', 'darkness', 'sequence', 'triplet'].includes(challengeForDateKey(dateKey)), dateKey);
+    assert.ok(['eco', 'darkness', 'sequence', 'triplet', 'flash'].includes(challengeForDateKey(dateKey)), dateKey);
   }
   assert.throws(() => challengeForDateKey('2026-02-30'));
 });

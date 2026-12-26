@@ -1,4 +1,4 @@
-import { CHALLENGES, knownChallenge } from '../challenges/definitions.js';
+import { CHALLENGES, knownChallenge, dailyAttemptLimit } from '../challenges/definitions.js';
 import { dateKeyForLocalDate, isValidDateKey, challengeForDateKey } from './calendar.js';
 
 export const DAILY_STORAGE_KEY = 'memogato.daily.v1';
@@ -87,11 +87,12 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
     validateContext(dateKey, challengeId);
     const savedCompletions = readCompletions();
     if (isCompleted(dateKey)) return { available: false, reason: 'completed', used: 0, remaining: 0 };
-    if (challengeId !== 'sequence') return { available: true, reason: null, used: 0, remaining: null };
+    const limit = dailyAttemptLimit(challengeId);
+    if (limit === null) return { available: true, reason: null, used: 0, remaining: null };
     const saved = read(DAILY_ATTEMPTS_STORAGE_KEY, 'attempts', isValidDailyAttemptsPayload);
     if (savedCompletions === null || saved === null) return { available: false, reason: 'storage', used: 0, remaining: 0 };
     const used = saved[dateKey]?.challengeId === challengeId ? saved[dateKey].used : 0;
-    return { available: used < 3, reason: used < 3 ? null : 'exhausted', used, remaining: 3 - used };
+    return { available: used < limit, reason: used < limit ? null : 'exhausted', used, remaining: limit - used };
   }
 
   function consumeAttempt(dateKey, challengeId, requestId, { bypass = false } = {}) {
@@ -102,8 +103,9 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
       ? { ...previous } : { admitted: false, reason: 'request-conflict' };
     const status = admissionStatus(dateKey, challengeId);
     if (!bypass && !status.available) return { admitted: false, ...status };
-    const used = challengeId === 'sequence' ? (bypass ? Math.min(3, status.used + 1) : status.used + 1) : 0;
-    if (challengeId === 'sequence' && !bypass) {
+    const limit = dailyAttemptLimit(challengeId);
+    const used = limit === null ? 0 : (bypass ? Math.min(limit, status.used + 1) : status.used + 1);
+    if (limit !== null && !bypass) {
       const saved = read(DAILY_ATTEMPTS_STORAGE_KEY, 'attempts', isValidDailyAttemptsPayload);
       if (!saved || !write(DAILY_ATTEMPTS_STORAGE_KEY, {
         version: DAILY_VERSION, attempts: { ...saved, [dateKey]: { challengeId, used } }

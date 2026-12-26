@@ -4,12 +4,13 @@ import { createDailyChallengeProgress } from '../daily/daily-progress.js';
 import { createAchievementProgress } from '../achievements/achievement-progress.js';
 import { createModal, createModalManager } from '../ui/modal.js';
 import { createBoardView } from '../ui/board-view.js';
+import { createFlashTargetsView } from '../ui/flash-targets-view.js';
 import { createRecordsModal } from '../rankings/records-modal.js';
 import { createAchievementsModal } from '../achievements/achievements-modal.js';
 import { createI18n } from '../i18n/i18n.js';
 import { createNormalRoundController } from '../game/normal-round-controller.js';
 import { createSequenceHud } from '../challenges/sequence-hud.js';
-import { CHALLENGE_IDS } from '../challenges/definitions.js';
+import { CHALLENGE_IDS, dailyAttemptLimit } from '../challenges/definitions.js';
 import { createDailyController } from './daily-controller.js';
 
 function resolveStorage(storage) {
@@ -75,18 +76,20 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     controls.hidden = view !== VIEW.PLAYING;
   }
 
-  const boardView = createBoardView({
-    element: board,
-    t,
-    onSelect: handleCardSelect,
-    onImageError() {
-      if (view !== VIEW.PLAYING) return;
-      if (dailyController.activeChallengeId) {
-        notice.textContent = t('challenge.notice.loadFailed');
-        notice.hidden = false;
-      }
-      goToStart();
+  function handleBoardImageError() {
+    if (view !== VIEW.PLAYING) return;
+    if (dailyController.activeChallengeId) {
+      notice.textContent = t('challenge.notice.loadFailed');
+      notice.hidden = false;
     }
+    goToStart();
+  }
+
+  const boardView = createBoardView({
+    element: board, t, onSelect: handleCardSelect, onImageError: handleBoardImageError
+  });
+  const flashTargetsView = createFlashTargetsView({
+    element: board, t, onSelect: handleCardSelect, onImageError: handleBoardImageError
   });
 
   const normalRound = createNormalRoundController({
@@ -106,6 +109,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     daily,
     t,
     boardView,
+    flashTargetsView,
     random,
     devMode,
     sequenceHud,
@@ -264,6 +268,10 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   }
 
   function confirmQuit() {
+    if (dailyController.activeChallengeId === 'flash' && view === VIEW.PLAYING) {
+      goToStart();
+      return;
+    }
     openConfirmation({
       title: t('confirm.quit.title'), confirmLabel: t('confirm.quit.action'),
       onConfirm: () => goToStart(), origin: quitButton
@@ -271,14 +279,20 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   }
 
   quitButton.addEventListener('click', confirmQuit);
-  restartButton.addEventListener('click', () => openConfirmation({
-    title: t('confirm.restart.title'), confirmLabel: t('confirm.restart.action'),
-    onConfirm: () => {
-      if (dailyController.activeChallengeId) restartChallengeRound();
-      else prepareRound(currentNormalLevel(), { focusTarget: restartButton });
-    },
-    origin: restartButton
-  }));
+  restartButton.addEventListener('click', () => {
+    if (dailyController.activeChallengeId === 'flash') {
+      if (view === VIEW.PLAYING) restartChallengeRound();
+      return;
+    }
+    openConfirmation({
+      title: t('confirm.restart.title'), confirmLabel: t('confirm.restart.action'),
+      onConfirm: () => {
+        if (dailyController.activeChallengeId) restartChallengeRound();
+        else prepareRound(currentNormalLevel(), { focusTarget: restartButton });
+      },
+      origin: restartButton
+    });
+  });
   function handleKeydown(event) {
     if (event.key === 'Escape' && !event.defaultPrevented && view === VIEW.PLAYING && !manager.active) confirmQuit();
   }
@@ -396,7 +410,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
       { label: t('nav.back'), primary: true, onClick: () => goToStart() },
       { label: t('sequence.again'), onClick: () => {
         if (view !== VIEW.CHALLENGE_RESULT || pendingChallengeResult?.result.status !== 'failed') return;
-        enterChallenge('sequence');
+        enterChallenge(pendingChallengeResult.result.challengeId);
       } },
       { label: t('sequence.saveAgain'), onClick: retryChallengeSave }
     ]
@@ -405,10 +419,13 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   manager.register(challengeResultModal);
 
   function updateChallengeControls() {
-    if (dailyController.activeChallengeId !== 'sequence') return;
-    const status = daily.admissionStatus(daily.currentDateKey(), 'sequence');
-    restartButton.disabled = !devMode && ['exhausted', 'completed'].includes(status.reason);
-    sequenceHud.setLastAttemptVisible(!devMode && status.used >= 3 && status.reason !== 'completed');
+    const id = dailyController.activeChallengeId;
+    const limit = dailyAttemptLimit(id);
+    if (limit === null) return;
+    const status = daily.admissionStatus(daily.currentDateKey(), id);
+    restartButton.disabled = !devMode && (['exhausted', 'completed'].includes(status.reason)
+      || (id === 'flash' && daily.offeredChallengeId() !== id));
+    sequenceHud.setLastAttemptVisible(id === 'sequence' && !devMode && status.used >= limit && status.reason !== 'completed');
   }
 
   function renderChallengeResult() {
@@ -455,9 +472,11 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
       warning.textContent = t(isSequenceResult ? 'sequence.notSaved' : 'challenge.result.notSaved');
       challengeResultModal.body.appendChild(warning);
     }
-    const canReplay = devMode || daily.admissionStatus(daily.currentDateKey(), 'sequence').available;
+    const limited = dailyAttemptLimit(result.challengeId) !== null;
+    const canReplay = devMode || (daily.offeredChallengeId() === result.challengeId
+      && daily.admissionStatus(daily.currentDateKey(), result.challengeId).available);
     challengeResultModal.actionButtons[0].textContent = t(isSequenceResult ? 'sequence.back' : 'nav.back');
-    challengeResultModal.actionButtons[1].hidden = !isSequenceResult || result.status !== 'failed' || !canReplay;
+    challengeResultModal.actionButtons[1].hidden = !limited || result.status !== 'failed' || !canReplay;
     challengeResultModal.actionButtons[2].hidden = persisted || result.status !== 'completed';
   }
 
@@ -476,7 +495,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     const { persisted } = result.status === 'completed'
       ? dailyController.complete(result) : { persisted: true };
     pendingChallengeResult = { dateKey: dailyController.activeDateKey, result: { ...result }, persisted };
-    if (!persisted && result.challengeId === 'sequence') unsavedResults.set(dailyController.activeDateKey, pendingChallengeResult);
+    if (!persisted && dailyAttemptLimit(result.challengeId) !== null) unsavedResults.set(dailyController.activeDateKey, pendingChallengeResult);
     if (persisted && result.status === 'completed') {
       for (const context of unsavedResults.values()) context.persisted = true;
       unsavedResults.clear();
@@ -492,7 +511,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     if (result.status === 'ready') {
       updateChallengeControls();
       setView(VIEW.PLAYING);
-      const focusElement = result.focusKey ? boardView.getElement(result.focusKey) : null;
+      const focusElement = result.focusKey ? dailyController.getElement(result.focusKey) : null;
       focusElement?.focus();
     }
   }
@@ -542,8 +561,16 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   manager.register(achievementsUi.achievementsModal);
   manager.register(achievementsUi.victoryModal);
 
+  function interruptFlash() {
+    if ([VIEW.PLAYING, VIEW.PREPARING].includes(view)
+      && (dailyController.activeChallengeId === 'flash' || dailyController.preparingChallengeId === 'flash')) {
+      goToStart();
+    }
+  }
+
   function handleVisibilityChange() {
-    if (!document.hidden) {
+    if (document.hidden) interruptFlash();
+    else {
       if (view === VIEW.START) updateFab();
       updateChallengeControls();
     }
@@ -556,6 +583,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
 
   document.addEventListener('visibilitychange', handleVisibilityChange);
   window.addEventListener('focus', handleWindowFocus);
+  window.addEventListener('pagehide', interruptFlash);
 
   const createdNodes = [controls, sequenceHud.root, sequenceHud.lastAttemptNotice, sequenceHud.notice];
   const registeredModals = [confirmModal, startModal, instructionsModal, challengeResultModal, levelModal, records.modal, achievementsUi.achievementsModal, achievementsUi.victoryModal];
@@ -569,10 +597,12 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     document.removeEventListener('keydown', handleKeydown);
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     window.removeEventListener('focus', handleWindowFocus);
+    window.removeEventListener('pagehide', interruptFlash);
     normalRound.dispose();
     dailyController.dispose();
     manager.dispose();
     boardView.dispose();
+    flashTargetsView.dispose();
     sequenceHud.dispose();
     overlays.forEach(overlay => overlay.remove());
     createdNodes.forEach(node => node.remove());

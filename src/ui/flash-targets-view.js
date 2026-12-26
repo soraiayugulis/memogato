@@ -55,6 +55,7 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
       keyByElement.set(item.element, item.target.key);
     }
     board.replaceChildren(...prepared.items.map(item => item.element));
+    element.classList.add('flash-board');
     element.replaceChildren(status, board);
   }
 
@@ -79,6 +80,7 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
     keyByElement.clear();
     board.replaceChildren();
     status.textContent = '';
+    element.classList.remove('flash-board');
     element.replaceChildren();
   }
 

@@ -1,4 +1,4 @@
-const AGENDA = Object.freeze(['eco', 'darkness', 'sequence', 'triplet']);
+const AGENDA = Object.freeze(['eco', 'darkness', 'sequence', 'triplet', 'flash']);
 const AGENDA_EPOCH_DAY = Date.UTC(2026, 0, 1) / 86400000;
 
 export function dateKeyForLocalDate(date) {
