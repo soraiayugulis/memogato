@@ -3,6 +3,7 @@ export const FLASH_TIMING = Object.freeze({ highlightMs: 600, gapMs: 250, stageB
 export function createFlashController({
   session,
   targetsView,
+  body = typeof document !== 'undefined' ? document.body : null,
   timing = FLASH_TIMING,
   setTimeout: setTimeoutFn = setTimeout,
   clearTimeout: clearTimeoutFn = clearTimeout,
@@ -17,6 +18,7 @@ export function createFlashController({
   let timer = null;
   let mounted = false;
   let stopped = false;
+  let released = false;
 
   function render() {
     const state = session.snapshot();
@@ -58,11 +60,13 @@ export function createFlashController({
     }, durations.highlightMs);
   }
 
-  function mount(prepared) {
+  function mount(prepared, options) {
     if (mounted || stopped) return null;
     mounted = true;
-    targetsView.mount(prepared);
+    body?.classList.add('theme-flash');
+    targetsView.mount(prepared, options);
     present();
+    if (!stopped) targetsView.ensureVisible?.();
     return { focusKey: session.snapshot().targets[0].key };
   }
 
@@ -83,15 +87,18 @@ export function createFlashController({
   }
 
   function cancel() {
-    if (stopped) return;
-    stop();
-    session.cancel();
+    if (released) return;
+    released = true;
+    if (!stopped) {
+      stop();
+      session.cancel();
+    }
     targetsView.clear();
+    body?.classList.remove('theme-flash');
   }
 
   function dispose() {
     cancel();
-    targetsView.clear();
   }
 
   return { mount, select, cancel, dispose };

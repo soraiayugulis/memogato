@@ -522,21 +522,21 @@ body.theme-darkness .memory-card:hover {
   gap: 8px;
 }
 
-body.theme-sequence {
+body:is(.theme-sequence, .theme-flash) {
   height: auto;
   min-height: 100dvh;
 }
 
-.theme-sequence .game-header {
+:is(.theme-sequence, .theme-flash) .game-header {
   order: 0;
   padding: 8px 12px;
 }
 
-.theme-sequence .game-title {
+:is(.theme-sequence, .theme-flash) .game-title {
   font-size: 2rem;
 }
 
-.theme-sequence .game-container {
+:is(.theme-sequence, .theme-flash) .game-container {
   order: 1;
   flex: none;
   flex-direction: column;
@@ -551,14 +551,14 @@ body.theme-sequence {
   flex-shrink: 0;
 }
 
-.theme-sequence .game-controls {
+:is(.theme-sequence, .theme-flash) .game-controls {
   order: 2;
   position: static;
   padding: 8px 12px 16px;
   flex-wrap: wrap;
 }
 
-.theme-sequence .site-footer {
+:is(.theme-sequence, .theme-flash) .site-footer {
   order: 3;
   margin-top: auto;
 }
@@ -650,7 +650,7 @@ body.theme-sequence {
 }
 
 .modal-challenge-instructions .modal-panel,
-.modal-sequence-result .modal-panel {
+:is(.modal-sequence-result, .modal-flash-result) .modal-panel {
   width: min(36rem, 94vw);
   justify-content: flex-start;
   gap: 16px;
@@ -659,7 +659,7 @@ body.theme-sequence {
 }
 
 .modal-challenge-instructions .modal-title,
-.modal-sequence-result .modal-title {
+:is(.modal-sequence-result, .modal-flash-result) .modal-title {
   font-size: 1.75rem;
 }
 
@@ -676,11 +676,11 @@ body.theme-sequence {
   margin-top: 0.5em;
 }
 
-.sequence-summary {
+.challenge-summary {
   width: 100%;
 }
 
-.sequence-summary > div {
+.challenge-summary > div {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
@@ -688,19 +688,40 @@ body.theme-sequence {
   padding: 8px 0;
 }
 
-.sequence-summary-total {
+.challenge-summary-total {
   border-block: 2px solid var(--color-gray-300);
   font-weight: 700;
 }
 
 .memory-game.flash-board {
   display: block;
-  width: auto;
+  width: min(100%, 36rem);
+}
+
+.flash-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 8px;
+  border: 2px solid var(--color-black);
+  border-radius: 8px;
+  background: var(--color-white);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.flash-last-attempt {
+  margin-top: 8px;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .flash-phase {
   text-align: center;
-  min-height: 1.5em;
+  line-height: 1.4;
+  min-height: 4.2em;
   margin-block: 12px;
 }
 
@@ -709,7 +730,7 @@ body.theme-sequence {
   grid-template-areas: "top-left . top-right" ". center ." "bottom-left . bottom-right";
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  width: min(420px, 92vw);
+  width: min(420px, 100%, max(180px, calc(100dvh - 280px)));
   margin-inline: auto;
 }
 

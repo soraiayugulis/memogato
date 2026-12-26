@@ -3,6 +3,18 @@ import { createFrontImage, waitForImage } from './card.js';
 export function createFlashTargetsView({ element, t, onSelect, onImageError } = {}) {
   const elementByKey = new Map();
   const keyByElement = new Map();
+  const metrics = document.createElement('div');
+  metrics.className = 'flash-metrics';
+  const [attempt, stage, progress] = ['flash-attempt', 'flash-stage', 'flash-progress'].map(className => {
+    const label = document.createElement('span');
+    label.className = className;
+    metrics.appendChild(label);
+    return label;
+  });
+  const lastAttempt = document.createElement('p');
+  lastAttempt.className = 'flash-last-attempt';
+  lastAttempt.textContent = t('sequence.lastAttempt');
+  lastAttempt.hidden = true;
   const status = document.createElement('p');
   status.className = 'flash-phase';
   status.setAttribute('role', 'status');
@@ -47,22 +59,26 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
     };
   }
 
-  function mount(prepared) {
+  function mount(prepared, { used = 0, limit = null, bypass = false } = {}) {
     if (disposed) return;
     clear();
+    attempt.textContent = limit === null ? '' : t('challenge.attempt', { n: used, limit });
+    lastAttempt.hidden = bypass || limit === null || used < limit;
     for (const item of prepared.items) {
       elementByKey.set(item.target.key, item.element);
       keyByElement.set(item.element, item.target.key);
     }
     board.replaceChildren(...prepared.items.map(item => item.element));
     element.classList.add('flash-board');
-    element.replaceChildren(status, board);
+    element.replaceChildren(metrics, lastAttempt, status, board);
   }
 
   function render(state) {
     if (disposed) return;
+    if (phase !== state.phase) status.textContent = t(`flash.phase.${state.phase}`);
     phase = state.phase;
-    status.textContent = t(`flash.phase.${phase}`);
+    stage.textContent = t('flash.stage', { n: state.stageIndex + 1, total: state.stageCount });
+    progress.textContent = t('flash.progress', { n: state.stepsCompletedInStage, total: state.stageLength });
     for (const [key, button] of elementByKey) {
       button.classList.toggle('is-highlighted', state.highlightedKey === key);
       button.setAttribute('aria-disabled', String(phase !== 'awaiting-input'));
@@ -71,6 +87,17 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
 
   function getElement(key) {
     return elementByKey.get(key);
+  }
+
+  function ensureVisible() {
+    const bounds = board.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      board.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }
+
+  function setLastAttemptVisible(visible) {
+    lastAttempt.hidden = !visible;
   }
 
   function clear() {
@@ -93,5 +120,5 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
     board.removeEventListener('error', handleError, true);
   }
 
-  return { prepare, mount, render, getElement, clear, dispose };
+  return { prepare, mount, render, getElement, ensureVisible, setLastAttemptVisible, clear, dispose };
 }

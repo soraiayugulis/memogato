@@ -1,5 +1,5 @@
 import { saveRound } from '../rankings/ranking-storage.js';
-import { formatDuration } from '../shared/format.js';
+import { createChallengeDialogs } from '../challenges/challenge-dialogs.js';
 import { createDailyChallengeProgress } from '../daily/daily-progress.js';
 import { createAchievementProgress } from '../achievements/achievement-progress.js';
 import { createModal, createModalManager } from '../ui/modal.js';
@@ -355,23 +355,26 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   }) : [];
   startModal.overlay.classList.toggle('dev-challenges', devMode);
 
-  const instructionsModal = createModal({
-    className: 'modal-challenge-instructions',
-    title: t('challenge.instructions.title', { name: t(`challenge.name.${daily.offeredChallengeId()}`) }),
-    onEscape: closeChallengeInstructions,
-    actions: [
-      { label: t('challenge.instructions.start'), primary: true, onClick: () => {
-        if (view !== VIEW.INSTRUCTIONS || !pendingChallenge) return;
-        const { id } = pendingChallenge;
-        pendingChallenge = null;
-        prepareChallengeRound(id);
-      } },
-      { label: t('challenge.instructions.back'), onClick: closeChallengeInstructions }
-    ]
+  const challengeDialogs = createChallengeDialogs({
+    t,
+    onInstructionsEscape: closeChallengeInstructions,
+    onInstructionsBack: closeChallengeInstructions,
+    onInstructionsStart: () => {
+      if (view !== VIEW.INSTRUCTIONS || !pendingChallenge) return;
+      const { id } = pendingChallenge;
+      pendingChallenge = null;
+      prepareChallengeRound(id);
+    },
+    onResultBack: () => goToStart(),
+    onResultReplay: () => {
+      if (view !== VIEW.CHALLENGE_RESULT || pendingChallengeResult?.result.status !== 'failed') return;
+      enterChallenge(pendingChallengeResult.result.challengeId);
+    },
+    onResultSaveAgain: retryChallengeSave
   });
-  const instructionList = document.createElement('ul');
-  instructionsModal.body.appendChild(instructionList);
+  const { instructionsModal, resultModal: challengeResultModal } = challengeDialogs;
   manager.register(instructionsModal);
+  manager.register(challengeResultModal);
 
   function closeChallengeInstructions() {
     if (view !== VIEW.INSTRUCTIONS) return;
@@ -393,30 +396,10 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
       return;
     }
     pendingChallenge = { id, origin };
-    instructionsModal.titleElement.textContent = t('challenge.instructions.title', { name: t(`challenge.name.${id}`) });
-    instructionList.replaceChildren(...t(`challenge.instructions.${id}`).split('\n').map(text => {
-      const item = document.createElement('li');
-      item.textContent = text;
-      return item;
-    }));
+    challengeDialogs.showInstructions(id);
     setView(VIEW.INSTRUCTIONS);
     manager.showOnly(instructionsModal, instructionsModal.actionButtons[0]);
   }
-
-  const challengeResultModal = createModal({
-    className: 'modal-eco-result',
-    title: t('challenge.result.title'),
-    actions: [
-      { label: t('nav.back'), primary: true, onClick: () => goToStart() },
-      { label: t('sequence.again'), onClick: () => {
-        if (view !== VIEW.CHALLENGE_RESULT || pendingChallengeResult?.result.status !== 'failed') return;
-        enterChallenge(pendingChallengeResult.result.challengeId);
-      } },
-      { label: t('sequence.saveAgain'), onClick: retryChallengeSave }
-    ]
-  });
-  challengeResultModal.actionButtons.slice(1).forEach(button => { button.hidden = true; });
-  manager.register(challengeResultModal);
 
   function updateChallengeControls() {
     const id = dailyController.activeChallengeId;
@@ -425,59 +408,20 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     const status = daily.admissionStatus(daily.currentDateKey(), id);
     restartButton.disabled = !devMode && (['exhausted', 'completed'].includes(status.reason)
       || (id === 'flash' && daily.offeredChallengeId() !== id));
-    sequenceHud.setLastAttemptVisible(id === 'sequence' && !devMode && status.used >= limit && status.reason !== 'completed');
+    const lastAttempt = !devMode && status.used >= limit && status.reason !== 'completed';
+    sequenceHud.setLastAttemptVisible(id === 'sequence' && lastAttempt);
+    flashTargetsView.setLastAttemptVisible(id === 'flash' && lastAttempt);
   }
 
   function renderChallengeResult() {
     const { result, persisted } = pendingChallengeResult;
-    const isSequenceResult = result.challengeId === 'sequence';
-    challengeResultModal.overlay.classList.toggle('modal-sequence-result', isSequenceResult);
-    challengeResultModal.titleElement.textContent = t(result.status === 'failed' ? 'sequence.failure'
-      : isSequenceResult ? 'sequence.success' : 'challenge.result.title');
-    challengeResultModal.body.replaceChildren();
-    if (isSequenceResult) {
-      const summary = document.createElement('dl');
-      summary.className = 'sequence-summary';
-      const fields = [
-        ['sequence.playTime', formatDuration(result.durationMs)],
-        ['sequence.penalties', `+${formatDuration(result.penaltyMs)} · ${result.violations} X`],
-        ['sequence.totalTime', formatDuration(result.totalMs)],
-        ['sequence.moves', String(result.attempts)]
-      ];
-      fields.forEach(([label, value]) => {
-        const row = document.createElement('div');
-        if (label === 'sequence.totalTime') row.className = 'sequence-summary-total';
-        const term = document.createElement('dt');
-        term.textContent = t(label);
-        const detail = document.createElement('dd');
-        detail.textContent = value;
-        row.append(term, detail);
-        summary.appendChild(row);
-      });
-      challengeResultModal.body.appendChild(summary);
-      if (result.status === 'failed' && daily.admissionStatus(daily.currentDateKey(), 'sequence').reason === 'exhausted') {
-        const exhausted = document.createElement('p');
-        exhausted.textContent = t('sequence.exhausted');
-        challengeResultModal.body.appendChild(exhausted);
-      }
-    } else {
-      const stats = document.createElement('p');
-      stats.textContent = t('challenge.result.stats', { attempts: result.attempts, duration: formatDuration(result.durationMs) });
-      challengeResultModal.body.appendChild(stats);
-    }
-    if (!persisted) {
-      const warning = document.createElement('p');
-      warning.className = 'eco-result-warning';
-      warning.setAttribute('role', 'status');
-      warning.textContent = t(isSequenceResult ? 'sequence.notSaved' : 'challenge.result.notSaved');
-      challengeResultModal.body.appendChild(warning);
-    }
-    const limited = dailyAttemptLimit(result.challengeId) !== null;
-    const canReplay = devMode || (daily.offeredChallengeId() === result.challengeId
-      && daily.admissionStatus(daily.currentDateKey(), result.challengeId).available);
-    challengeResultModal.actionButtons[0].textContent = t(isSequenceResult ? 'sequence.back' : 'nav.back');
-    challengeResultModal.actionButtons[1].hidden = !limited || result.status !== 'failed' || !canReplay;
-    challengeResultModal.actionButtons[2].hidden = persisted || result.status !== 'completed';
+    const status = daily.admissionStatus(daily.currentDateKey(), result.challengeId);
+    return challengeDialogs.renderResult({
+      result,
+      persisted,
+      exhausted: !devMode && status.reason === 'exhausted',
+      canReplay: devMode || (daily.offeredChallengeId() === result.challengeId && status.available)
+    });
   }
 
   function retryChallengeSave() {
@@ -500,9 +444,9 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
       for (const context of unsavedResults.values()) context.persisted = true;
       unsavedResults.clear();
     }
-    renderChallengeResult();
+    const focusTarget = renderChallengeResult();
     setView(VIEW.CHALLENGE_RESULT);
-    manager.showOnly(challengeResultModal, challengeResultModal.actionButtons[0]);
+    manager.showOnly(challengeResultModal, focusTarget);
   }
 
   async function prepareChallengeRound(challengeId) {

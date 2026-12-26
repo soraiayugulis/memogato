@@ -36,7 +36,6 @@ export function createDailyController({
 
   function clearActive() {
     active?.controller.cancel();
-    if (active?.challengeId === 'flash') flashTargetsView.clear();
     active = null;
   }
 
@@ -124,7 +123,7 @@ export function createDailyController({
       onRestartDenied
     });
     active = { controller, dateKey, challengeId, view: roundView };
-    const mounted = controller.mount(prepared, { used: admission.used });
+    const mounted = controller.mount(prepared, { used: admission.used, limit: config.dailyAttemptLimit, bypass: devMode });
     if (replacing) onRestarted?.(admission.used);
     return { status: 'ready', controller, focusKey: mounted?.focusKey ?? null, attempt: admission.used, dateKey };
   }

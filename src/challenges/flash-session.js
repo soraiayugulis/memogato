@@ -112,6 +112,7 @@ export function createFlashSession({ config, random = Math.random, now = default
       phase,
       targets: targets.map(target => ({ ...target })),
       stageIndex,
+      stageCount: expected.stageLengths.length,
       stageLength: stageLength(),
       stagesCompleted,
       stepsCompletedInStage,

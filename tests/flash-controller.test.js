@@ -100,6 +100,22 @@ test('cancellation from a state observer does not schedule another timer', () =>
   assert.equal(ctx.session.snapshot().phase, 'cancelled');
 });
 
+test('layout theme is owned until cancellation and released once even after a terminal result', () => {
+  const classes = new Set();
+  const body = { classList: { add: name => classes.add(name), remove: name => classes.delete(name) } };
+  const ctx = context({ body });
+  ctx.controller.mount({ items: [] });
+  assert.equal(classes.has('theme-flash'), true);
+  const keys = ctx.presentation(4);
+  const wrong = ctx.session.snapshot().targets.find(target => target.key !== keys[0]).key;
+  ctx.controller.select(wrong, 5000);
+  ctx.controller.cancel();
+  assert.equal(classes.has('theme-flash'), false);
+  assert.equal(ctx.calls.filter(([type]) => type === 'clear').length, 1);
+  ctx.controller.dispose();
+  assert.equal(ctx.calls.filter(([type]) => type === 'clear').length, 1);
+});
+
 test('first incorrect selection finishes once and stops all scheduling', () => {
   const ctx = context();
   ctx.controller.mount({ items: [] });
