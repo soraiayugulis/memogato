@@ -1,6 +1,3 @@
-import { formatDuration } from '../shared/format.js';
-import { dailyAttemptLimit } from './definitions.js';
-
 export function createSequenceHud({ t } = {}) {
   const root = document.createElement('section');
   root.className = 'sequence-hud';
@@ -9,15 +6,6 @@ export function createSequenceHud({ t } = {}) {
   const targetList = document.createElement('ol');
   targetList.className = 'sequence-targets';
   targetList.setAttribute('aria-label', t('sequence.targets'));
-
-  const metricsRow = document.createElement('div');
-  metricsRow.className = 'sequence-metrics';
-  const [attemptLabel, movesLabel, timeLabel] = ['sequence-attempt', 'sequence-moves', 'sequence-time'].map(className => {
-    const element = document.createElement('span');
-    element.className = className;
-    metricsRow.appendChild(element);
-    return element;
-  });
 
   const lastAttemptNotice = document.createElement('p');
   lastAttemptNotice.className = 'sequence-last-attempt';
@@ -29,16 +17,13 @@ export function createSequenceHud({ t } = {}) {
   notice.setAttribute('role', 'status');
   notice.hidden = true;
 
-  root.append(targetList, metricsRow);
+  root.append(targetList);
 
   let targetSignature = '';
 
-  function render(snapshot, attempt) {
+  function render(snapshot) {
     if (!snapshot) return;
     root.hidden = false;
-    attemptLabel.textContent = t('challenge.attempt', { n: attempt, limit: dailyAttemptLimit('sequence') });
-    movesLabel.textContent = t('sequence.movesValue', { n: snapshot.attempts });
-    timeLabel.textContent = t('sequence.timeValue', { duration: formatDuration(snapshot.totalMs) });
     const signature = JSON.stringify(snapshot.targets);
     if (signature === targetSignature) return;
     targetSignature = signature;

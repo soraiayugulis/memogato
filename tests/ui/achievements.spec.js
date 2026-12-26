@@ -136,7 +136,7 @@ test('AB-08: first hard after easy/medium announces both in order, without openi
   await expect(modal(page, 'victory').locator('.modal-title')).toBeFocused();
   await expect(modal(page, 'victory').locator('.modal-title')).toHaveAttribute('aria-describedby', 'memogato-victory-details');
   await expect(modal(page, 'achievements')).toBeHidden();
-  await expect(page.locator('[aria-live], [role="alert"]')).toHaveCount(0);
+  await expect(page.locator('[aria-live]:not([aria-live="off"]), [role="alert"]')).toHaveCount(0);
   const progress = await saved(page);
   expect(new Set(Object.values(progress.unlockedAt)).size).toBe(1);
 });

@@ -196,7 +196,7 @@ test('dispose is idempotent and cancels the active round', async () => {
   assert.equal(result.controller.restart().status, 'ignored');
 });
 
-function metricsContext(id, records = new Map()) {
+function metricsContext(id, records = new Map(), options = {}) {
   let date = new Date(2026, 11, 25, 23, 59);
   let timestamp = 0;
   let failWrites = false;
@@ -223,7 +223,8 @@ function metricsContext(id, records = new Map()) {
     body: { classList: fakeClassList() },
     setTimeout: () => 1, clearTimeout() {},
     onRestarted: attempt => restarts.push(attempt),
-    onFinish: result => controller.complete(result)
+    onFinish: result => controller.complete(result),
+    ...options
   });
   return {
     controller, daily, records, restarts, boardView,
@@ -396,3 +397,128 @@ for (const id of ['eco', 'darkness', 'triplet']) {
     ctx.controller.dispose();
   });
 }
+
+function statusContext(id, options = {}) {
+  const models = [];
+  const intervals = new Map();
+  const statusView = { render: model => models.push({ ...model }), reset() {}, stopFeedback() {} };
+  const ctx = metricsContext(id, new Map(), {
+    statusView,
+    setInterval(callback, ms) { const timer = { callback, ms }; intervals.set(timer, timer); return timer; },
+    clearInterval: timer => intervals.delete(timer),
+    ...options
+  });
+  return Object.assign(ctx, { models, intervals, tick: () => [...intervals.values()].forEach(timer => timer.callback()) });
+}
+
+for (const id of ['eco', 'darkness', 'sequence', 'triplet', 'flash']) {
+  test(`REF-AC-15/24: ${id} owns one injected 250 ms status timer and ignores obsolete callbacks`, async () => {
+    const ctx = statusContext(id);
+    await ctx.controller.prepare(id);
+    assert.equal(ctx.models.at(-1).attempt, 1);
+    assert.equal(ctx.intervals.size, 1);
+    const old = [...ctx.intervals.values()][0];
+    assert.equal(old.ms, 250);
+    ctx.setTime(1000);
+    ctx.tick();
+    assert.equal(ctx.models.at(-1).timeMs, 0);
+    ctx.controller.cancel();
+    assert.equal(ctx.intervals.size, 0);
+    const count = ctx.models.length;
+    old.callback();
+    assert.equal(ctx.models.length, count);
+    await ctx.controller.prepare(id);
+    assert.equal(ctx.intervals.size, 1);
+    const nextCount = ctx.models.length;
+    old.callback();
+    assert.equal(ctx.models.length, nextCount);
+    ctx.controller.dispose();
+    assert.equal(ctx.intervals.size, 0);
+  });
+}
+
+test('REF-AC-15/16: status uses monotonic reads, immediate moves and penalties, and pause/restart without duplicate timers', async () => {
+  const ctx = statusContext('sequence');
+  await ctx.controller.prepare('sequence');
+  const targets = createChallengeSession({ config: CHALLENGES.sequence, random: () => 0.5 }).snapshot().targets;
+  ctx.setTime(1000);
+  for (const card of ctx.cards.filter(card => card.pairId === targets[1].pairId)) ctx.controller.select(card.key);
+  assert.equal(ctx.models.at(-1).moves, 1);
+  assert.equal(ctx.models.at(-1).timeMs, 20000);
+  ctx.setTime(3456);
+  ctx.tick();
+  assert.equal(ctx.models.at(-1).timeMs, 22456);
+  ctx.controller.pause();
+  assert.equal(ctx.intervals.size, 0);
+  ctx.setTime(10000);
+  ctx.controller.resume();
+  ctx.controller.resume();
+  assert.equal(ctx.intervals.size, 1);
+  assert.equal(ctx.models.at(-1).timeMs, 22456);
+  ctx.controller.restart();
+  assert.equal(ctx.models.at(-1).attempt, 2);
+  assert.equal(ctx.models.at(-1).timeMs, 0);
+  assert.equal(ctx.intervals.size, 1);
+  ctx.controller.dispose();
+  assert.equal(ctx.intervals.size, 0);
+});
+
+test('REF-AC-15/24: final status is rendered between ticks before finish notification and no terminal timer survives', async () => {
+  let notified;
+  const ctx = statusContext('eco', { onFinish: result => {
+    notified = { timeMs: ctx.models.at(-1).timeMs, timers: ctx.intervals.size };
+    ctx.controller.complete(result);
+  } });
+  await ctx.controller.prepare('eco');
+  const old = [...ctx.intervals.values()][0];
+  ctx.setTime(127);
+  const first = ctx.cards[0].key;
+  ctx.controller.select(first);
+  ctx.setTime(1127);
+  const groups = new Map();
+  for (const card of ctx.cards) groups.set(card.pairId, [...(groups.get(card.pairId) ?? []), card.key]);
+  for (const keys of groups.values()) for (const key of keys) ctx.controller.select(key);
+  assert.equal(ctx.models.at(-1).timeMs, 1000);
+  assert.equal(ctx.models.at(-1).moves, 9);
+  assert.deepEqual(notified, { timeMs: 1000, timers: 0 });
+  assert.equal(ctx.intervals.size, 0);
+  const count = ctx.models.length;
+  ctx.setTime(100000);
+  old.callback();
+  assert.equal(ctx.models.length, count);
+  ctx.controller.dispose();
+});
+
+test('REF-AC-15/24: a denied sequence restart resumes one status timer without changing the admitted model', async () => {
+  const ctx = statusContext('sequence');
+  await ctx.controller.prepare('sequence');
+  ctx.controller.restart();
+  ctx.controller.restart();
+  ctx.controller.pause();
+  assert.equal(ctx.intervals.size, 0);
+  assert.equal(ctx.controller.restart().reason, 'exhausted');
+  assert.equal(ctx.intervals.size, 1);
+  assert.equal(ctx.models.at(-1).attempt, 3);
+  ctx.controller.dispose();
+});
+
+test('REF-AC-15/24: flash keeps its status timer during failed replacement and never pauses it', async () => {
+  const ctx = statusContext('flash');
+  await ctx.controller.prepare('flash');
+  const old = [...ctx.intervals.values()][0];
+  ctx.controller.pause();
+  assert.equal(ctx.intervals.size, 1);
+  ctx.setPreload(() => Promise.reject(new Error('image unavailable')));
+  assert.equal((await ctx.controller.restart()).reason, 'load-failed');
+  assert.equal(ctx.intervals.size, 1);
+  assert.equal(ctx.models.at(-1).attempt, 1);
+  ctx.setPreload(() => Promise.resolve());
+  await ctx.controller.restart();
+  assert.equal(ctx.models.at(-1).attempt, 2);
+  assert.equal(ctx.intervals.size, 1);
+  const count = ctx.models.length;
+  old.callback();
+  assert.equal(ctx.models.length, count);
+  ctx.controller.dispose();
+  assert.equal(ctx.intervals.size, 0);
+});

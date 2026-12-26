@@ -47,7 +47,7 @@ test('SEQ-AC-08/18: instructions and Escape do not consume; keyboard starts with
   await expect(fab(page)).toBeFocused();
   await fab(page).press('Enter');
   await instructions.getByRole('button', { name: 'Começar', exact: true }).press('Enter');
-  await expect(page.locator('.sequence-attempt')).toHaveText('Tentativa 1 de 3');
+  await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 1/3');
   await expect(page.locator('.sequence-target')).toHaveCount(3);
   await expect(page.locator('.sequence-target[aria-current="step"]')).toHaveCount(1);
   await expect(cards(page).first()).toHaveAttribute('aria-label', 'Carta fechada');
@@ -84,7 +84,7 @@ test('SEQ-AC-04/07/12: violation warns +20 s and failure allows replay with a ne
   await expect(page.locator('.modal-challenge-instructions')).toBeVisible();
   expect(await used(page)).toBe(1);
   await beginOrdem(page);
-  await expect(page.locator('.sequence-attempt')).toHaveText('Tentativa 2 de 3');
+  await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 2/3');
   await expect(page.locator('.sequence-target[aria-current="step"]')).toHaveCount(1);
 });
 
@@ -151,7 +151,7 @@ test('SEQ-AC-03/17: mismatch does not move cards and a stale callback does not c
   await cards(page).first().dispatchEvent('click');
   await page.clock.runFor(1600);
   await expect(page.locator('.memory-card.flip')).toHaveCount(1);
-  await expect(page.locator('.sequence-moves')).toHaveText('Jogadas: 0');
+  await expect(page.locator('.challenge-status [data-metric="moves"]')).toHaveText('movimentos: 0');
 });
 
 test('SEQ-AC-09/17: invalidated preparation neither charges nor replaces a conventional round', async ({ page }) => {
@@ -230,7 +230,7 @@ test('SEQ-AC-13/20: third attempt allows restart again on the new day and blocks
   await expect(restartButton).toBeEnabled();
   await expect(page.locator('.sequence-last-attempt')).toBeHidden();
   await restart(page);
-  await expect(page.locator('.sequence-attempt')).toHaveText('Tentativa 1 de 3');
+  await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 1/3');
   await page.evaluate(key => {
     const payload = JSON.parse(localStorage.getItem(key));
     payload.attempts['2026-12-23'] = { challengeId: 'sequence', used: 3 };
@@ -345,7 +345,7 @@ for (const locale of ['pt-BR', 'en']) {
           expect(hudBox.y + hudBox.height).toBeLessThanOrEqual(boardBox.y + 1);
           expect(boardBox.y + boardBox.height).toBeLessThanOrEqual(controlsBox.y + 1);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-          expect(await page.locator('.sequence-attempt').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16 * scale / 100);
+          expect(await page.locator('.challenge-status [data-metric="attempts"]').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16 * scale / 100);
           const snapshot = await page.locator('.memory-game').ariaSnapshot();
           expect(snapshot).not.toContain('Memogato');
           await page.screenshot({ path: testInfo.outputPath('sequence-playing.png'), fullPage: true });

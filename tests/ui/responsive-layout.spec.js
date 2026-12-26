@@ -70,7 +70,7 @@ async function measure(page, name, selector) {
         clientHeight: element.clientHeight, scrollHeight: element.scrollHeight,
         overflowX: getComputedStyle(element).overflowX, overflowY: getComputedStyle(element).overflowY
       }));
-    const essential = [...root.querySelectorAll('.modal-title, .modal-body p, .modal-body li, .modal-button, .challenge-fab, .achievement-card, .records-list tr, [role="tab"], .game-title, .site-footer, .memory-card, .flash-target, .sequence-target, .sequence-metrics span, .sequence-last-attempt, .sequence-notice, .flash-metrics span, .flash-last-attempt, .flash-phase')].filter(visible);
+    const essential = [...root.querySelectorAll('.modal-title, .modal-body p, .modal-body li, .modal-button, .challenge-fab, .achievement-card, .records-list tr, [role="tab"], .game-title, .site-footer, .memory-card, .flash-target, .sequence-target, .challenge-status-field, .sequence-last-attempt, .sequence-notice, .flash-last-attempt, .flash-phase')].filter(visible);
     const bounds = essential.map(element => {
       const box = rect(element);
       const clippedBy = [];

@@ -5,6 +5,7 @@ import { createAchievementProgress } from '../achievements/achievement-progress.
 import { createModal, createModalManager } from '../ui/modal.js';
 import { createBoardView } from '../ui/board-view.js';
 import { createFlashTargetsView } from '../ui/flash-targets-view.js';
+import { createChallengeStatusView } from '../ui/challenge-status-view.js';
 import { createRecordsModal } from '../rankings/records-modal.js';
 import { createAchievementsModal } from '../achievements/achievements-modal.js';
 import { createI18n } from '../i18n/i18n.js';
@@ -55,7 +56,8 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   const unsavedResults = new Map();
 
   const sequenceHud = createSequenceHud({ t });
-  board.before(sequenceHud.root, sequenceHud.lastAttemptNotice, sequenceHud.notice);
+  const statusView = createChallengeStatusView({ t });
+  board.before(sequenceHud.root, statusView.root, sequenceHud.lastAttemptNotice, sequenceHud.notice);
 
   const manager = createModalManager();
   const controls = document.createElement('div');
@@ -74,6 +76,8 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   function setView(next) {
     view = next;
     controls.hidden = view !== VIEW.PLAYING;
+    statusView.root.hidden = view !== VIEW.PLAYING || !dailyController.activeChallengeId;
+    document.body.classList.toggle('daily-game', Boolean(dailyController.activeChallengeId) && [VIEW.PLAYING, VIEW.CONFIRMING].includes(view));
   }
 
   function handleBoardImageError() {
@@ -113,6 +117,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     random,
     devMode,
     sequenceHud,
+    statusView,
     onPreparing: () => {
       setView(VIEW.PREPARING);
       manager.showOnly(null);
@@ -548,9 +553,10 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     boardView.dispose();
     flashTargetsView.dispose();
     sequenceHud.dispose();
+    statusView.dispose();
     overlays.forEach(overlay => overlay.remove());
     createdNodes.forEach(node => node.remove());
-    document.body.classList.remove('theme-darkness', 'theme-sequence');
+    document.body.classList.remove('theme-darkness', 'theme-sequence', 'daily-game');
     startModal.overlay.classList.remove('dev-challenges');
     board.removeAttribute('aria-label');
     document.documentElement.lang = originalLang;

@@ -14,11 +14,12 @@ export function createDailyController({
   devMode = false,
   body,
   sequenceHud = null,
+  statusView = null,
   prefersReducedMotion,
   setTimeout: setTimeoutFn,
   clearTimeout: clearTimeoutFn,
-  setInterval: setIntervalFn,
-  clearInterval: clearIntervalFn,
+  setInterval: setIntervalFn = setInterval,
+  clearInterval: clearIntervalFn = clearInterval,
   onPreparing = null,
   onAdmissionError = null,
   onLoadFailed = null,
@@ -36,6 +37,31 @@ export function createDailyController({
   let disposed = false;
   let attemptDateKey = null;
   const unlimitedAttempts = new Map();
+  let statusInterval = null;
+  let statusGeneration = 0;
+
+  function renderStatus() {
+    if (active && !disposed) statusView?.render(metrics());
+  }
+
+  function stopStatus() {
+    statusGeneration += 1;
+    if (statusInterval !== null) clearIntervalFn(statusInterval);
+    statusInterval = null;
+    statusView?.stopFeedback();
+  }
+
+  function startStatus() {
+    stopStatus();
+    renderStatus();
+    if (!statusView || !active || active.finished || active.paused || disposed) return;
+    const current = active;
+    const token = statusGeneration;
+    statusInterval = setIntervalFn(() => {
+      if (token !== statusGeneration || active !== current || current.finished || disposed) return;
+      renderStatus();
+    }, 250);
+  }
 
   function recordUnlimitedStart(dateKey, challengeId) {
     if (attemptDateKey !== dateKey) {
@@ -48,6 +74,8 @@ export function createDailyController({
   }
 
   function clearActive() {
+    stopStatus();
+    statusView?.reset();
     active?.controller.cancel();
     active = null;
   }
@@ -122,8 +150,6 @@ export function createDailyController({
       prefersReducedMotion,
       setTimeout: setTimeoutFn,
       clearTimeout: clearTimeoutFn,
-      setInterval: setIntervalFn,
-      clearInterval: clearIntervalFn,
       consumeRestartAttempt: challengeId === 'sequence' ? () => {
         const nextDateKey = daily.currentDateKey();
         const receipt = daily.consumeAttempt(nextDateKey, challengeId, `restart-${++admissionSequence}`, { bypass: devMode });
@@ -136,10 +162,16 @@ export function createDailyController({
         active.attempt = recordUnlimitedStart(active.dateKey, challengeId);
         return active.attempt;
       } : null,
+      onStateChange: () => {
+        if (active?.controller === controller && !active.finished && !disposed) renderStatus();
+      },
       onFinish: result => {
         if (active?.controller !== controller || disposed) return;
         generation += 1;
         preparingChallengeId = null;
+        active.finished = true;
+        renderStatus();
+        stopStatus();
         onFinish?.(result);
       },
       onNotice,
@@ -148,12 +180,23 @@ export function createDailyController({
         if (active?.controller !== controller) return;
         active.attempt = used;
         if (limit !== null) active.dateKey = restartDateKey;
+        active.paused = false;
+        statusView?.reset();
+        startStatus();
         onRestarted?.(used);
       },
-      onRestartDenied
+      onRestartDenied: reason => {
+        if (active?.controller !== controller || disposed) return;
+        if (active.paused) {
+          active.paused = false;
+          startStatus();
+        }
+        onRestartDenied?.(reason);
+      }
     });
-    active = { controller, session, dateKey, challengeId, attempt, limit, view: roundView };
+    active = { controller, session, dateKey, challengeId, attempt, limit, view: roundView, paused: false, finished: false };
     const mounted = controller.mount(prepared, { used: attempt, limit, bypass: devMode });
+    startStatus();
     if (replacing) onRestarted?.(attempt);
     return { status: 'ready', controller, focusKey: mounted?.focusKey ?? null, attempt, dateKey };
   }
@@ -175,11 +218,18 @@ export function createDailyController({
   }
 
   function pause(timestamp) {
-    active?.controller.pause?.(timestamp);
+    if (!active?.controller.pause || active.finished || active.paused) return;
+    active.controller.pause(timestamp);
+    active.paused = true;
+    renderStatus();
+    stopStatus();
   }
 
   function resume(timestamp) {
-    active?.controller.resume?.(timestamp);
+    if (!active?.paused || active.finished) return;
+    active.controller.resume(timestamp);
+    active.paused = false;
+    startStatus();
   }
 
   function complete(result) {

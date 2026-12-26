@@ -68,7 +68,7 @@ test('start shows a three-second countdown and a stronger highlight than neutral
   await expect(phase).toHaveText('Prepare-se: 3');
   await expect(highlighted).toHaveCount(0);
   await page.locator('.flash-target').first().dispatchEvent('click');
-  await expect(page.locator('.flash-progress')).toHaveText('Passos: 0 de 4');
+  await expect(page.locator('.challenge-status [data-metric="moves"]')).toHaveText('movimentos: 0');
   await page.clock.runFor(999);
   await expect(highlighted).toHaveCount(0);
   await page.clock.runFor(1);
@@ -78,7 +78,7 @@ test('start shows a three-second countdown and a stronger highlight than neutral
   await page.clock.runFor(999);
   await expect(highlighted).toHaveCount(0);
   await page.clock.runFor(1);
-  await expect(phase).toHaveText('Observe a sequência');
+  await expect(phase).toHaveText('observe!');
   await expect(highlighted).toHaveCount(1);
   expect(await page.locator('.flash-targets').boundingBox()).toEqual(bounds);
   const resting = page.locator('.flash-target:not(.is-highlighted)').first();
@@ -93,24 +93,24 @@ test('start shows a three-second countdown and a stronger highlight than neutral
   await page.screenshot({ path: testInfo.outputPath('flash-highlight.png'), fullPage: true });
 });
 
-test('HUD separates daily attempt, stage and accepted steps without counting early input', async ({ page }) => {
+test('Common HUD accumulates accepted moves across stages without counting early input', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await startFlash(page, { scale: 200 });
-  await expect(page.locator('.flash-attempt')).toHaveText('Tentativa 1 de 3');
-  await expect(page.locator('.flash-stage')).toHaveText('Etapa 1 de 3');
-  await expect(page.locator('.flash-progress')).toHaveText('Passos: 0 de 4');
+  await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 1/3');
+  await expect(page.locator('.flash-stage, .flash-progress')).toHaveCount(0);
+  await expect(page.locator('.challenge-status [data-metric="moves"]')).toHaveText('movimentos: 0');
   const initialBounds = await page.locator('.flash-targets').boundingBox();
   await page.locator('.flash-target').first().dispatchEvent('click');
-  await expect(page.locator('.flash-progress')).toHaveText('Passos: 0 de 4');
+  await expect(page.locator('.challenge-status [data-metric="moves"]')).toHaveText('movimentos: 0');
   const positions = await presentation(page, 4);
   await respond(page, positions.slice(0, 1));
-  await expect(page.locator('.flash-progress')).toHaveText('Passos: 1 de 4');
+  await expect(page.locator('.challenge-status [data-metric="moves"]')).toHaveText('movimentos: 1');
   await page.clock.runFor(100);
   await respond(page, positions.slice(1));
   expect(await page.locator('.flash-targets').boundingBox()).toEqual(initialBounds);
   await page.clock.runFor(900);
-  await expect(page.locator('.flash-stage')).toHaveText('Etapa 2 de 3');
-  await expect(page.locator('.flash-progress')).toHaveText('Passos: 0 de 6');
+  await expect(page.locator('.flash-phase')).toHaveText('observe!');
+  await expect(page.locator('.challenge-status [data-metric="moves"]')).toHaveText('movimentos: 4');
 });
 
 test('instructions cancel without charge and keyboard play keeps focus and filters held keys', async ({ page }) => {
@@ -128,15 +128,15 @@ test('instructions cancel without charge and keyboard play keeps focus and filte
   const positions = await presentation(page, 4);
   await page.locator(`.flash-target[data-position="${positions[0]}"]`).focus();
   await page.keyboard.press('Space');
-  await expect(page.locator('.flash-progress')).toHaveText('Passos: 1 de 4');
+  await expect(page.locator('.challenge-status [data-metric="moves"]')).toHaveText('movimentos: 1');
   await page.clock.runFor(100);
   await page.locator(`.flash-target[data-position="${positions[1]}"]`).focus();
   await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {
     key: 'Enter', repeat: true, bubbles: true, cancelable: true
   })));
-  await expect(page.locator('.flash-progress')).toHaveText('Passos: 1 de 4');
+  await expect(page.locator('.challenge-status [data-metric="moves"]')).toHaveText('movimentos: 1');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.flash-progress')).toHaveText('Passos: 2 de 4');
+  await expect(page.locator('.challenge-status [data-metric="moves"]')).toHaveText('movimentos: 2');
   await page.keyboard.press('Escape');
   await expect(fab(page)).toBeVisible();
   expect(await used(page)).toBe(1);
@@ -157,7 +157,7 @@ test('failure summary reports completed stages, current progress and duration wi
   await resultModal(page).getByRole('button', { name: 'Tentar novamente', exact: true }).click();
   expect(await used(page)).toBe(1);
   await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
-  await expect(page.locator('.flash-attempt')).toHaveText('Tentativa 2 de 3');
+  await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 2/3');
   expect(await used(page)).toBe(2);
 });
 
@@ -172,7 +172,7 @@ test('last-attempt notice follows refreshed daily availability without changing 
   await page.clock.setSystemTime(new Date(2026, 11, 27, 10));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.locator('.flash-last-attempt')).toBeHidden();
-  await expect(page.locator('.flash-attempt')).toHaveText('Tentativa 3 de 3');
+  await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 3/3');
   await expect(page.locator('.game-controls').getByRole('button', { name: 'reiniciar', exact: true })).toBeEnabled();
   expect(await used(page)).toBe(3);
 });
@@ -226,7 +226,7 @@ test('FLA-AC-17: reload restores attempts and victory without resuming a board',
   expect(await used(page)).toBe(1);
   await fab(page).click();
   await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
-  await expect(page.locator('.flash-attempt')).toHaveText('Tentativa 2 de 3');
+  await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 2/3');
   await win(page);
   await page.reload();
   await expect(fab(page)).toBeDisabled();
@@ -238,7 +238,7 @@ test('waiting for an hour in the response phase has no timeout or extra consumpt
   await startFlash(page);
   const positions = await presentation(page, 4);
   await page.clock.fastForward(3600000);
-  await expect(page.locator('.flash-phase')).toHaveText('Sua vez: repita a sequência');
+  await expect(page.locator('.flash-phase')).toHaveText('sua vez!');
   await expect(resultModal(page)).toBeHidden();
   expect(await used(page)).toBe(1);
   await respond(page, positions);
@@ -311,7 +311,7 @@ for (const locale of ['pt-BR', 'en']) {
           }, { key: ATTEMPTS_KEY });
           await startFlash(page, { locale, scale });
           await expect(page.locator('.flash-last-attempt')).toBeVisible();
-          expect(await page.locator('.flash-attempt').evaluate(element => parseFloat(getComputedStyle(element).fontSize)))
+          expect(await page.locator('.challenge-status [data-metric="attempts"]').evaluate(element => parseFloat(getComputedStyle(element).fontSize)))
             .toBeGreaterThanOrEqual(16 * scale / 100);
           const boxes = await page.locator('.flash-target').evaluateAll(elements => elements.map(element => {
             const { x, y, width, height } = element.getBoundingClientRect();
@@ -330,7 +330,7 @@ for (const locale of ['pt-BR', 'en']) {
           expect(board.y + board.height).toBeLessThanOrEqual(controls.y + 1);
           expect(board.y).toBeGreaterThanOrEqual(0);
           expect(board.y + board.height).toBeLessThanOrEqual(viewport.height);
-          expect(await page.locator('.flash-metrics').evaluate(element => getComputedStyle(element).backgroundColor))
+          expect(await page.locator('.challenge-status').evaluate(element => getComputedStyle(element).backgroundColor))
             .toBe('rgb(255, 255, 255)');
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
           await page.screenshot({ path: testInfo.outputPath('flash-playing.png'), fullPage: true });

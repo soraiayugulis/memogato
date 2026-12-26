@@ -3,14 +3,6 @@ import { createFrontImage, waitForImage } from './card.js';
 export function createFlashTargetsView({ element, t, onSelect, onImageError } = {}) {
   const elementByKey = new Map();
   const keyByElement = new Map();
-  const metrics = document.createElement('div');
-  metrics.className = 'flash-metrics';
-  const [attempt, stage, progress] = ['flash-attempt', 'flash-stage', 'flash-progress'].map(className => {
-    const label = document.createElement('span');
-    label.className = className;
-    metrics.appendChild(label);
-    return label;
-  });
   const lastAttempt = document.createElement('p');
   lastAttempt.className = 'flash-last-attempt';
   lastAttempt.textContent = t('sequence.lastAttempt');
@@ -62,7 +54,6 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
   function mount(prepared, { used = 0, limit = null, bypass = false } = {}) {
     if (disposed) return;
     clear();
-    attempt.textContent = limit === null ? '' : t('challenge.attempt', { n: used, limit });
     lastAttempt.hidden = bypass || limit === null || used < limit;
     for (const item of prepared.items) {
       elementByKey.set(item.target.key, item.element);
@@ -70,7 +61,7 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
     }
     board.replaceChildren(...prepared.items.map(item => item.element));
     element.classList.add('flash-board');
-    element.replaceChildren(metrics, lastAttempt, status, board);
+    element.replaceChildren(lastAttempt, status, board);
   }
 
   function render(state) {
@@ -80,8 +71,6 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
     }
     phase = state.phase;
     status.dataset.phase = phase;
-    stage.textContent = t('flash.stage', { n: state.stageIndex + 1, total: state.stageCount });
-    progress.textContent = t('flash.progress', { n: state.stepsCompletedInStage, total: state.stageLength });
     for (const [key, button] of elementByKey) {
       button.classList.toggle('is-highlighted', state.highlightedKey === key);
       button.setAttribute('aria-disabled', String(phase !== 'awaiting-input'));
