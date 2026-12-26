@@ -110,7 +110,7 @@ test('instructions revalidate offer and completion before preparing the round', 
     localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { '2026-01-02': { challengeId: 'darkness', ruleVersion: 1 } } }));
   });
   await instructions.getByRole('button', { name: 'Começar', exact: true }).click();
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   await expect(cards(page)).toHaveCount(0);
   expect(fronts).toEqual([]);
 });
@@ -149,24 +149,21 @@ test('enabled FAB reports the available challenge and sits after the existing ac
   await page.goto('/index.html?challenge=eco');
   await expect(fab(page)).toBeVisible();
   await expect(fab(page)).toBeEnabled();
-  await expect(fab(page)).toHaveText('desafio eco');
-  const buttons = startModal(page).locator('.modal-panel button, .modal-panel .challenge-fab');
+  await expect(fab(page)).toHaveAccessibleName('desafio eco');
+  const buttons = startModal(page).getByRole('button');
   await expect(startModal(page).locator('.modal-button')).toHaveCount(3);
-  const order = await startModal(page).locator('.modal-panel').evaluate(panel =>
-    [...panel.querySelectorAll('button')].map(b => b.classList.contains('challenge-fab'))
-  );
+  const order = await buttons.evaluateAll(elements => elements.map(button => button.classList.contains('daily-entry')));
   expect(order).toEqual([false, false, false, true]);
   const box = await fab(page).boundingBox();
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);
 });
 
-test('disabled FAB reports the day completion and leaves sequential navigation', async ({ page }) => {
+test('completed day hides the entry and removes it from sequential navigation', async ({ page }) => {
   await page.addInitScript(todayKeySeed());
   await page.goto('/index.html?challenge=eco');
-  await expect(fab(page)).toBeVisible();
-  await expect(fab(page)).toBeDisabled();
-  await expect(fab(page)).toHaveText('concluído hoje');
+  await expect(fab(page)).toBeHidden();
+  await expect(fab(page)).toHaveText('');
   await expect(cards(page)).toHaveCount(0);
 });
 
@@ -286,7 +283,7 @@ test('giving up on eco returns to start without writing completion or rankings',
   await confirmAction(page, 'desistir').click();
   await expect(startModal(page)).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
-  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toBeVisible();
   expect(await page.evaluate(() => [
     localStorage.getItem('memogato.daily.v1'),
     localStorage.getItem('memogato.rankings'),
@@ -294,7 +291,7 @@ test('giving up on eco returns to start without writing completion or rankings',
   ])).toEqual([null, null, null]);
 });
 
-test('win writes the day, shows summary and disables the FAB; rankings and achievements intact', async ({ page }) => {
+test('win writes the day, shows summary and hides the entry; rankings and achievements intact', async ({ page }) => {
   await page.clock.install();
   await startEco(page);
   await finishEco(page, await pairGroups(page));
@@ -306,8 +303,8 @@ test('win writes the day, shows summary and disables the FAB; rankings and achie
 
   await resultModal(page).getByRole('button', { name: 'voltar' }).click();
   await expect(startModal(page)).toBeVisible();
-  await expect(fab(page)).toBeDisabled();
-  await expect(fab(page)).toHaveText('concluído hoje');
+  await expect(fab(page)).toBeHidden();
+  await expect(fab(page)).toHaveText('');
   await expect(startModal(page).getByRole('button', { name: 'começar', exact: true })).toBeFocused();
 
   const daily = await page.evaluate(() => {
@@ -322,12 +319,12 @@ test('win writes the day, shows summary and disables the FAB; rankings and achie
   ])).toEqual([null, null]);
 });
 
-test('persisted completion keeps the FAB disabled on reopen; another date re-enables it', async ({ browser }) => {
+test('persisted completion keeps the entry hidden on reopen; another date restores it', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.addInitScript(todayKeySeed());
   await page.goto('/index.html?challenge=eco');
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   await context.close();
 
   const context2 = await browser.newContext();
@@ -336,7 +333,7 @@ test('persisted completion keeps the FAB disabled on reopen; another date re-ena
     localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { '2000-01-01': { challengeId: 'eco', ruleVersion: 1 } } }));
   })()`);
   await page2.goto('/index.html?challenge=eco');
-  await expect(fab(page2)).toBeEnabled();
+  await expect(fab(page2)).toBeVisible();
   await context2.close();
 });
 
@@ -357,7 +354,7 @@ test('image failure on preload returns to start with a warning and preserved acc
   await expect(startModal(page)).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
   await expect(startModal(page).locator('.challenge-notice')).toBeVisible();
-  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('memogato.daily.v1'))).toBeNull();
 });
 
@@ -378,6 +375,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }
   test(`ECO-AC-29: FAB and controls do not cover actions or cards at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/index.html?challenge=eco');
+    await expect(fab(page)).toBeVisible();
     const fabBox = await fab(page).boundingBox();
     expect(fabBox.width).toBeGreaterThanOrEqual(44);
     expect(fabBox.height).toBeGreaterThanOrEqual(44);

@@ -188,7 +188,7 @@ test('victory reports three stages and duration, blocks replay and preserves nor
   expect(await page.evaluate(() => [localStorage.getItem('memogato.rankings'), localStorage.getItem('memogato.progress.v1')]))
     .toEqual([null, null]);
   await resultModal(page).getByRole('button', { name: 'voltar', exact: true }).click();
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   expect(await used(page)).toBe(1);
 });
 
@@ -205,7 +205,7 @@ test('unsaved victory remains accessible on start and retries for the original d
   await win(page);
   await expect(resultModal(page).locator('.eco-result-warning')).toContainText('esta vitória poderá ser perdida');
   await resultModal(page).getByRole('button', { name: 'voltar', exact: true }).click();
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   await page.clock.setSystemTime(new Date(2026, 11, 27, 10));
   await page.locator('.sequence-pending-saves').getByRole('button', { name: 'Salvar novamente', exact: true }).click();
   await page.evaluate(() => { window.failCompletion = false; });
@@ -221,7 +221,7 @@ test('FLA-AC-17: reload restores attempts and victory without resuming a board',
   await startFlash(page);
   expect(await used(page)).toBe(1);
   await page.reload();
-  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toBeVisible();
   await expect(page.locator('.flash-target')).toHaveCount(0);
   expect(await used(page)).toBe(1);
   await fab(page).click();
@@ -229,7 +229,7 @@ test('FLA-AC-17: reload restores attempts and victory without resuming a board',
   await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 2/3');
   await win(page);
   await page.reload();
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   await expect(page.locator('.flash-target')).toHaveCount(0);
   expect(await used(page)).toBe(2);
 });

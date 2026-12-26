@@ -6,6 +6,7 @@ import { createModal, createModalManager } from '../ui/modal.js';
 import { createBoardView } from '../ui/board-view.js';
 import { createFlashTargetsView } from '../ui/flash-targets-view.js';
 import { createChallengeStatusView } from '../ui/challenge-status-view.js';
+import { createDailyEntryView } from '../ui/daily-entry-view.js';
 import { createRecordsModal } from '../rankings/records-modal.js';
 import { createAchievementsModal } from '../achievements/achievements-modal.js';
 import { createI18n } from '../i18n/i18n.js';
@@ -51,6 +52,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
 
   let view = VIEW.START;
   let midnightTimer = null;
+  let midnightGeneration = 0;
   let pendingChallenge = null;
   let pendingChallengeResult = null;
   const unsavedResults = new Map();
@@ -75,6 +77,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
 
   function setView(next) {
     view = next;
+    if (view !== VIEW.START) dailyEntry.hide();
     controls.hidden = view !== VIEW.PLAYING;
     statusView.root.hidden = view !== VIEW.PLAYING || !dailyController.activeChallengeId;
     document.body.classList.toggle('daily-game', Boolean(dailyController.activeChallengeId) && [VIEW.PLAYING, VIEW.CONFIRMING].includes(view));
@@ -154,26 +157,29 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   }
 
   function scheduleMidnightUpdate() {
+    const token = ++midnightGeneration;
     if (midnightTimer !== null) clearTimeout(midnightTimer);
     const current = now();
     const nextMidnight = new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1);
     midnightTimer = setTimeout(() => {
+      if (token !== midnightGeneration) return;
       midnightTimer = null;
       if (view === VIEW.START) updateFab();
-      else {
-        updateChallengeControls();
-        scheduleMidnightUpdate();
-      }
+      else updateChallengeControls();
+      scheduleMidnightUpdate();
     }, Math.max(0, nextMidnight - current));
   }
 
   function updateFab() {
     const offeredId = daily.offeredChallengeId();
-    const status = daily.admissionStatus(daily.currentDateKey(), offeredId);
-    fab.disabled = !devMode && !status.available && status.reason !== 'storage';
-    fab.textContent = status.reason === 'exhausted' && !devMode ? t('sequence.exhausted')
-      : status.reason === 'completed' && !devMode ? t('challenge.fab.done')
-        : t('challenge.fab.available', { name: t(`challenge.name.${offeredId}`) });
+    const dateKey = daily.currentDateKey();
+    const status = daily.admissionStatus(dateKey, offeredId);
+    dailyEntry.update({
+      visible: view === VIEW.START && !document.hidden,
+      available: devMode || status.available || status.reason === 'storage',
+      name: t('challenge.fab.available', { name: t(`challenge.name.${offeredId}`) }),
+      key: `${dateKey}:${offeredId}`
+    });
     pendingSaveActions.replaceChildren(...[...unsavedResults.values()].map(context => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -201,7 +207,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     setView(VIEW.START);
     updateFab();
     scheduleMidnightUpdate();
-    manager.showOnly(startModal, focusTarget);
+    manager.showOnly(startModal, focusTarget === fab && fab.hidden ? startModal.actionButtons[0] : focusTarget);
   }
 
   function openLevelSelection() {
@@ -339,13 +345,10 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   pendingSaveActions.className = 'sequence-pending-saves';
   startModal.body.appendChild(pendingSaveActions);
 
-  const fab = document.createElement('button');
-  fab.type = 'button';
-  fab.className = 'challenge-fab';
-  fab.addEventListener('click', () => {
-    if (view !== VIEW.START || fab.disabled) return;
-    enterChallenge(daily.offeredChallengeId());
-  });
+  const dailyEntry = createDailyEntryView({ onActivate: () => {
+    if (view === VIEW.START) enterChallenge(daily.offeredChallengeId());
+  } });
+  const fab = dailyEntry.button;
   startModal.overlay.querySelector('.modal-panel').appendChild(fab);
 
   const alternateFabs = devMode ? CHALLENGE_IDS.slice(1).map(() => {
@@ -517,8 +520,13 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     }
   }
 
+  function handlePageHide() {
+    dailyEntry.hide();
+    interruptFlash();
+  }
+
   function handleVisibilityChange() {
-    if (document.hidden) interruptFlash();
+    if (document.hidden) handlePageHide();
     else {
       if (view === VIEW.START) updateFab();
       updateChallengeControls();
@@ -532,7 +540,8 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
 
   document.addEventListener('visibilitychange', handleVisibilityChange);
   window.addEventListener('focus', handleWindowFocus);
-  window.addEventListener('pagehide', interruptFlash);
+  window.addEventListener('pagehide', handlePageHide);
+  window.addEventListener('pageshow', handleWindowFocus);
 
   const createdNodes = [controls, sequenceHud.root, sequenceHud.lastAttemptNotice, sequenceHud.notice];
   const registeredModals = [confirmModal, startModal, instructionsModal, challengeResultModal, levelModal, records.modal, achievementsUi.achievementsModal, achievementsUi.victoryModal];
@@ -541,12 +550,15 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   createdNodes.push(fab);
 
   function dispose() {
+    midnightGeneration += 1;
     clearTimeout(midnightTimer);
     midnightTimer = null;
     document.removeEventListener('keydown', handleKeydown);
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     window.removeEventListener('focus', handleWindowFocus);
-    window.removeEventListener('pagehide', interruptFlash);
+    window.removeEventListener('pagehide', handlePageHide);
+    window.removeEventListener('pageshow', handleWindowFocus);
+    dailyEntry.dispose();
     normalRound.dispose();
     dailyController.dispose();
     manager.dispose();

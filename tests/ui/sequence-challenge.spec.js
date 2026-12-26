@@ -65,7 +65,7 @@ test('SEQ-AC-02/07/19: success has a detailed summary, blocks input and preserve
   await expect(result(page).getByRole('button', { name: 'Tentar novamente', exact: true })).toBeHidden();
   expect(await page.evaluate(() => [localStorage.getItem('memogato.rankings'), localStorage.getItem('memogato.progress.v1')])).toEqual([null, null]);
   await result(page).getByRole('button', { name: /voltar/i, exact: true }).click();
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   expect(await used(page)).toBe(1);
 });
 
@@ -124,7 +124,7 @@ test('SEQ-AC-16: back from the unsaved win keeps the save action accessible on s
   await page.evaluate(() => { window.failCompletion = true; });
   await finishOrdem(page);
   await result(page).getByRole('button', { name: 'Voltar', exact: true }).click();
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   await page.locator('.modal-start').getByRole('button', { name: 'Salvar novamente', exact: true }).click();
   await expect(result(page)).toBeVisible();
   await page.evaluate(() => { window.failCompletion = false; });
@@ -179,14 +179,14 @@ test('SEQ-AC-20: offer change during preload does not charge the old challenge',
   const held = [];
   await page.route('**/img/*.jpeg', route => { held.push(route); });
   await page.goto('/index.html');
-  await expect(fab(page)).toHaveText('desafio ordem');
+  await expect(fab(page)).toHaveAccessibleName('desafio ordem');
   await fab(page).click();
   await beginOrdem(page);
   await expect.poll(() => held.length).toBeGreaterThan(0);
   await page.clock.setFixedTime(new Date(2026, 0, 4, 0, 1));
   for (const route of held) await route.continue();
   await page.unroute('**/img/*.jpeg');
-  await expect(fab(page)).toHaveText('desafio trinca');
+  await expect(fab(page)).toHaveAccessibleName('desafio trinca');
   await expect(page.locator('.challenge-notice')).toContainText('mudou');
   expect(await used(page)).toBe(0);
 });
@@ -213,7 +213,7 @@ test('SEQ-AC-13/14: third attempt ends in failure without replay or completion',
   await expect(result(page)).toContainText('Tentativas esgotadas por hoje.');
   await expect(result(page).getByRole('button', { name: 'Tentar novamente', exact: true })).toBeHidden();
   await result(page).getByRole('button', { name: 'Voltar', exact: true }).click();
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   expect(await used(page)).toBe(3);
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
 });
@@ -258,7 +258,7 @@ test('SEQ-AC-20: dev ignores balance and completion without writing a counter ab
   expect(await used(page)).toBe(5);
   await page.goto('/index.html?challenge=sequence&clear-daily=1');
   expect(await used(page)).toBe(2);
-  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toBeVisible();
 });
 
 test('SEQ-AC-06: time excludes initial wait and confirmation, adding exactly 20 s per X', async ({ page }) => {
@@ -405,7 +405,7 @@ test('SEQ-AC-11/12/13: restart changes layout, cancellation does not charge and 
   expect(await used(page)).toBe(3);
   await expect(controls(page).getByRole('button', { name: 'reiniciar', exact: true })).toBeDisabled();
   await quit(page);
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
 });
 

@@ -118,6 +118,6 @@ test('third attempt disables restart while quit remains immediate', async ({ pag
   await start(page);
   await expect(controls(page).getByRole('button', { name: 'reiniciar', exact: true })).toBeDisabled();
   await controls(page).getByRole('button', { name: 'desistir', exact: true }).click();
-  await expect(page.locator('.challenge-fab:not(.challenge-fab--alt)')).toBeDisabled();
+  await expect(page.locator('.challenge-fab:not(.challenge-fab--alt)')).toBeHidden();
   expect(await used(page)).toBe(3);
 });

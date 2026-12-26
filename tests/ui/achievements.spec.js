@@ -72,7 +72,10 @@ for (const [index, [id, name]] of [
 ].entries()) {
   test(`AB-01/02/03: initial album preserves ranking isolation and secrecy on the ${id} day`, async ({ page }) => {
     await setup(page, { day: 22 + index, rankings: { easy: [], medium: [], hard: [{ date: DATE, attempts: 12, durationMs: 6000 }] } });
-    await expect(modal(page, 'start').getByRole('button')).toHaveText(['começar', 'meus recordes', 'minhas conquistas', `desafio ${name}`]);
+    await expect(modal(page, 'start').getByRole('button')).toHaveCount(4);
+    await expect(modal(page, 'start').locator('.modal-actions button')).toHaveText(['começar', 'meus recordes', 'minhas conquistas']);
+    await expect(page.locator('.daily-entry')).toBeVisible();
+    await expect(page.locator('.daily-entry')).toHaveAccessibleName(`desafio ${name}`);
     await expect(page.locator('.challenge-fab--alt')).toHaveCount(0);
     await album(page);
     await expect(modal(page, 'achievements').locator('.achievement-note')).toHaveText('continue jogando para descobrir mais conquistas!');
