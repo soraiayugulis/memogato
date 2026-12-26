@@ -2,14 +2,18 @@ import { createI18n } from '../i18n/i18n.js';
 
 const defaultT = createI18n('pt-BR').t;
 
-export function createCardElement(card, t = defaultT, backSrc = 'img/memogato-back.jpeg') {
-  const element = document.createElement('div');
-  element.className = 'memory-card';
-
+export function createFrontImage(card, t = defaultT) {
   const front = document.createElement('img');
   front.className = 'front-face';
   front.src = `img/${card.imageId}.jpeg`;
   front.alt = t('card.frontAlt', { letter: card.imageId.split('-').pop().toUpperCase() });
+  return front;
+}
+
+export function createCardElement(card, t = defaultT, backSrc = 'img/memogato-back.jpeg') {
+  const element = document.createElement('div');
+  element.className = 'memory-card';
+  const front = createFrontImage(card, t);
 
   const back = document.createElement('img');
   back.className = 'back-face';

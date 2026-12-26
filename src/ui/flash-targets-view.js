@@ -1,0 +1,95 @@
+import { createFrontImage, waitForImage } from './card.js';
+
+export function createFlashTargetsView({ element, t, onSelect, onImageError } = {}) {
+  const elementByKey = new Map();
+  const keyByElement = new Map();
+  const status = document.createElement('p');
+  status.className = 'flash-phase';
+  status.setAttribute('role', 'status');
+  const board = document.createElement('div');
+  board.className = 'flash-targets';
+  let phase = null;
+  let disposed = false;
+
+  function handleInput(event) {
+    if (event.type === 'keydown') {
+      if (!['Enter', ' '].includes(event.key)) return;
+      event.preventDefault();
+      if (event.repeat) return;
+    }
+    if (phase !== 'awaiting-input') return;
+    const target = event.target.closest('.flash-target');
+    if (!target || !board.contains(target)) return;
+    const key = keyByElement.get(target);
+    if (key !== undefined) onSelect?.(key, target);
+  }
+
+  function handleError(event) {
+    if (board.contains(event.target)) onImageError?.(event.target);
+  }
+
+  board.addEventListener('click', handleInput);
+  board.addEventListener('keydown', handleInput);
+  board.addEventListener('error', handleError, true);
+
+  function prepare(targets) {
+    const items = disposed ? [] : targets.map(target => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'flash-target';
+      button.dataset.position = target.position;
+      button.append(createFrontImage(target, t));
+      return { target, element: button };
+    });
+    return {
+      items,
+      preload: () => Promise.all(items.map(item => waitForImage(item.element.querySelector('img'))))
+    };
+  }
+
+  function mount(prepared) {
+    if (disposed) return;
+    clear();
+    for (const item of prepared.items) {
+      elementByKey.set(item.target.key, item.element);
+      keyByElement.set(item.element, item.target.key);
+    }
+    board.replaceChildren(...prepared.items.map(item => item.element));
+    element.replaceChildren(status, board);
+  }
+
+  function render(state) {
+    if (disposed) return;
+    phase = state.phase;
+    status.textContent = t(`flash.phase.${phase}`);
+    for (const [key, button] of elementByKey) {
+      button.classList.toggle('is-highlighted', state.highlightedKey === key);
+      button.setAttribute('aria-disabled', String(phase !== 'awaiting-input'));
+    }
+  }
+
+  function getElement(key) {
+    return elementByKey.get(key);
+  }
+
+  function clear() {
+    phase = null;
+    for (const button of elementByKey.values()) button.classList.remove('is-highlighted');
+    elementByKey.clear();
+    keyByElement.clear();
+    board.replaceChildren();
+    status.textContent = '';
+    element.replaceChildren();
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    clear();
+    board.removeEventListener('click', handleInput);
+    board.removeEventListener('keydown', handleInput);
+    board.removeEventListener('error', handleError, true);
+  }
+
+  return { prepare, mount, render, getElement, clear, dispose };
+}
