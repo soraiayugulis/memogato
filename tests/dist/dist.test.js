@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CARD_CATALOG } from '../../src/game/levels.js';
 
 const WWW = fileURLToPath(new URL('../../www', import.meta.url));
 
@@ -41,6 +42,18 @@ test('D-01: index.html references src/main.js and every module import resolves i
     assert.ok(existsSync(file), `missing module ${file}`);
     assert.ok(file.startsWith(WWW), `import escapes the package: ${file}`);
     queue.push(...importsOf(file));
+  }
+});
+
+test('D-04: flash integration, translations and target assets match the current sources', () => {
+  const root = fileURLToPath(new URL('../..', import.meta.url));
+  for (const file of ['styles.css', 'src/app/app.js', 'src/app/daily-controller.js', 'src/daily/calendar.js',
+    'src/challenges/flash-session.js', 'src/challenges/flash-controller.js', 'src/challenges/challenge-dialogs.js',
+    'src/ui/flash-targets-view.js', 'src/i18n/locales/en.js', 'src/i18n/locales/pt-BR.js']) {
+    assert.ok(readFileSync(join(WWW, file)).equals(readFileSync(join(root, file))), `stale packaged file: ${file}`);
+  }
+  for (const imageId of CARD_CATALOG) {
+    assert.ok(existsSync(join(WWW, 'img', `${imageId}.jpeg`)), `missing flash target asset: ${imageId}`);
   }
 });
 

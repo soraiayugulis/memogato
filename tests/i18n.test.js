@@ -22,6 +22,28 @@ test('SEQ-AC-18: sequence texts are translated and interpolate without missing k
   }
 });
 
+test('flash entry warns about interruption and translates each runtime phase', () => {
+  for (const locale of LOCALES) {
+    const { t } = createI18n(locale);
+    const warnings = captureWarn(() => {
+      assert.equal(t('challenge.name.flash'), 'flash');
+      for (const key of ['challenge.attempt', 'flash.phase.countdown', 'flash.stage', 'flash.progress', 'flash.stagesCompleted',
+        'flash.stepsCompleted', 'flash.duration', 'flash.count', 'flash.stageProgress']) {
+        const text = t(key, { n: 1, total: 3, limit: 3, stage: 2 });
+        assert.notEqual(text, key);
+        assert.doesNotMatch(text, /\{\w+\}/);
+      }
+      const instructions = t('challenge.instructions.flash');
+      assert.match(instructions, locale === 'en' ? /leaving|switching/i : /sair|trocar/i);
+      for (const phase of ['presenting', 'awaiting-input', 'stage-break', 'completed', 'failed', 'cancelled']) {
+        const key = `flash.phase.${phase}`;
+        assert.notEqual(t(key), key);
+      }
+    });
+    assert.deepEqual(warnings, []);
+  }
+});
+
 test('shared instructions have short, translated texts for each challenge', () => {
   for (const locale of LOCALES) {
     const { t } = createI18n(locale);

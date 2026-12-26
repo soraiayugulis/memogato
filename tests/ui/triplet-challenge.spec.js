@@ -171,13 +171,13 @@ test('clear-daily=1 clears the day completion for tests', async ({ page }) => {
   await expect(fab(page)).toBeEnabled();
 });
 
-test('dev=1 shows four challenges with three alternative buttons', async ({ page }) => {
+test('dev=1 shows five challenges with four alternative buttons', async ({ page }) => {
   await page.goto('/index.html?dev=1');
   const altFab = startModal(page).locator('.challenge-fab--alt');
-  await expect(altFab).toHaveCount(3);
+  await expect(altFab).toHaveCount(4);
   for (const button of await altFab.all()) await expect(button).toBeEnabled();
   expect((await startModal(page).locator('.challenge-fab').allTextContents()).sort())
-    .toEqual(['desafio eco', 'desafio escuridão', 'desafio ordem', 'desafio trinca']);
+    .toEqual(['desafio eco', 'desafio escuridão', 'desafio flash', 'desafio ordem', 'desafio trinca']);
 });
 
 test('no sequence HUD or residual theme during triplet', async ({ page }) => {

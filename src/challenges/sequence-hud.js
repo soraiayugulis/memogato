@@ -1,4 +1,5 @@
 import { formatDuration } from '../shared/format.js';
+import { dailyAttemptLimit } from './definitions.js';
 
 export function createSequenceHud({ t } = {}) {
   const root = document.createElement('section');
@@ -35,7 +36,7 @@ export function createSequenceHud({ t } = {}) {
   function render(snapshot, attempt) {
     if (!snapshot) return;
     root.hidden = false;
-    attemptLabel.textContent = t('sequence.attempt', { n: attempt });
+    attemptLabel.textContent = t('challenge.attempt', { n: attempt, limit: dailyAttemptLimit('sequence') });
     movesLabel.textContent = t('sequence.movesValue', { n: snapshot.attempts });
     timeLabel.textContent = t('sequence.timeValue', { duration: formatDuration(snapshot.totalMs) });
     const signature = JSON.stringify(snapshot.targets);

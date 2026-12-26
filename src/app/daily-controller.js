@@ -1,11 +1,14 @@
 import { CHALLENGES, CHALLENGE_BACK_IMAGES } from '../challenges/definitions.js';
 import { createChallengeSession } from '../challenges/challenge-session.js';
 import { createChallengeController } from '../challenges/challenge-controller.js';
+import { createFlashSession } from '../challenges/flash-session.js';
+import { createFlashController } from '../challenges/flash-controller.js';
 
 export function createDailyController({
   daily,
   t,
   boardView,
+  flashTargetsView,
   random = Math.random,
   devMode = false,
   body,
@@ -27,6 +30,8 @@ export function createDailyController({
   let generation = 0;
   let admissionSequence = 0;
   let active = null;
+  let preparingChallengeId = null;
+  let restartRequest = null;
   let disposed = false;
 
   function clearActive() {
@@ -36,57 +41,66 @@ export function createDailyController({
 
   function cancel() {
     generation += 1;
+    preparingChallengeId = null;
+    restartRequest = null;
     clearActive();
   }
 
-  async function prepare(challengeId) {
+  async function prepare(challengeId, { replacing = false } = {}) {
     if (disposed) return { status: 'cancelled' };
-    if (!devMode && daily.offeredChallengeId() !== challengeId) {
-      onAdmissionError?.('changed');
-      return { status: 'denied', reason: 'changed' };
-    }
-    const status = daily.admissionStatus(daily.currentDateKey(), challengeId);
-    if (!devMode && !status.available) {
-      onAdmissionError?.(status.reason);
-      return { status: 'denied', reason: status.reason };
-    }
+    const deny = reason => {
+      if (replacing) {
+        onNotice?.(t(reason === 'exhausted' ? 'sequence.exhausted' : 'sequence.restartError'));
+        onRestartDenied?.(reason);
+      } else onAdmissionError?.(reason);
+      return { status: 'denied', reason };
+    };
+    if (!devMode && daily.offeredChallengeId() !== challengeId) return deny('changed');
+    const entryDateKey = daily.currentDateKey();
+    const status = daily.admissionStatus(entryDateKey, challengeId);
+    if (!devMode && !status.available) return deny(status.reason);
 
-    cancel();
-    const token = generation;
-    const requestId = `admission-${++admissionSequence}`;
-    onPreparing?.();
+    if (!replacing) cancel();
+    const token = ++generation;
+    preparingChallengeId = challengeId;
+    const requestId = `${replacing ? 'restart' : 'admission'}-${++admissionSequence}`;
+    if (!replacing) onPreparing?.();
 
     const config = CHALLENGES[challengeId];
-    const session = createChallengeSession({ config, random });
-    const prepared = boardView.prepare(session.snapshot().cards, { backSrc: CHALLENGE_BACK_IMAGES[challengeId] });
+    const isFlash = challengeId === 'flash';
+    const createSession = isFlash ? createFlashSession : createChallengeSession;
+    const session = createSession({ config, random });
+    const roundView = isFlash ? flashTargetsView : boardView;
+    const initial = session.snapshot();
+    const prepared = roundView.prepare(isFlash ? initial.targets : initial.cards,
+      { backSrc: CHALLENGE_BACK_IMAGES[challengeId] });
 
     try {
       await prepared.preload();
     } catch {
-      if (token === generation && !disposed) {
-        onLoadFailed?.();
-        return { status: 'load-failed' };
-      }
-      return { status: 'cancelled' };
+      if (token !== generation || disposed) return { status: 'cancelled' };
+      preparingChallengeId = null;
+      if (replacing) return deny('load-failed');
+      onLoadFailed?.();
+      return { status: 'load-failed' };
     }
     if (token !== generation || disposed) return { status: 'cancelled' };
-
+    preparingChallengeId = null;
     const dateKey = daily.currentDateKey();
-    if (!devMode && daily.offeredChallengeId() !== challengeId) {
-      onAdmissionError?.('changed');
-      return { status: 'denied', reason: 'changed' };
+    if ((!devMode && daily.offeredChallengeId() !== challengeId) || (isFlash && dateKey !== entryDateKey)) {
+      return deny('changed');
     }
     const admission = daily.consumeAttempt(dateKey, challengeId, requestId, { bypass: devMode });
-    if (!admission.admitted) {
-      onAdmissionError?.(admission.reason);
-      return { status: 'denied', reason: admission.reason };
-    }
+    if (!admission.admitted) return deny(admission.reason);
 
-    const controller = createChallengeController({
+    clearActive();
+    const createController = isFlash ? createFlashController : createChallengeController;
+    const controller = createController({
       session,
       config,
       t,
       boardView,
+      targetsView: flashTargetsView,
       body,
       sequenceHud,
       prefersReducedMotion,
@@ -95,42 +109,61 @@ export function createDailyController({
       setInterval: setIntervalFn,
       clearInterval: clearIntervalFn,
       consumeRestartAttempt: challengeId === 'sequence'
-        ? () => daily.consumeAttempt(daily.currentDateKey(), 'sequence', `restart-${++admissionSequence}`, { bypass: devMode })
+        ? () => daily.consumeAttempt(daily.currentDateKey(), challengeId, `restart-${++admissionSequence}`, { bypass: devMode })
         : null,
-      onFinish,
+      onFinish: result => {
+        if (active?.controller !== controller || disposed) return;
+        generation += 1;
+        preparingChallengeId = null;
+        onFinish?.(result);
+      },
       onNotice,
       onHideNotice,
       onRestarted,
       onRestartDenied
     });
-    const mounted = controller.mount(prepared, { used: admission.used });
-    active = { controller, dateKey, challengeId };
+    active = { controller, dateKey, challengeId, view: roundView };
+    const mounted = controller.mount(prepared, { used: admission.used, limit: config.dailyAttemptLimit, bypass: devMode });
+    if (replacing) onRestarted?.(admission.used);
     return { status: 'ready', controller, focusKey: mounted?.focusKey ?? null, attempt: admission.used, dateKey };
   }
 
-  function select(key) {
-    active?.controller.select(key);
+  function select(key, timestamp) {
+    return active?.controller.select(key, timestamp);
   }
 
   function restart() {
-    return active?.controller.restart() ?? { status: 'ignored' };
+    if (active?.challengeId !== 'flash') return active?.controller.restart() ?? { status: 'ignored' };
+    if (restartRequest) return { status: 'ignored' };
+    const request = {};
+    restartRequest = request;
+    return prepare('flash', { replacing: true }).then(result =>
+      result.status === 'ready' ? { ...result, status: 'restarted' } : result
+    ).finally(() => {
+      if (restartRequest === request) restartRequest = null;
+    });
   }
 
   function pause(timestamp) {
-    active?.controller.pause(timestamp);
+    active?.controller.pause?.(timestamp);
   }
 
   function resume(timestamp) {
-    active?.controller.resume(timestamp);
+    active?.controller.resume?.(timestamp);
   }
 
   function complete(result) {
-    if (!active || !result) return { persisted: false };
+    if (!active || !result || result.challengeId !== active.challengeId || result.status === 'failed') return { persisted: false };
+    if (active.challengeId === 'flash' && result.status !== 'completed') return { persisted: false };
     return daily.complete(active.dateKey, result.challengeId);
   }
 
   function retryComplete(dateKey) {
     return daily.retryComplete(dateKey);
+  }
+
+  function getElement(key) {
+    return active?.view.getElement(key);
   }
 
   function dispose() {
@@ -140,16 +173,9 @@ export function createDailyController({
   }
 
   return {
-    prepare,
-    select,
-    restart,
-    pause,
-    resume,
-    cancel,
-    complete,
-    retryComplete,
-    dispose,
+    prepare, select, restart, pause, resume, cancel, complete, retryComplete, getElement, dispose,
     get activeChallengeId() { return active?.challengeId ?? null; },
-    get activeDateKey() { return active?.dateKey ?? null; }
+    get activeDateKey() { return active?.dateKey ?? null; },
+    get preparingChallengeId() { return preparingChallengeId; }
   };
 }
