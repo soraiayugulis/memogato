@@ -27,7 +27,7 @@ test('flash entry warns about interruption and translates each runtime phase', (
     const { t } = createI18n(locale);
     const warnings = captureWarn(() => {
       assert.equal(t('challenge.name.flash'), 'flash');
-      for (const key of ['challenge.attempt', 'flash.stage', 'flash.progress', 'flash.stagesCompleted',
+      for (const key of ['challenge.attempt', 'flash.phase.countdown', 'flash.stage', 'flash.progress', 'flash.stagesCompleted',
         'flash.stepsCompleted', 'flash.duration', 'flash.count', 'flash.stageProgress']) {
         const text = t(key, { n: 1, total: 3, limit: 3, stage: 2 });
         assert.notEqual(text, key);

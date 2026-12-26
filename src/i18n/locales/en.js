@@ -60,6 +60,7 @@ export default {
   'flash.count': '{n} of {total}',
   'flash.stageProgress': 'Stage {stage}: {n} of {total}',
   'challenge.instructions.flash': 'Repeat the highlighted cats in 3 stages: 4, 6 and 8 steps. The first mistake ends the attempt.\nLeaving, restarting or switching apps/tabs ends the current attempt without resuming.\n3 attempts per day. Restarting uses another attempt.',
+  'flash.phase.countdown': 'Get ready: {n}',
   'flash.phase.presenting': 'Watch the sequence',
   'flash.phase.awaiting-input': 'Your turn: repeat the sequence',
   'flash.phase.stage-break': 'Stage completed. Get ready for the next one.',

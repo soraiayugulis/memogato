@@ -29,11 +29,12 @@ test('FLA-AC-13: quit is immediate and reentry consumes another persisted attemp
   expect(await used(page)).toBe(2);
 });
 
-for (const phase of ['presenting', 'awaiting-input', 'stage-break']) {
+for (const phase of ['countdown', 'presenting', 'awaiting-input', 'stage-break']) {
   test(`FLA-AC-13: simulated visibility loss ends flash during ${phase} without refund or resume`, async ({ page }) => {
     await page.clock.install();
     await start(page);
-    if (phase !== 'presenting') {
+    if (phase !== 'countdown') await page.clock.runFor(3000);
+    if (!['countdown', 'presenting'].includes(phase)) {
       const keys = [];
       for (let step = 0; step < 4; step += 1) {
         keys.push(await page.locator('.flash-target.is-highlighted').getAttribute('data-position'));

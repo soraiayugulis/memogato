@@ -20,7 +20,8 @@ function context(options = {}) {
     setTimeout(callback, ms) { const timer = { callback, ms }; pending.add(timer); return timer; },
     clearTimeout: timer => pending.delete(timer),
     onFinish: result => results.push(result),
-    ...options
+    ...options,
+    timing: { startDelayMs: 0, ...options.timing }
   });
   function tick() {
     const timer = [...pending][0];
@@ -44,7 +45,41 @@ function context(options = {}) {
   return { session, controller, calls, results, pending, tick, presentation };
 }
 
-test('mount starts one presentation and ignores duplicate mount and early selection', () => {
+test('initial countdown keeps all targets unmarked and starts once after three seconds', () => {
+  const ctx = context({ timing: { startDelayMs: 3000 } });
+  ctx.controller.mount({ items: [] });
+  const state = () => ctx.calls.filter(([type]) => type === 'render').at(-1)[1];
+  for (const remaining of [3, 2, 1]) {
+    assert.equal(state().phase, 'countdown');
+    assert.equal(state().countdown, remaining);
+    assert.equal(state().highlightedKey, null);
+    assert.equal(ctx.controller.select(ctx.session.snapshot().targets[0].key, 100).type, 'ignored');
+    assert.equal(ctx.controller.mount({ items: [] }), null);
+    assert.equal(ctx.pending.size, 1);
+    assert.equal(ctx.tick(), 1000);
+  }
+  assert.equal(state().phase, 'presenting');
+  assert.notEqual(state().highlightedKey, null);
+  ctx.presentation(4);
+  ctx.controller.select(ctx.session.snapshot().targets[1].key, 7000);
+  assert.equal(ctx.results[0].durationMs, 4000);
+});
+
+test('cancelling the countdown invalidates queued callbacks without starting presentation', () => {
+  const ctx = context({ timing: { startDelayMs: 3000 } });
+  ctx.controller.mount({ items: [] });
+  const stale = [...ctx.pending][0].callback;
+  ctx.controller.cancel();
+  const count = ctx.calls.length;
+  stale();
+  assert.equal(ctx.calls.length, count);
+  assert.equal(ctx.pending.size, 0);
+  assert.equal(ctx.session.snapshot().phase, 'cancelled');
+  assert.equal(ctx.session.snapshot().highlightedKey, null);
+  assert.equal(ctx.results.length, 0);
+});
+
+test('zero preparation starts one presentation and ignores duplicate mount and early selection', () => {
   const ctx = context();
   ctx.controller.mount({ items: [] });
   const key = ctx.session.snapshot().highlightedKey;
@@ -57,8 +92,9 @@ test('mount starts one presentation and ignores duplicate mount and early select
 });
 
 test('FLA-AC-02/04/05: scheduler separates repeats and advances through preserved prefixes', () => {
-  const ctx = context();
+  const ctx = context({ timing: { startDelayMs: 3000 } });
   ctx.controller.mount({ items: [] });
+  for (let second = 0; second < 3; second += 1) assert.equal(ctx.tick(), 1000);
   const prefixes = [];
   for (const [stage, length] of [4, 6, 8].entries()) {
     if (stage > 0) assert.equal(ctx.tick(), 900);
@@ -87,7 +123,9 @@ test('timings are injectable and reject negative or nonfinite durations', () => 
   assert.equal(ctx.tick(), 10);
   ctx.controller.cancel();
   for (const value of [-1, NaN, Infinity]) {
-    assert.throws(() => context({ timing: { gapMs: value } }), /timing/);
+    for (const field of ['gapMs', 'startDelayMs']) {
+      assert.throws(() => context({ timing: { [field]: value } }), /timing/);
+    }
   }
 });
 

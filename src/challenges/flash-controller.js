@@ -1,4 +1,4 @@
-export const FLASH_TIMING = Object.freeze({ highlightMs: 600, gapMs: 250, stageBreakMs: 900 });
+export const FLASH_TIMING = Object.freeze({ startDelayMs: 3000, highlightMs: 600, gapMs: 250, stageBreakMs: 900 });
 
 export function createFlashController({
   session,
@@ -19,9 +19,10 @@ export function createFlashController({
   let mounted = false;
   let stopped = false;
   let released = false;
+  let countdown = 0;
 
   function render() {
-    const state = session.snapshot();
+    const state = { ...session.snapshot(), ...(countdown > 0 ? { phase: 'countdown', countdown } : {}) };
     targetsView.render(state);
     onStateChange?.(state);
   }
@@ -60,12 +61,23 @@ export function createFlashController({
     }, durations.highlightMs);
   }
 
+  function startCountdown(remainingMs = durations.startDelayMs) {
+    countdown = Math.ceil(remainingMs / 1000);
+    if (countdown === 0) {
+      present();
+      return;
+    }
+    render();
+    const delay = Math.min(1000, remainingMs);
+    schedule(() => startCountdown(remainingMs - delay), delay);
+  }
+
   function mount(prepared, options) {
     if (mounted || stopped) return null;
     mounted = true;
     body?.classList.add('theme-flash');
     targetsView.mount(prepared, options);
-    present();
+    startCountdown();
     if (!stopped) targetsView.ensureVisible?.();
     return { focusKey: session.snapshot().targets[0].key };
   }

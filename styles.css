@@ -18,6 +18,7 @@
   --color-black: #000000;
   --color-gray-900: #111111;
   --color-gray-700: #3F3F3F;
+  --color-gray-600: #62666A;
   --color-gray-500: #7A7A7A;
   --color-gray-300: #CFCFCF;
   --color-gray-100: #F1F1F1;
@@ -738,7 +739,7 @@ body:is(.theme-sequence, .theme-flash) {
   aspect-ratio: 1;
   padding: 4px;
   background: var(--color-white);
-  border: 3px solid var(--color-gray-700);
+  border: 1px solid var(--color-gray-600);
   border-radius: 12px;
   cursor: pointer;
 }
@@ -765,8 +766,9 @@ body:is(.theme-sequence, .theme-flash) {
   background: var(--color-gray-300);
 }
 
-.flash-target:focus-visible {
-  box-shadow: 0 0 0 3px var(--color-white), 0 0 0 6px var(--color-black);
+.flash-target:focus-visible:not(.is-highlighted) {
+  outline: 2px dashed var(--color-gray-700);
+  outline-offset: 3px;
 }
 
 .flash-target[aria-disabled="true"] { cursor: default; }

@@ -60,6 +60,7 @@ export default {
   'flash.count': '{n} de {total}',
   'flash.stageProgress': 'Etapa {stage}: {n} de {total}',
   'challenge.instructions.flash': 'Repita os gatos destacados nas 3 etapas: 4, 6 e 8 passos. O primeiro erro encerra a tentativa.\nSair, reiniciar ou trocar de app/aba encerra a tentativa atual, sem retomada.\n3 tentativas por dia. Reiniciar consome outra tentativa.',
+  'flash.phase.countdown': 'Prepare-se: {n}',
   'flash.phase.presenting': 'Observe a sequência',
   'flash.phase.awaiting-input': 'Sua vez: repita a sequência',
   'flash.phase.stage-break': 'Etapa concluída. Prepare-se para a próxima.',

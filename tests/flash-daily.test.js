@@ -48,6 +48,7 @@ function context() {
     timer.callback();
   }
   function presentation(length) {
+    while (state.phase === 'countdown') tick();
     const keys = [];
     for (let index = 0; index < length; index += 1) {
       keys.push(state.highlightedKey);

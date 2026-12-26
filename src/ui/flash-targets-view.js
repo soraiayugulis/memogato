@@ -75,8 +75,11 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
 
   function render(state) {
     if (disposed) return;
-    if (phase !== state.phase) status.textContent = t(`flash.phase.${state.phase}`);
+    if (phase !== state.phase || state.phase === 'countdown') {
+      status.textContent = t(`flash.phase.${state.phase}`, { n: state.countdown });
+    }
     phase = state.phase;
+    status.dataset.phase = phase;
     stage.textContent = t('flash.stage', { n: state.stageIndex + 1, total: state.stageCount });
     progress.textContent = t('flash.progress', { n: state.stepsCompletedInStage, total: state.stageLength });
     for (const [key, button] of elementByKey) {
@@ -107,6 +110,7 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
     keyByElement.clear();
     board.replaceChildren();
     status.textContent = '';
+    delete status.dataset.phase;
     element.classList.remove('flash-board');
     element.replaceChildren();
   }
