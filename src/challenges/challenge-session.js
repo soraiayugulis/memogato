@@ -1,7 +1,7 @@
 import { LEVELS, CARD_SETS, CARD_CATALOG } from '../game/levels.js';
 import { createDeck, createDeckFromImages, shuffledCopy } from '../game/deck.js';
 
-function now() {
+function defaultNow() {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }
 
@@ -61,7 +61,7 @@ function validateConfig(config) {
   }
 }
 
-export function createChallengeSession({ config, random = Math.random } = {}) {
+export function createChallengeSession({ config, random = Math.random, now = defaultNow } = {}) {
   validateConfig(config);
   const rule = CHALLENGE_RULES[config.id];
   const isSequence = config.id === 'sequence';
@@ -79,6 +79,7 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
   let attempts = 0;
   let result = null;
   let startedAt = null;
+  let endedAt = null;
   let pausedAt = null;
   let pausedMs = 0;
   let order = [...initialOrder];
@@ -94,7 +95,7 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
   function metrics(timestamp) {
     const violations = targets.filter(target => target.status === 'violated').length;
     const penaltyMs = violations * 20000;
-    const durationMs = result?.durationMs ?? (startedAt === null ? 0 : Math.max(0, (pausedAt ?? timestamp) - startedAt - pausedMs));
+    const durationMs = result?.durationMs ?? (startedAt === null ? 0 : Math.max(0, (endedAt ?? pausedAt ?? timestamp) - startedAt - pausedMs));
     return { violations, penaltyMs, durationMs, totalMs: durationMs + penaltyMs };
   }
 
@@ -174,7 +175,7 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
   }
 
   function resume(timestamp = now()) {
-    if (pausedAt === null) return;
+    if (terminal() || pausedAt === null) return;
     pausedMs += timestamp - pausedAt;
     pausedAt = null;
   }
@@ -188,6 +189,7 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
     attempts = 0;
     result = null;
     startedAt = null;
+    endedAt = null;
     pausedAt = null;
     pausedMs = 0;
     targets = targetIds.map(pairId => ({ pairId, status: 'pending' }));
@@ -198,8 +200,9 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
     } else order = [...initialOrder];
   }
 
-  function cancel() {
-    if (phase === 'completed') return;
+  function cancel(timestamp = now()) {
+    if (terminal()) return;
+    endedAt = pausedAt ?? timestamp;
     phase = 'cancelled';
     pendingMismatch = null;
   }
@@ -213,6 +216,7 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
       matchedKeys: [...matchedKeys],
       pendingMismatch: pendingMismatch ? { keys: [...pendingMismatch.keys] } : null,
       attempts,
+      durationMs: metrics(timestamp).durationMs,
       result: result ? { ...result } : null,
       ...(groupSize !== 2 ? {
         groupSize,

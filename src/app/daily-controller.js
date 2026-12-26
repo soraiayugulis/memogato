@@ -1,4 +1,4 @@
-import { CHALLENGES, CHALLENGE_BACK_IMAGES } from '../challenges/definitions.js';
+import { CHALLENGES, CHALLENGE_BACK_IMAGES, dailyAttemptLimit } from '../challenges/definitions.js';
 import { createChallengeSession } from '../challenges/challenge-session.js';
 import { createChallengeController } from '../challenges/challenge-controller.js';
 import { createFlashSession } from '../challenges/flash-session.js';
@@ -10,6 +10,7 @@ export function createDailyController({
   boardView,
   flashTargetsView,
   random = Math.random,
+  now,
   devMode = false,
   body,
   sequenceHud = null,
@@ -33,6 +34,18 @@ export function createDailyController({
   let preparingChallengeId = null;
   let restartRequest = null;
   let disposed = false;
+  let attemptDateKey = null;
+  const unlimitedAttempts = new Map();
+
+  function recordUnlimitedStart(dateKey, challengeId) {
+    if (attemptDateKey !== dateKey) {
+      unlimitedAttempts.clear();
+      attemptDateKey = dateKey;
+    }
+    const attempt = (unlimitedAttempts.get(challengeId) ?? 0) + 1;
+    unlimitedAttempts.set(challengeId, attempt);
+    return attempt;
+  }
 
   function clearActive() {
     active?.controller.cancel();
@@ -69,7 +82,7 @@ export function createDailyController({
     const config = CHALLENGES[challengeId];
     const isFlash = challengeId === 'flash';
     const createSession = isFlash ? createFlashSession : createChallengeSession;
-    const session = createSession({ config, random });
+    const session = createSession({ config, random, now });
     const roundView = isFlash ? flashTargetsView : boardView;
     const initial = session.snapshot();
     const prepared = roundView.prepare(isFlash ? initial.targets : initial.cards,
@@ -94,6 +107,9 @@ export function createDailyController({
     if (!admission.admitted) return deny(admission.reason);
 
     clearActive();
+    const limit = dailyAttemptLimit(challengeId);
+    const attempt = limit === null ? recordUnlimitedStart(dateKey, challengeId) : admission.used;
+    let restartDateKey = dateKey;
     const createController = isFlash ? createFlashController : createChallengeController;
     const controller = createController({
       session,
@@ -108,9 +124,18 @@ export function createDailyController({
       clearTimeout: clearTimeoutFn,
       setInterval: setIntervalFn,
       clearInterval: clearIntervalFn,
-      consumeRestartAttempt: challengeId === 'sequence'
-        ? () => daily.consumeAttempt(daily.currentDateKey(), challengeId, `restart-${++admissionSequence}`, { bypass: devMode })
-        : null,
+      consumeRestartAttempt: challengeId === 'sequence' ? () => {
+        const nextDateKey = daily.currentDateKey();
+        const receipt = daily.consumeAttempt(nextDateKey, challengeId, `restart-${++admissionSequence}`, { bypass: devMode });
+        if (receipt.admitted) restartDateKey = nextDateKey;
+        return receipt;
+      } : null,
+      recordRestartAttempt: limit === null ? () => {
+        if (active?.controller !== controller) return;
+        active.dateKey = daily.currentDateKey();
+        active.attempt = recordUnlimitedStart(active.dateKey, challengeId);
+        return active.attempt;
+      } : null,
       onFinish: result => {
         if (active?.controller !== controller || disposed) return;
         generation += 1;
@@ -119,13 +144,18 @@ export function createDailyController({
       },
       onNotice,
       onHideNotice,
-      onRestarted,
+      onRestarted: used => {
+        if (active?.controller !== controller) return;
+        active.attempt = used;
+        if (limit !== null) active.dateKey = restartDateKey;
+        onRestarted?.(used);
+      },
       onRestartDenied
     });
-    active = { controller, dateKey, challengeId, view: roundView };
-    const mounted = controller.mount(prepared, { used: admission.used, limit: config.dailyAttemptLimit, bypass: devMode });
-    if (replacing) onRestarted?.(admission.used);
-    return { status: 'ready', controller, focusKey: mounted?.focusKey ?? null, attempt: admission.used, dateKey };
+    active = { controller, session, dateKey, challengeId, attempt, limit, view: roundView };
+    const mounted = controller.mount(prepared, { used: attempt, limit, bypass: devMode });
+    if (replacing) onRestarted?.(attempt);
+    return { status: 'ready', controller, focusKey: mounted?.focusKey ?? null, attempt, dateKey };
   }
 
   function select(key, timestamp) {
@@ -166,14 +196,27 @@ export function createDailyController({
     return active?.view.getElement(key);
   }
 
+  function metrics(timestamp) {
+    if (!active) return null;
+    const state = active.session.snapshot(timestamp);
+    return {
+      attempt: active.attempt,
+      limit: active.limit,
+      moves: state.moves ?? state.attempts,
+      timeMs: state.totalMs ?? state.durationMs,
+      penaltyMs: state.penaltyMs ?? 0
+    };
+  }
+
   function dispose() {
     if (disposed) return;
     disposed = true;
     cancel();
+    unlimitedAttempts.clear();
   }
 
   return {
-    prepare, select, restart, pause, resume, cancel, complete, retryComplete, getElement, dispose,
+    prepare, select, restart, pause, resume, cancel, complete, retryComplete, getElement, metrics, dispose,
     get activeChallengeId() { return active?.challengeId ?? null; },
     get activeDateKey() { return active?.dateKey ?? null; },
     get preparingChallengeId() { return preparingChallengeId; }

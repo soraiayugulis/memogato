@@ -35,8 +35,11 @@ export function createFlashSession({ config, random = Math.random, now = default
   let highlightedKey = null;
   let lastInputAt = null;
   let startedAt = null;
+  let endedAt = null;
+  let moves = 0;
   let result = null;
 
+  const duration = timestamp => result?.durationMs ?? (startedAt === null ? 0 : Math.max(0, (endedAt ?? timestamp) - startedAt));
   const ignored = reason => ({ type: 'ignored', reason });
   const terminal = () => ['completed', 'failed', 'cancelled'].includes(phase);
   const stageLength = () => expected.stageLengths[stageIndex];
@@ -71,7 +74,8 @@ export function createFlashSession({ config, random = Math.random, now = default
       status,
       stagesCompleted,
       stepsCompletedInStage: status === 'completed' ? 0 : stepsCompletedInStage,
-      durationMs: Math.max(0, timestamp - startedAt)
+      durationMs: duration(timestamp),
+      moves
     };
     return { type: status === 'completed' ? 'victory' : 'failure', result: { ...result } };
   }
@@ -81,6 +85,7 @@ export function createFlashSession({ config, random = Math.random, now = default
     if (!keys.includes(key)) return ignored('unknown-target');
     if (lastInputAt !== null && timestamp - lastInputAt < minInputIntervalMs) return ignored('input-interval');
     lastInputAt = timestamp;
+    moves += 1;
     if (key !== sequence[stepsCompletedInStage]) return finish('failed', timestamp);
     stepsCompletedInStage += 1;
     if (stepsCompletedInStage !== stageLength()) return { type: 'correct' };
@@ -100,16 +105,19 @@ export function createFlashSession({ config, random = Math.random, now = default
     return { type: 'stage-started' };
   }
 
-  function cancel() {
+  function cancel(timestamp = now()) {
     if (terminal()) return ignored('terminal');
+    endedAt = timestamp;
     phase = 'cancelled';
     highlightedKey = null;
     return { type: 'cancelled' };
   }
 
-  function snapshot() {
+  function snapshot(timestamp = now()) {
     return {
       phase,
+      moves,
+      durationMs: duration(timestamp),
       targets: targets.map(target => ({ ...target })),
       stageIndex,
       stageCount: expected.stageLengths.length,

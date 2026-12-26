@@ -21,6 +21,7 @@ export function createChallengeController({
   setInterval: setIntervalFn = setInterval,
   clearInterval: clearIntervalFn = clearInterval,
   consumeRestartAttempt = null,
+  recordRestartAttempt = null,
   onFinish = null,
   onNotice = null,
   onHideNotice = null,
@@ -155,10 +156,10 @@ export function createChallengeController({
     onFinish?.({ ...result });
   }
 
-  function select(key) {
+  function select(key, timestamp) {
     if (finished || disposed) return;
-    const before = isSequence ? session.snapshot() : null;
-    const outcome = session.select(key);
+    const before = isSequence ? session.snapshot(timestamp) : null;
+    const outcome = session.select(key, timestamp);
     if (outcome.type === 'ignored') return;
     const element = boardView.getElement(key);
 
@@ -220,6 +221,7 @@ export function createChallengeController({
     }
     renderBoard();
     onHideNotice?.();
+    attempt = recordRestartAttempt?.() ?? attempt;
     startHud();
     onRestarted?.(attempt);
     return { status: 'restarted', attempt };
