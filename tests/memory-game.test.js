@@ -6,9 +6,9 @@ import {
   createGameState,
   selectCard,
   resolveMismatch,
-  restartGameState,
-  createShuffleOrders
-} from '../scripts.js';
+  restartGameState
+} from '../src/game/memory-game.js';
+import { createShuffleOrders } from '../src/game/deck.js';
 
 function createCards() {
   return Array.from({ length: 12 }, (_, index) => ({

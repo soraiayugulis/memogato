@@ -4,7 +4,7 @@ async function renderCards(page, models) {
   await page.goto('/index.html');
   await page.evaluate(async values => {
     Object.defineProperty(window, 'localStorage', { get() { throw new Error('storage not allowed'); } });
-    const { createAchievementCard } = await import('/achievement-card.js');
+    const { createAchievementCard } = await import('/src/achievements/achievement-card.js');
     const list = document.createElement('ul');
     list.className = 'achievement-list';
     values.forEach(model => list.appendChild(createAchievementCard(model)));

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialProgress } from '../achievements.js';
-import { clearRankings } from '../scripts.js';
-import { createAchievementProgress } from '../achievement-progress.js';
+import { createInitialProgress } from '../src/achievements/achievements.js';
+import { clearRankings } from '../src/rankings/ranking-storage.js';
+import { createAchievementProgress } from '../src/achievements/achievement-progress.js';
 
 const KEY = 'memogato.progress.v1';
 const DATE = '2026-12-07T10:00:00.000Z';

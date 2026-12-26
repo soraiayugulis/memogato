@@ -95,12 +95,16 @@ APK em `android/app/build/outputs/apk/debug/app-debug.apk` (`adb install`).
 | Arquivo | Responsabilidade |
 |---------|------------------|
 | `index.html` | Contêiner do tabuleiro — as cartas são renderizadas por rodada conforme o nível |
-| `scripts.js` | Lógica pura testável: níveis, seleção de imagens, máquina de estados, `selectCard`, tentativas, cronômetro, ranking e persistência |
-| `game-ui.js` | Modais acessíveis, confirmação de desistência/reinício, navegação, foco, pausa do cronômetro, tabuleiro e integração das conclusões |
-| `achievements.js` | Catálogo, regras puras e validação do progresso |
-| `achievement-progress.js` | Persistência independente, identidade de partida, deduplicação e retry |
-| `achievement-card.js` | Cartão não interativo, sem revelar conteúdo bloqueado |
-| `level-tabs.js` | Abas acessíveis de dificuldade dos recordes |
+| `src/main.js` | Ponto de entrada: instancia a aplicação quando há DOM |
+| `src/app/` | Composição e coordenação: `app.js` (navegação, modais, ciclo de vida) e `daily-controller.js` (fluxo de admissão diário) |
+| `src/game/` | Regras puras do jogo: níveis, baralho, máquina de estados da memória e controller da rodada convencional |
+| `src/challenges/` | Definições, sessão pura, controller visual, HUD de sequência e diálogos dos desafios |
+| `src/daily/` | Calendário/agenda e progresso diário persistido |
+| `src/rankings/` | Regras de ranking, persistência local e modal de recordes |
+| `src/achievements/` | Catálogo, regras puras, persistência do progresso, modal e cartões |
+| `src/i18n/` | Resolvedor de i18n e dicionários por locale |
+| `src/ui/` | Cartão, modal, gerenciador de modais e visão do tabuleiro |
+| `src/shared/` | Utilitários compartilhados (formatação) |
 | `styles.css` | Layout responsivo com safe-area, controles flutuantes, flip 3D, shake de match, movimento reduzido, Fredoka local e modais |
 | `fonts/` | Fredoka (woff2) empacotada localmente, sem dependência de CDN |
 | `img/` | Catálogo das 12 frentes (`memogato-a` a `l`), verso, coroa do top 1 e screenshots |

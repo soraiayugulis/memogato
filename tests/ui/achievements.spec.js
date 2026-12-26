@@ -217,8 +217,8 @@ for (const scenario of [
 test('AB-26: build declares the three runtime modules and assets are available at the source', async ({ request }) => {
   const response = await request.get('/package.json');
   const pkg = await response.json();
-  for (const name of ['achievements.js', 'achievement-progress.js', 'achievement-card.js']) {
-    expect(pkg.scripts['build:web'].split(/\s+/)).toContain(name);
+  expect(pkg.scripts['build:web']).toContain('src');
+  for (const name of ['src/achievements/achievements.js', 'src/achievements/achievement-progress.js', 'src/achievements/achievement-card.js']) {
     expect((await request.get(`/${name}`)).ok()).toBe(true);
   }
   expect((await request.get('/img/memogato-crown.png')).ok()).toBe(true);

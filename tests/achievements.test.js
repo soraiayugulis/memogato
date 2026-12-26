@@ -5,7 +5,7 @@ import {
   createInitialProgress,
   applyCompletion,
   isValidProgress
-} from '../achievements.js';
+} from '../src/achievements/achievements.js';
 const FIRST_DATE = '2026-12-07T10:00:00.000Z';
 const NEXT_DATE = '2026-12-07T11:00:00.000Z';
 

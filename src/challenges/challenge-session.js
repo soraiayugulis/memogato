@@ -1,16 +1,8 @@
-import { LEVELS, CARD_SETS, CARD_CATALOG, createDeck, createDeckFromImages } from './scripts.js';
+import { LEVELS, CARD_SETS, CARD_CATALOG } from '../game/levels.js';
+import { createDeck, createDeckFromImages, shuffledCopy } from '../game/deck.js';
 
 function now() {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
-}
-
-function shuffled(items, random) {
-  const result = [...items];
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const other = Math.floor(random() * (index + 1));
-    [result[index], result[other]] = [result[other], result[index]];
-  }
-  return result;
 }
 
 const CHALLENGE_RULES = Object.freeze({
@@ -31,7 +23,7 @@ const CHALLENGE_RULES = Object.freeze({
     groupSize: 3,
     swapOnMismatch: false,
     reshuffleOnRestart: true,
-    createCards: random => createDeckFromImages(shuffled(CARD_CATALOG, random).slice(0, 6), random, 3)
+    createCards: random => createDeckFromImages(shuffledCopy(CARD_CATALOG, random).slice(0, 6), random, 3)
   })
 });
 
@@ -69,10 +61,6 @@ function validateConfig(config) {
   }
 }
 
-export function createEcoSession(args = {}) {
-  return createChallengeSession(args);
-}
-
 export function createChallengeSession({ config, random = Math.random } = {}) {
   validateConfig(config);
   const rule = CHALLENGE_RULES[config.id];
@@ -81,7 +69,7 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
   const initialCards = rule.createCards(random);
   const initialOrder = initialCards.map(card => card.key);
   const cardByKey = new Map(initialCards.map(card => [card.key, card]));
-  const targetIds = isSequence ? shuffled([...new Set(initialCards.map(card => card.pairId))], random).slice(0, 3) : [];
+  const targetIds = isSequence ? shuffledCopy([...new Set(initialCards.map(card => card.pairId))], random).slice(0, 3) : [];
 
   let targets = targetIds.map(pairId => ({ pairId, status: 'pending' }));
   let phase = 'awaiting-selection';
@@ -204,7 +192,7 @@ export function createChallengeSession({ config, random = Math.random } = {}) {
     pausedMs = 0;
     targets = targetIds.map(pairId => ({ pairId, status: 'pending' }));
     if (rule.reshuffleOnRestart) {
-      const next = shuffled(order, random);
+      const next = shuffledCopy(order, random);
       if (next.every((key, index) => key === order[index])) [next[0], next[1]] = [next[1], next[0]];
       order = next;
     } else order = [...initialOrder];

@@ -1,16 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  RANKING_KEY,
-  RANKING_MAX,
-  computeScore,
-  loadRankings,
-  saveRound,
-  clearRankings,
-  initialRankingsLevel,
-  formatDuration,
-  formatDate
-} from '../scripts.js';
+import { RANKING_MAX, computeScore, initialRankingsLevel } from '../src/rankings/ranking.js';
+import { RANKING_KEY, loadRankings, saveRound, clearRankings } from '../src/rankings/ranking-storage.js';
+import { formatDuration, formatDate } from '../src/shared/format.js';
 
 const EMPTY_RANKINGS = { easy: [], medium: [], hard: [] };
 

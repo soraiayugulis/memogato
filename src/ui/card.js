@@ -1,4 +1,4 @@
-import { createI18n } from './strings.js';
+import { createI18n } from '../i18n/i18n.js';
 
 const defaultT = createI18n('pt-BR').t;
 

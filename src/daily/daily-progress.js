@@ -1,47 +1,17 @@
+import { CHALLENGES, knownChallenge } from '../challenges/definitions.js';
+import { dateKeyForLocalDate, isValidDateKey, challengeForDateKey } from './calendar.js';
+
 export const DAILY_STORAGE_KEY = 'memogato.daily.v1';
 export const DAILY_ATTEMPTS_STORAGE_KEY = 'memogato.daily-attempts.v1';
 export const DAILY_VERSION = 1;
-export const DAILY_AGENDA_VERSION = 1;
-export const DAILY_CHALLENGES = Object.freeze({
-  eco: Object.freeze({ ruleVersion: 1 }),
-  darkness: Object.freeze({ ruleVersion: 1 }),
-  sequence: Object.freeze({ ruleVersion: 1 }),
-  triplet: Object.freeze({ ruleVersion: 1 })
-});
 
-const AGENDA = Object.freeze(['eco', 'darkness', 'sequence', 'triplet']);
-const AGENDA_EPOCH_DAY = Date.UTC(2026, 0, 1) / 86400000;
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const knownChallenge = id => Object.hasOwn(DAILY_CHALLENGES, id);
-
-export function dateKeyForLocalDate(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-export function isValidDateKey(dateKey) {
-  if (typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return false;
-  const [year, month, day] = dateKey.split('-').map(Number);
-  const date = new Date(year, month - 1, day);
-  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
-}
-
-export function challengeForDateKey(dateKey) {
-  if (!isValidDateKey(dateKey)) {
-    throw new Error(`memogato: invalid dateKey "${dateKey}"`);
-  }
-  const [year, month, day] = dateKey.split('-').map(Number);
-  const dayIndex = Math.floor(Date.UTC(year, month - 1, day) / 86400000 - AGENDA_EPOCH_DAY);
-  return AGENDA[((dayIndex % AGENDA.length) + AGENDA.length) % AGENDA.length];
-}
 
 export function isValidDailyPayload(payload) {
   return isObject(payload) && payload.version === DAILY_VERSION && isObject(payload.completions)
     && Object.entries(payload.completions).every(([dateKey, entry]) =>
       isValidDateKey(dateKey) && isObject(entry) && knownChallenge(entry.challengeId)
-      && entry.ruleVersion === DAILY_CHALLENGES[entry.challengeId].ruleVersion
+      && entry.ruleVersion === CHALLENGES[entry.challengeId].ruleVersion
     );
 }
 
@@ -158,7 +128,7 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
   function complete(dateKey, challengeId) {
     validateContext(dateKey, challengeId);
     if (!completions.has(dateKey)) {
-      const entry = { challengeId, ruleVersion: DAILY_CHALLENGES[challengeId].ruleVersion };
+      const entry = { challengeId, ruleVersion: CHALLENGES[challengeId].ruleVersion };
       completions.set(dateKey, entry);
     }
     return persistCompletions();
