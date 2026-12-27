@@ -1,10 +1,42 @@
 import { ACHIEVEMENTS } from './achievements.js';
 import { createAchievementCard, appendProgressWarning } from './achievement-card.js';
 import { createModal } from '../ui/modal.js';
+import { createContentPager } from '../ui/content-pager.js';
 import { createI18n } from '../i18n/i18n.js';
 
 export function createAchievementsModal({ achievementProgress, i18n = createI18n('pt-BR'), onExitAchievements, onExitVictory, onPlayAgain }) {
   const { t } = i18n;
+  const compactViewport = window.matchMedia('(max-width: 500px), (max-height: 500px)');
+  let achievementCards = [];
+  let page = 0;
+  let pageCount = 0;
+  let notePage = null;
+  let warningPage = null;
+  let hasWarningPage = false;
+  let updatePagination = () => {};
+  const pagination = createContentPager({
+    className: 'achievement-pagination',
+    label: t('pagination.achievements'),
+    previousLabel: t('pagination.previous'),
+    nextLabel: t('pagination.next'),
+    formatPage: (current, total) => t('pagination.status', { n: current, total }),
+    onChange: delta => {
+      page = Math.max(0, Math.min(pageCount - 1, page + delta));
+      updatePagination();
+    }
+  });
+
+  function syncPagination() {
+    const paged = compactViewport.matches && pageCount > 1;
+    achievementCards.forEach((card, index) => { card.hidden = paged && index !== page; });
+    if (notePage) notePage.hidden = paged && page !== achievementCards.length;
+    if (warningPage) warningPage.hidden = paged && (!hasWarningPage || page !== achievementCards.length + 1);
+    pagination.update(page + 1, pageCount, paged);
+    if (!paged && pagination.root.contains(document.activeElement)) {
+      achievementsModal.actionButtons[0].focus();
+    }
+  }
+
   function renderAchievements() {
     const { snapshot, persistenceStatus } = achievementProgress.getSnapshot();
     const list = document.createElement('ul');
@@ -15,11 +47,22 @@ export function createAchievementsModal({ achievementProgress, i18n = createI18n
         : { unlocked: false };
       list.appendChild(createAchievementCard(model, t));
     }
+    achievementCards = [...list.children];
+    page = 0;
     const note = document.createElement('p');
     note.className = 'achievement-note';
     note.textContent = t('achievements.note');
-    achievementsModal.body.replaceChildren(list, note);
-    appendProgressWarning(achievementsModal.body, persistenceStatus, t);
+    notePage = document.createElement('div');
+    notePage.className = 'achievement-info';
+    notePage.appendChild(note);
+    warningPage = document.createElement('div');
+    warningPage.className = 'achievement-warning-page';
+    appendProgressWarning(warningPage, persistenceStatus, t);
+    hasWarningPage = warningPage.childElementCount > 0;
+    pageCount = achievementCards.length + 1 + (hasWarningPage ? 1 : 0);
+    achievementsModal.body.replaceChildren(list, pagination.root, notePage, warningPage);
+    updatePagination = syncPagination;
+    syncPagination();
   }
 
   function renderVictory({ newlyUnlocked, persistenceStatus }) {
@@ -62,6 +105,7 @@ export function createAchievementsModal({ achievementProgress, i18n = createI18n
       { label: t('nav.back'), primary: true, onClick: onExitAchievements }
     ]
   });
+  compactViewport.addEventListener('change', syncPagination);
 
   const victoryModal = createModal({
     className: 'modal-victory',

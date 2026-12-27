@@ -18,12 +18,10 @@ export function createChallengeController({
   prefersReducedMotion = defaultReducedMotion,
   setTimeout: setTimeoutFn = setTimeout,
   clearTimeout: clearTimeoutFn = clearTimeout,
-  setInterval: setIntervalFn = setInterval,
-  clearInterval: clearIntervalFn = clearInterval,
   consumeRestartAttempt = null,
+  recordRestartAttempt = null,
+  onStateChange = null,
   onFinish = null,
-  onNotice = null,
-  onHideNotice = null,
   onRestarted = null,
   onRestartDenied = null
 } = {}) {
@@ -31,7 +29,6 @@ export function createChallengeController({
   let generation = 0;
   let attempt = 0;
   let timers = [];
-  let hudInterval = null;
   let finished = false;
   let disposed = false;
 
@@ -48,23 +45,14 @@ export function createChallengeController({
     timers = [];
   }
 
-  function stopHud() {
-    if (hudInterval !== null) {
-      clearIntervalFn(hudInterval);
-      hudInterval = null;
-    }
-  }
-
   function renderBoard() {
     boardView.reorder(session.snapshot().order);
   }
 
-  function startHud() {
+  function renderTargets() {
     if (!isSequence || !sequenceHud) return;
-    stopHud();
     sequenceHud.reset();
-    sequenceHud.render(session.snapshot(), attempt);
-    hudInterval = setIntervalFn(() => sequenceHud.render(session.snapshot(), attempt), 250);
+    sequenceHud.render(session.snapshot());
   }
 
   function mount(prepared, { used = 0 } = {}) {
@@ -88,8 +76,7 @@ export function createChallengeController({
     }
     body?.classList.toggle(DARKNESS_THEME_CLASS, challengeId === 'darkness');
     body?.classList.toggle(SEQUENCE_THEME_CLASS, isSequence);
-    onHideNotice?.();
-    startHud();
+    renderTargets();
     return { focusKey: isSequence ? initial.order[0] : null };
   }
 
@@ -150,28 +137,25 @@ export function createChallengeController({
     if (finished) return;
     finished = true;
     clearTimers();
-    stopHud();
-    onHideNotice?.();
     onFinish?.({ ...result });
   }
 
-  function select(key) {
+  function select(key, timestamp) {
     if (finished || disposed) return;
-    const before = isSequence ? session.snapshot() : null;
-    const outcome = session.select(key);
+    const outcome = session.select(key, timestamp);
     if (outcome.type === 'ignored') return;
     const element = boardView.getElement(key);
 
     if (isSequence) {
       const after = session.snapshot();
-      sequenceHud?.render(after, attempt);
+      sequenceHud?.render(after);
       const card = after.cards.find(card => card.key === key);
       element?.setAttribute('aria-label', t('card.frontAlt', { letter: card.imageId.split('-').pop().toUpperCase() }));
-      if (after.violations > before.violations) onNotice?.(t('sequence.violation'));
     }
 
     element?.classList.add('flip');
-    if (outcome.type === 'first') return;
+    onStateChange?.();
+    if (finished || disposed || outcome.type === 'first') return;
 
     if (outcome.type === 'match' || outcome.type === 'victory' || outcome.type === 'failure') {
       boardView.markMatched(outcome.keys);
@@ -198,7 +182,6 @@ export function createChallengeController({
       const admission = consumeRestartAttempt();
       if (!admission.admitted) {
         session.resume();
-        onNotice?.(t(admission.reason === 'exhausted' ? 'sequence.exhausted' : 'sequence.restartError'));
         onRestartDenied?.(admission.reason);
         return { status: 'denied', reason: admission.reason };
       }
@@ -219,8 +202,8 @@ export function createChallengeController({
       }
     }
     renderBoard();
-    onHideNotice?.();
-    startHud();
+    attempt = recordRestartAttempt?.() ?? attempt;
+    renderTargets();
     onRestarted?.(attempt);
     return { status: 'restarted', attempt };
   }
@@ -237,8 +220,8 @@ export function createChallengeController({
     generation += 1;
     finished = true;
     clearTimers();
-    stopHud();
     session?.cancel();
+    if (isSequence) sequenceHud?.reset();
     body?.classList.remove(DARKNESS_THEME_CLASS, SEQUENCE_THEME_CLASS);
   }
 

@@ -172,6 +172,54 @@ test.describe('LV-24/LV-25/LV-40: records modal per difficulty', () => {
     }
   });
 
+  test('REF-AC-23: compact records pages preserve all five rows at 200% without scrolling', async ({ page }) => {
+    const entries = Array.from({ length: 5 }, (_, index) => ({
+      date: `2026-12-0${index + 1}T10:00:00Z`,
+      attempts: index + 5,
+      durationMs: (index + 1) * 10000
+    }));
+    await seedRankings(page, { easy: entries, medium: entries, hard: entries });
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto('/index.html');
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+    await startModal(page).getByRole('button', { name: 'meus recordes' }).click();
+
+    const modal = recordsModal(page);
+    const rows = modal.locator('.records-list tbody tr');
+    const visibleRows = modal.locator('.records-list tbody tr:visible');
+    const pagination = modal.locator('.records-pagination');
+    await expect(rows).toHaveCount(5);
+    await expect(visibleRows).toHaveCount(1);
+    await expect(pagination).toBeVisible();
+    await expect(pagination.locator('.content-pagination-status')).toHaveText('1 de 5');
+    await expect(visibleRows.first().locator('td').nth(2)).toHaveText('5');
+
+    for (let pageNumber = 2; pageNumber <= 5; pageNumber += 1) {
+      await pagination.getByRole('button', { name: 'próxima', exact: true }).click();
+      await expect(pagination.locator('.content-pagination-status')).toHaveText(`${pageNumber} de 5`);
+      await expect(visibleRows).toHaveCount(1);
+      await expect(visibleRows.first().locator('td').nth(2)).toHaveText(String(pageNumber + 4));
+    }
+    await expect(pagination.getByRole('button', { name: 'próxima', exact: true })).toBeDisabled();
+    await pagination.getByRole('button', { name: 'anterior', exact: true }).click();
+    await expect(visibleRows.first().locator('td').nth(2)).toHaveText('8');
+
+    const layout = await modal.locator('.modal-panel').evaluate(panel => ({
+      panelWidth: panel.clientWidth,
+      panelScrollWidth: panel.scrollWidth,
+      panelHeight: panel.clientHeight,
+      panelScrollHeight: panel.scrollHeight,
+      viewportHeight: innerHeight,
+      rootFontSize: getComputedStyle(document.documentElement).fontSize,
+      row: panel.querySelector('.records-list tbody tr:not([hidden])').getBoundingClientRect().toJSON()
+    }));
+    expect(layout.rootFontSize).toBe('32px');
+    expect(layout.panelScrollWidth).toBeLessThanOrEqual(layout.panelWidth + 1);
+    expect(layout.panelScrollHeight).toBeLessThanOrEqual(layout.panelHeight + 1);
+    expect(layout.row.top).toBeGreaterThanOrEqual(0);
+    expect(layout.row.bottom).toBeLessThanOrEqual(layout.viewportHeight);
+  });
+
   test('entire first row in Fredoka 700', async ({ page }) => {
     await seedRankings(page, {
       easy: [],

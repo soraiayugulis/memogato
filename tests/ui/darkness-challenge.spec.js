@@ -14,7 +14,7 @@ async function startEscuridao(page) {
   await page.goto('/index.html?challenge=darkness');
   await expect(fab(page)).toBeVisible();
   await fab(page).click();
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
   await expect(cards(page)).toHaveCount(12);
   await expect(controls(page)).toBeVisible();
 }
@@ -30,8 +30,8 @@ async function finishEscuridao(page, groups) {
 
 test('FAB shows the challenge of the day per agenda/override', async ({ page }) => {
   await page.goto('/index.html?challenge=darkness');
-  await expect(fab(page)).toBeEnabled();
-  await expect(fab(page)).toHaveText('desafio escuridão');
+  await expect(fab(page)).toBeVisible();
+  await expect(fab(page)).toHaveAccessibleName('desafio escuridão');
 });
 
 test('confirming instructions starts darkness with 12 black cards on a 4x3 grid', async ({ page }) => {
@@ -90,7 +90,7 @@ test('dark theme covers the game background and is removed on return', async ({ 
   await confirmAction(page, 'desistir').click();
   await expect(startModal(page)).toBeVisible();
   await expect(page.locator('body')).not.toHaveClass(/theme-darkness/);
-  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toBeVisible();
 });
 
 test('restart keeps theme and initial board and zeroes metrics', async ({ page }) => {
@@ -112,13 +112,13 @@ test('win writes challengeId darkness, shows summary and restores the light them
   await finishEscuridao(page, await pairGroups(page));
 
   const body = await resultModal(page).locator('.modal-body').textContent();
-  expect(body).toContain('6 tentativas');
+  expect(body).toContain('movimentos');
   expect(body).toMatch(/\d{2}:\d{2}/);
 
   await resultModal(page).getByRole('button', { name: 'voltar' }).click();
   await expect(startModal(page)).toBeVisible();
-  await expect(fab(page)).toBeDisabled();
-  await expect(fab(page)).toHaveText('concluído hoje');
+  await expect(fab(page)).toBeHidden();
+  await expect(fab(page)).toHaveText('');
   await expect(page.locator('body')).not.toHaveClass(/theme-darkness/);
   await expect(startModal(page).getByRole('button', { name: 'começar', exact: true })).toBeFocused();
 
@@ -141,21 +141,21 @@ test('clear-daily=1 clears the day completion for tests', async ({ page }) => {
     localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { [key]: { challengeId: 'eco', ruleVersion: 1 } } }));
   })()`);
   await page.goto('/index.html?challenge=darkness');
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   await page.goto('/index.html?challenge=darkness&clear-daily=1');
-  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toBeVisible();
 });
 
 test('image failure on preload returns to start without theme and without blocking the day', async ({ page }) => {
   await page.route('**/img/memogato-back-black.jpeg', route => route.abort());
   await page.goto('/index.html?challenge=darkness');
   await fab(page).click();
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+    await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
   await expect(startModal(page)).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
   await expect(page.locator('body')).not.toHaveClass(/theme-darkness/);
   await expect(startModal(page).locator('.challenge-notice')).toBeVisible();
-  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toBeVisible();
 });
 
 test('dev=1 shows five challenges and allows playing without waiting 24h', async ({ page }) => {
@@ -166,10 +166,13 @@ test('dev=1 shows five challenges and allows playing without waiting 24h', async
   await expect(mainFab).toBeEnabled();
   await expect(altFab).toHaveCount(4);
   for (const button of await altFab.all()) await expect(button).toBeEnabled();
-  expect((await startModal(page).locator('.challenge-fab').allTextContents()).sort()).toEqual(['desafio eco', 'desafio escuridão', 'desafio flash', 'desafio ordem', 'desafio trinca']);
+  await expect(startModal(page).locator('.challenge-fab')).toHaveCount(5);
+  for (const name of ['desafio eco', 'desafio escuridão', 'desafio flash', 'desafio sequência', 'desafio trinca']) {
+    await expect(startModal(page).getByRole('button', { name, exact: true })).toBeVisible();
+  }
 
   await startModal(page).getByRole('button', { name: 'desafio escuridão' }).click();
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
   await expect(cards(page)).toHaveCount(12);
   await finishEscuridao(page, await pairGroups(page));
   await resultModal(page).getByRole('button', { name: 'voltar' }).click();

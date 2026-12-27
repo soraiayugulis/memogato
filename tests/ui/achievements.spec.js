@@ -9,7 +9,10 @@ const modal = (page, name) => page.locator(`.modal-${name}`);
 const button = (page, name, label) => modal(page, name).getByRole('button', { name: label, exact: true });
 const snapshot = (easy = 0, medium = 0, hard = 0, unlockedAt = {}) => ({ version: 1, completions: { easy, medium, hard }, unlockedAt });
 
-async function setup(page, options = {}) {
+test.use({ timezoneId: 'America/Sao_Paulo' });
+
+async function setup(page, { day = 26, ...options } = {}) {
+  await page.clock.setFixedTime(new Date(`2026-12-${day}T10:00:00-03:00`));
   await page.addInitScript(({ key, options }) => {
     const storage = window.localStorage;
     if (options.raw !== undefined) storage.setItem(key, options.raw);
@@ -64,26 +67,38 @@ async function saved(page) {
   return page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
 }
 
-test('AB-01/02/03: initial album neither imports ranking nor reveals conditions in the DOM', async ({ page }) => {
-  await setup(page, { rankings: { easy: [], medium: [], hard: [{ date: DATE, attempts: 12, durationMs: 6000 }] } });
-  await expect(modal(page, 'start').getByRole('button')).toHaveText(['começar', 'meus recordes', 'minhas conquistas', /desafio (eco|escuridão|ordem|trinca)/]);
-  await album(page);
-  await expect(modal(page, 'achievements').locator('.achievement-note')).toHaveText('continue jogando para descobrir mais conquistas!');
-  await expect(modal(page, 'achievements')).not.toContainText('o progresso conta a partir da chegada');
-  await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveCount(0);
-  await expect(modal(page, 'achievements')).not.toContainText(/\b[0-3] de 3\b/);
-  await expect(modal(page, 'achievements').getByRole('listitem')).toHaveCount(3);
-  const html = await modal(page, 'achievements').evaluate(el => el.outerHTML);
-  expect(html).not.toMatch(/first-hard-completion|five-games-one-level|all-levels-played|desafio aceito|de novo, de novo|de tudo um pouco|difícil|médio|fácil/);
-  await expect(modal(page, 'achievements').locator('.modal-title')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(button(page, 'achievements', 'voltar')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(button(page, 'achievements', 'voltar')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(button(page, 'start', 'minhas conquistas')).toBeFocused();
-  expect(await saved(page)).toBeNull();
-});
+for (const [index, [id, name]] of [
+  ['eco', 'eco'], ['darkness', 'escuridão'], ['sequence', 'sequência'], ['triplet', 'trinca'], ['flash', 'flash']
+].entries()) {
+  test(`AB-01/02/03: initial album preserves ranking isolation and secrecy on the ${id} day`, async ({ page }) => {
+    await setup(page, { day: 22 + index, rankings: { easy: [], medium: [], hard: [{ date: DATE, attempts: 12, durationMs: 6000 }] } });
+    await expect(modal(page, 'start').getByRole('button')).toHaveCount(4);
+    await expect(modal(page, 'start').locator('.modal-actions button')).toHaveText(['começar', 'meus recordes', 'minhas conquistas']);
+    await expect(page.locator('.daily-entry')).toBeVisible();
+    await expect(page.locator('.daily-entry')).toHaveAccessibleName(`desafio ${name}`);
+    await expect(page.locator('.challenge-fab--alt')).toHaveCount(0);
+    await album(page);
+    await expect(modal(page, 'achievements').locator('.achievement-note')).toHaveText('continue jogando para descobrir mais conquistas!');
+    await expect(modal(page, 'achievements')).not.toContainText('o progresso conta a partir da chegada');
+    await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveCount(0);
+    await expect(modal(page, 'achievements')).not.toContainText(/\b[0-3] de 3\b/);
+    await expect(modal(page, 'achievements').getByRole('listitem')).toHaveCount(3);
+    const html = await modal(page, 'achievements').evaluate(el => el.outerHTML);
+    expect(html).not.toMatch(/first-hard-completion|five-games-one-level|all-levels-played|desafio aceito|de novo, de novo|de tudo um pouco|difícil|médio|fácil/);
+    await expect(modal(page, 'achievements').locator('.modal-title')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(button(page, 'achievements', 'voltar')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(button(page, 'achievements', 'voltar')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'start', 'minhas conquistas')).toBeFocused();
+    expect(await saved(page)).toBeNull();
+    expect(await page.evaluate(() => ({
+      completion: localStorage.getItem('memogato.daily.v1'),
+      attempts: localStorage.getItem('memogato.daily-attempts.v1')
+    }))).toEqual({ completion: null, attempts: null });
+  });
+}
 
 test('AB-05/10/13: first hard persists once; reload keeps the album without regranting', async ({ page }) => {
   await setup(page);
@@ -102,6 +117,58 @@ test('AB-05/10/13: first hard persists once; reload keeps the album without regr
   await play(page, 'hard');
   await expect(modal(page, 'victory').locator('.achievement-announcement')).toHaveCount(0);
   expect((await saved(page)).unlockedAt).toEqual(original.unlockedAt);
+});
+
+test('REF-AC-23: completed album pages preserve every achievement at 200% without scrolling', async ({ page }) => {
+  const unlockedAt = {
+    'first-hard-completion': DATE,
+    'five-games-one-level': DATE,
+    'all-levels-played': DATE
+  };
+  await setup(page, { progress: snapshot(5, 1, 1, unlockedAt) });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+  await button(page, 'start', 'minhas conquistas').click();
+
+  const album = modal(page, 'achievements');
+  const cards = album.locator('.achievement-card');
+  const pagination = album.locator('.achievement-pagination');
+  await expect(cards).toHaveCount(3);
+  await expect(album.locator('.achievement-card:visible')).toHaveCount(1);
+  await expect(pagination).toBeVisible();
+  await expect(pagination.locator('.content-pagination-status')).toHaveText('1 de 4');
+  await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText('desafio aceito!');
+
+  for (const [index, name] of ['de novo, de novo!', 'de tudo um pouco!'].entries()) {
+    await pagination.getByRole('button', { name: 'próxima', exact: true }).click();
+    await expect(pagination.locator('.content-pagination-status')).toHaveText(`${index + 2} de 4`);
+    await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText(name);
+  }
+  await pagination.getByRole('button', { name: 'próxima', exact: true }).click();
+  await expect(pagination.locator('.content-pagination-status')).toHaveText('4 de 4');
+  await expect(album.locator('.achievement-info')).toBeVisible();
+  await expect(album.locator('.achievement-info .achievement-note')).toBeVisible();
+  await expect(album.locator('.achievement-card:visible')).toHaveCount(0);
+  await expect(pagination.getByRole('button', { name: 'próxima', exact: true })).toBeDisabled();
+  await pagination.getByRole('button', { name: 'anterior', exact: true }).click();
+  await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText('de tudo um pouco!');
+  await pagination.getByRole('button', { name: 'anterior', exact: true }).click();
+  await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText('de novo, de novo!');
+
+  const layout = await album.locator('.modal-panel').evaluate(panel => ({
+    panelWidth: panel.clientWidth,
+    panelScrollWidth: panel.scrollWidth,
+    panelHeight: panel.clientHeight,
+    panelScrollHeight: panel.scrollHeight,
+    viewportHeight: innerHeight,
+    rootFontSize: getComputedStyle(document.documentElement).fontSize,
+    card: panel.querySelector('.achievement-card:not([hidden])').getBoundingClientRect().toJSON()
+  }));
+  expect(layout.rootFontSize).toBe('32px');
+  expect(layout.panelScrollWidth).toBeLessThanOrEqual(layout.panelWidth + 1);
+  expect(layout.panelScrollHeight).toBeLessThanOrEqual(layout.panelHeight + 1);
+  expect(layout.card.top).toBeGreaterThanOrEqual(0);
+  expect(layout.card.bottom).toBeLessThanOrEqual(layout.viewportHeight);
 });
 
 test('AB-06/19: fifth easy grants the second; sixth does not repeat notice or accessible description', async ({ page }) => {
@@ -124,7 +191,7 @@ test('AB-08: first hard after easy/medium announces both in order, without openi
   await expect(modal(page, 'victory').locator('.modal-title')).toBeFocused();
   await expect(modal(page, 'victory').locator('.modal-title')).toHaveAttribute('aria-describedby', 'memogato-victory-details');
   await expect(modal(page, 'achievements')).toBeHidden();
-  await expect(page.locator('[aria-live], [role="alert"]')).toHaveCount(0);
+  await expect(page.locator('[aria-live]:not([aria-live="off"]), [role="alert"]')).toHaveCount(0);
   const progress = await saved(page);
   expect(new Set(Object.values(progress.unlockedAt)).size).toBe(1);
 });

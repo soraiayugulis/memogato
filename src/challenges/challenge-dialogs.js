@@ -1,8 +1,8 @@
 import { createModal } from '../ui/modal.js';
 import { formatDuration } from '../shared/format.js';
-import { CHALLENGES, dailyAttemptLimit } from './definitions.js';
+import { CHALLENGES } from './definitions.js';
 
-export function createChallengeDialogs({ t, onInstructionsEscape, onInstructionsStart, onInstructionsBack, onResultBack, onResultReplay, onResultSaveAgain } = {}) {
+export function createChallengeDialogs({ t, onInstructionsEscape, onInstructionsStart, onInstructionsBack, onResultBack, onResultReplay } = {}) {
   const instructionsModal = createModal({
     className: 'modal-challenge-instructions',
     title: t('challenge.instructions.title', { name: '' }),
@@ -12,16 +12,12 @@ export function createChallengeDialogs({ t, onInstructionsEscape, onInstructions
       { label: t('challenge.instructions.back'), onClick: () => onInstructionsBack?.() }
     ]
   });
-  const instructionList = document.createElement('ul');
-  instructionsModal.body.appendChild(instructionList);
+  const description = document.createElement('p');
+  instructionsModal.body.appendChild(description);
 
   function showInstructions(id) {
     instructionsModal.titleElement.textContent = t('challenge.instructions.title', { name: t(`challenge.name.${id}`) });
-    instructionList.replaceChildren(...t(`challenge.instructions.${id}`).split('\n').map(text => {
-      const item = document.createElement('li');
-      item.textContent = text;
-      return item;
-    }));
+    description.textContent = t(`challenge.instructions.${id}`);
   }
 
   const resultModal = createModal({
@@ -29,18 +25,17 @@ export function createChallengeDialogs({ t, onInstructionsEscape, onInstructions
     title: t('challenge.result.title'),
     actions: [
       { label: t('nav.back'), primary: true, onClick: () => onResultBack?.() },
-      { label: t('sequence.again'), onClick: () => onResultReplay?.() },
-      { label: t('sequence.saveAgain'), onClick: () => onResultSaveAgain?.() }
+      { label: t('sequence.again'), onClick: () => onResultReplay?.() }
     ]
   });
-  resultModal.actionButtons.slice(1).forEach(button => { button.hidden = true; });
+  resultModal.actionButtons[1].hidden = true;
 
   function renderSummary(fields, className) {
     const summary = document.createElement('dl');
     summary.className = `challenge-summary ${className}`;
     for (const [label, value] of fields) {
       const row = document.createElement('div');
-      if (label === 'sequence.totalTime') row.className = 'challenge-summary-total sequence-summary-total';
+      if (label === 'challenge.result.scoreTime') row.className = 'challenge-summary-total sequence-summary-total';
       const term = document.createElement('dt');
       term.textContent = t(label);
       const detail = document.createElement('dd');
@@ -51,52 +46,45 @@ export function createChallengeDialogs({ t, onInstructionsEscape, onInstructions
     resultModal.body.appendChild(summary);
   }
 
-  function renderResult({ result, persisted, exhausted = false, canReplay = false }) {
+  function renderResult({ result, persisted, canReplay = false }) {
+    const failed = result.status === 'failed';
     const isSequence = result.challengeId === 'sequence';
     const isFlash = result.challengeId === 'flash';
-    const limited = dailyAttemptLimit(result.challengeId) !== null;
     resultModal.overlay.classList.toggle('modal-sequence-result', isSequence);
     resultModal.overlay.classList.toggle('modal-flash-result', isFlash);
-    resultModal.titleElement.textContent = t(isFlash ? `flash.phase.${result.status}`
-      : result.status === 'failed' ? 'sequence.failure' : isSequence ? 'sequence.success' : 'challenge.result.title');
+    resultModal.titleElement.textContent = t(failed ? 'challenge.result.failure' : 'challenge.result.title');
     resultModal.body.replaceChildren();
-    if (isSequence) {
-      renderSummary([
-        ['sequence.playTime', formatDuration(result.durationMs)],
-        ['sequence.penalties', `+${formatDuration(result.penaltyMs)} · ${result.violations} X`],
-        ['sequence.totalTime', formatDuration(result.totalMs)],
-        ['sequence.moves', String(result.attempts)]
-      ], 'sequence-summary');
-    } else if (isFlash) {
-      const stageLengths = CHALLENGES.flash.stageLengths;
-      const fields = [['flash.stagesCompleted', t('flash.count', { n: result.stagesCompleted, total: stageLengths.length })]];
-      if (result.status === 'failed') {
-        fields.push(['flash.stepsCompleted', t('flash.stageProgress', {
-          stage: result.stagesCompleted + 1, n: result.stepsCompletedInStage, total: stageLengths[result.stagesCompleted]
-        })]);
-      }
-      fields.push(['flash.duration', formatDuration(result.durationMs)]);
-      renderSummary(fields, 'flash-summary');
+    let fields;
+    if (isFlash) {
+      const lengths = CHALLENGES.flash.stageLengths;
+      fields = failed ? [
+        ['flash.stage', `${result.stagesCompleted + 1}/${lengths.length}`],
+        ['flash.stepsCompleted', `${result.stepsCompletedInStage}/${lengths[result.stagesCompleted]}`],
+        ['challenge.result.time', formatDuration(result.durationMs)]
+      ] : [
+        ['challenge.result.playTime', formatDuration(result.durationMs)],
+        ['flash.stagesCompleted', `${result.stagesCompleted}/${lengths.length}`]
+      ];
+    } else if (failed) {
+      fields = [
+        ['challenge.result.moves', String(result.attempts)],
+        ['challenge.result.time', formatDuration(result.durationMs + (result.penaltyMs ?? 0))]
+      ];
     } else {
-      const stats = document.createElement('p');
-      stats.textContent = t('challenge.result.stats', { attempts: result.attempts, duration: formatDuration(result.durationMs) });
-      resultModal.body.appendChild(stats);
+      fields = [['challenge.result.playTime', formatDuration(result.durationMs)]];
+      if (result.penaltyMs > 0) fields.push(['challenge.result.penalties', `${result.violations}x · ${formatDuration(result.penaltyMs)}`]);
+      fields.push(['challenge.result.moves', String(result.attempts)]);
+      if (result.penaltyMs > 0) fields.push(['challenge.result.scoreTime', formatDuration(result.durationMs + result.penaltyMs)]);
     }
-    if (result.status === 'failed' && exhausted) {
-      const exhaustedNotice = document.createElement('p');
-      exhaustedNotice.textContent = t('sequence.exhausted');
-      resultModal.body.appendChild(exhaustedNotice);
-    }
+    renderSummary(fields, isFlash ? 'flash-summary' : isSequence ? 'sequence-summary' : 'memory-summary');
     if (!persisted) {
       const warning = document.createElement('p');
       warning.className = 'eco-result-warning';
       warning.setAttribute('role', 'status');
-      warning.textContent = t(limited ? 'sequence.notSaved' : 'challenge.result.notSaved');
+      warning.textContent = t('challenge.result.notSaved');
       resultModal.body.appendChild(warning);
     }
-    resultModal.actionButtons[0].textContent = t(isSequence ? 'sequence.back' : 'nav.back');
-    resultModal.actionButtons[1].hidden = !limited || result.status !== 'failed' || !canReplay;
-    resultModal.actionButtons[2].hidden = persisted || result.status !== 'completed';
+    resultModal.actionButtons[1].hidden = !failed || !canReplay;
     return isFlash ? resultModal.titleElement : resultModal.actionButtons[0];
   }
 

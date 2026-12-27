@@ -10,7 +10,7 @@ const controls = page => page.locator('.game-controls');
 const result = page => page.locator('.modal-eco-result');
 
 async function beginOrdem(page) {
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: /^(Começar|Start)$/ }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: /^(começar|start)$/ }).click();
 }
 
 async function startOrdem(page) {
@@ -46,8 +46,8 @@ test('SEQ-AC-08/18: instructions and Escape do not consume; keyboard starts with
   await expect(instructions).toBeHidden();
   await expect(fab(page)).toBeFocused();
   await fab(page).press('Enter');
-  await instructions.getByRole('button', { name: 'Começar', exact: true }).press('Enter');
-  await expect(page.locator('.sequence-attempt')).toHaveText('Tentativa 1 de 3');
+  await instructions.getByRole('button', { name: 'começar', exact: true }).press('Enter');
+  await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 1/3');
   await expect(page.locator('.sequence-target')).toHaveCount(3);
   await expect(page.locator('.sequence-target[aria-current="step"]')).toHaveCount(1);
   await expect(cards(page).first()).toHaveAttribute('aria-label', 'Carta fechada');
@@ -58,37 +58,38 @@ test('SEQ-AC-08/18: instructions and Escape do not consume; keyboard starts with
 test('SEQ-AC-02/07/19: success has a detailed summary, blocks input and preserves rankings and achievements', async ({ page }) => {
   await startOrdem(page);
   await finishOrdem(page);
-  await expect(result(page).locator('.modal-title')).toHaveText('Desafio cumprido!');
-  for (const label of ['Tempo jogado', 'Penalidades', 'Tempo total', 'Jogadas']) {
+  await expect(result(page).locator('.modal-title')).toHaveText('isso foi incrível!');
+  for (const label of ['tempo de jogo', 'movimentos']) {
     await expect(result(page).getByText(label, { exact: true })).toBeVisible();
   }
-  await expect(result(page).getByRole('button', { name: 'Tentar novamente', exact: true })).toBeHidden();
+  await expect(result(page).getByRole('button', { name: 'tentar novamente', exact: true })).toBeHidden();
   expect(await page.evaluate(() => [localStorage.getItem('memogato.rankings'), localStorage.getItem('memogato.progress.v1')])).toEqual([null, null]);
   await result(page).getByRole('button', { name: /voltar/i, exact: true }).click();
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   expect(await used(page)).toBe(1);
 });
 
-test('SEQ-AC-04/07/12: violation warns +20 s and failure allows replay with a new charge', async ({ page }) => {
+test('SEQ-AC-04/07/12: violation status remains visible and failure allows replay with a new charge', async ({ page }) => {
   await startOrdem(page);
   const targets = await page.locator('.sequence-target').evaluateAll(items => items.map(item => item.dataset.pairId));
   await matchIdentity(page, targets[1]);
-  await expect(page.locator('.sequence-notice')).toContainText('+20 s');
+  await expect(page.locator('.sequence-notice')).toHaveCount(0);
+  await expect(page.locator('.challenge-status [data-metric="time"]')).toContainText('00:20');
   await expect(page.locator('.sequence-target').nth(1)).toHaveAttribute('aria-label', /violado/i);
   const remaining = [...new Set(await cardIdentities(page))].filter(id => id !== targets[1]);
   for (const id of [targets[0], targets[2], ...remaining.filter(id => !targets.includes(id))]) await matchIdentity(page, id);
-  await expect(result(page).locator('.modal-title')).toHaveText('Sequência não cumprida');
-  await expect(result(page).locator('.sequence-summary')).toContainText('+00:20');
+  await expect(result(page).locator('.modal-title')).toHaveText('não foi dessa vez...');
+  await expect(result(page).locator('.sequence-summary dd')).toHaveText(['9', '00:20']);
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
-  await result(page).getByRole('button', { name: 'Tentar novamente', exact: true }).click();
+  await result(page).getByRole('button', { name: 'tentar novamente', exact: true }).click();
   await expect(page.locator('.modal-challenge-instructions')).toBeVisible();
   expect(await used(page)).toBe(1);
   await beginOrdem(page);
-  await expect(page.locator('.sequence-attempt')).toHaveText('Tentativa 2 de 3');
+  await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 2/3');
   await expect(page.locator('.sequence-target[aria-current="step"]')).toHaveCount(1);
 });
 
-test('SEQ-AC-16/20: unsaved win has a real free retry and keeps the original date', async ({ page }) => {
+test('SEQ-AC-16/20: failed completion write keeps the win blocked without a retry', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 21, 23, 59) });
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
@@ -100,19 +101,19 @@ test('SEQ-AC-16/20: unsaved win has a real free retry and keeps the original dat
   await startOrdem(page);
   await page.evaluate(() => { window.failCompletion = true; });
   await finishOrdem(page);
-  await expect(result(page)).toContainText('Se fechar o app antes de salvar');
-  const retry = result(page).getByRole('button', { name: 'Salvar novamente', exact: true });
-  await retry.click();
-  await expect(retry).toBeVisible();
+  await expect(result(page)).toContainText('a conclusão vale só nesta sessão');
+  await expect(result(page).getByRole('button', { name: 'Salvar novamente', exact: true })).toHaveCount(0);
   await page.clock.setFixedTime(new Date(2026, 11, 22, 0, 1));
   await page.evaluate(() => { window.failCompletion = false; });
-  await retry.click();
-  await expect(retry).toBeHidden();
+  await page.locator('.modal-eco-result').getByRole('button', { name: 'voltar', exact: true }).click();
+  await expect(fab(page)).toBeHidden();
+  await page.locator('.modal-start').getByRole('button', { name: 'meus recordes', exact: true }).click();
+  await page.keyboard.press('Escape');
   expect(await used(page)).toBe(1);
-  expect(await page.evaluate(key => Object.keys(JSON.parse(localStorage.getItem(key)).completions), DAILY_KEY)).toEqual(['2026-12-21']);
+  expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
 });
 
-test('SEQ-AC-16: back from the unsaved win keeps the save action accessible on start', async ({ page }) => {
+test('SEQ-AC-16: back from a non-durable win does not expose a recovery action on start', async ({ page }) => {
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function(key, value) {
@@ -123,13 +124,13 @@ test('SEQ-AC-16: back from the unsaved win keeps the save action accessible on s
   await startOrdem(page);
   await page.evaluate(() => { window.failCompletion = true; });
   await finishOrdem(page);
-  await result(page).getByRole('button', { name: 'Voltar', exact: true }).click();
-  await expect(fab(page)).toBeDisabled();
-  await page.locator('.modal-start').getByRole('button', { name: 'Salvar novamente', exact: true }).click();
-  await expect(result(page)).toBeVisible();
+  await result(page).getByRole('button', { name: 'voltar', exact: true }).click();
+  await expect(fab(page)).toBeHidden();
+  await expect(page.locator('.sequence-pending-saves')).toHaveCount(0);
+  await expect(page.locator('.modal-start').getByRole('button', { name: 'Salvar novamente', exact: true })).toHaveCount(0);
   await page.evaluate(() => { window.failCompletion = false; });
-  await result(page).getByRole('button', { name: 'Salvar novamente', exact: true }).click();
   expect(await used(page)).toBe(1);
+  expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
 });
 
 test('SEQ-AC-03/17: mismatch does not move cards and a stale callback does not close cards after restart', async ({ page }) => {
@@ -151,7 +152,7 @@ test('SEQ-AC-03/17: mismatch does not move cards and a stale callback does not c
   await cards(page).first().dispatchEvent('click');
   await page.clock.runFor(1600);
   await expect(page.locator('.memory-card.flip')).toHaveCount(1);
-  await expect(page.locator('.sequence-moves')).toHaveText('Jogadas: 0');
+  await expect(page.locator('.challenge-status [data-metric="moves"]')).toHaveText('movimentos: 0');
 });
 
 test('SEQ-AC-09/17: invalidated preparation neither charges nor replaces a conventional round', async ({ page }) => {
@@ -179,14 +180,14 @@ test('SEQ-AC-20: offer change during preload does not charge the old challenge',
   const held = [];
   await page.route('**/img/*.jpeg', route => { held.push(route); });
   await page.goto('/index.html');
-  await expect(fab(page)).toHaveText('desafio ordem');
+  await expect(fab(page)).toHaveAccessibleName('desafio sequência');
   await fab(page).click();
   await beginOrdem(page);
   await expect.poll(() => held.length).toBeGreaterThan(0);
   await page.clock.setFixedTime(new Date(2026, 0, 4, 0, 1));
   for (const route of held) await route.continue();
   await page.unroute('**/img/*.jpeg');
-  await expect(fab(page)).toHaveText('desafio trinca');
+  await expect(fab(page)).toHaveAccessibleName('desafio trinca');
   await expect(page.locator('.challenge-notice')).toContainText('mudou');
   expect(await used(page)).toBe(0);
 });
@@ -208,12 +209,13 @@ test('SEQ-AC-13/14: third attempt ends in failure without replay or completion',
   await startOrdem(page);
   await restart(page);
   await restart(page);
-  await expect(page.locator('.sequence-last-attempt')).toBeVisible();
+  await expect(page.locator('.sequence-last-attempt')).toHaveCount(0);
   await finishOrdem(page, true);
-  await expect(result(page)).toContainText('Tentativas esgotadas por hoje.');
-  await expect(result(page).getByRole('button', { name: 'Tentar novamente', exact: true })).toBeHidden();
-  await result(page).getByRole('button', { name: 'Voltar', exact: true }).click();
-  await expect(fab(page)).toBeDisabled();
+  await expect(result(page).locator('.modal-title')).toHaveText('não foi dessa vez...');
+  await expect(result(page)).not.toContainText('Tentativas esgotadas por hoje.');
+  await expect(result(page).getByRole('button', { name: 'tentar novamente', exact: true })).toBeHidden();
+  await result(page).getByRole('button', { name: 'voltar', exact: true }).click();
+  await expect(fab(page)).toBeHidden();
   expect(await used(page)).toBe(3);
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
 });
@@ -228,9 +230,9 @@ test('SEQ-AC-13/20: third attempt allows restart again on the new day and blocks
   await page.clock.setFixedTime(new Date(2026, 11, 22, 0, 1));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(restartButton).toBeEnabled();
-  await expect(page.locator('.sequence-last-attempt')).toBeHidden();
+  await expect(page.locator('.sequence-last-attempt')).toHaveCount(0);
   await restart(page);
-  await expect(page.locator('.sequence-attempt')).toHaveText('Tentativa 1 de 3');
+  await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 1/3');
   await page.evaluate(key => {
     const payload = JSON.parse(localStorage.getItem(key));
     payload.attempts['2026-12-23'] = { challengeId: 'sequence', used: 3 };
@@ -258,7 +260,7 @@ test('SEQ-AC-20: dev ignores balance and completion without writing a counter ab
   expect(await used(page)).toBe(5);
   await page.goto('/index.html?challenge=sequence&clear-daily=1');
   expect(await used(page)).toBe(2);
-  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toBeVisible();
 });
 
 test('SEQ-AC-06: time excludes initial wait and confirmation, adding exactly 20 s per X', async ({ page }) => {
@@ -280,7 +282,7 @@ test('SEQ-AC-06: time excludes initial wait and confirmation, adding exactly 20 
   for (const id of [targets[0], targets[2], ...free]) await matchIdentity(page, id);
   await expect(result(page)).toBeVisible();
   const values = await result(page).locator('.sequence-summary dd').allTextContents();
-  expect(values).toEqual(['00:03', '+00:20 · 1 X', '00:23', '9']);
+  expect(values).toEqual(['9', '00:23']);
 });
 
 test('SEQ-AC-10: unavailable read and write failure block admission; recovery allows a new request', async ({ page }) => {
@@ -333,26 +335,26 @@ for (const locale of ['pt-BR', 'en']) {
             await confirmation(page).getByRole('button', { name: restartLabel, exact: true }).click();
           }
           await page.evaluate(() => window.scrollTo(0, 0));
-          await expect(page.locator('.sequence-last-attempt')).toBeVisible();
-          expect(await page.locator('.sequence-last-attempt').evaluate(element => {
-            const hud = element.closest('.sequence-hud');
-            return !hud || element.getBoundingClientRect().bottom <= hud.getBoundingClientRect().bottom;
-          })).toBe(true);
+          await expect(page.locator('.sequence-last-attempt')).toHaveCount(0);
           const hudBox = await page.locator('.sequence-hud').boundingBox();
           const boardBox = await page.locator('.memory-game').boundingBox();
           const controlsBox = await controls(page).boundingBox();
           expect(hudBox.height).toBeLessThan(viewport.height * 0.65);
-          expect(hudBox.y + hudBox.height).toBeLessThanOrEqual(boardBox.y + 1);
+          const overlapsBoard = Math.min(hudBox.x + hudBox.width, boardBox.x + boardBox.width)
+              - Math.max(hudBox.x, boardBox.x) > 1
+            && Math.min(hudBox.y + hudBox.height, boardBox.y + boardBox.height)
+              - Math.max(hudBox.y, boardBox.y) > 1;
+          expect(overlapsBoard, JSON.stringify({ hudBox, boardBox })).toBe(false);
           expect(boardBox.y + boardBox.height).toBeLessThanOrEqual(controlsBox.y + 1);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-          expect(await page.locator('.sequence-attempt').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16 * scale / 100);
+          expect(await page.locator('.challenge-status [data-metric="attempts"]').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16 * scale / 100);
           const snapshot = await page.locator('.memory-game').ariaSnapshot();
           expect(snapshot).not.toContain('Memogato');
           await page.screenshot({ path: testInfo.outputPath('sequence-playing.png'), fullPage: true });
           await finishOrdem(page, true);
           const panel = result(page).locator('.modal-panel');
           expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-          await expect(result(page).getByRole('button', { name: locale === 'en' ? 'Back' : 'Voltar', exact: true })).toBeFocused();
+  await expect(result(page).getByRole('button', { name: locale === 'en' ? 'back' : 'voltar', exact: true })).toBeFocused();
           await page.screenshot({ path: testInfo.outputPath('sequence-result.png'), fullPage: true });
         });
       });
@@ -381,7 +383,7 @@ test('SEQ-AC-08/09/15: given balance, duplicate start charges once and reload do
   await page.goto('/index.html?challenge=sequence');
   await fab(page).dispatchEvent('click');
   await fab(page).dispatchEvent('click');
-  const begin = page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true });
+  const begin = page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true });
   await begin.evaluate(button => { button.click(); button.click(); });
   await expect(cards(page)).toHaveCount(18);
   expect(await used(page)).toBe(1);
@@ -405,7 +407,7 @@ test('SEQ-AC-11/12/13: restart changes layout, cancellation does not charge and 
   expect(await used(page)).toBe(3);
   await expect(controls(page).getByRole('button', { name: 'reiniciar', exact: true })).toBeDisabled();
   await quit(page);
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
 });
 

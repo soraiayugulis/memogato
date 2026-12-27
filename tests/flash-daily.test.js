@@ -9,6 +9,7 @@ function context() {
   const events = [];
   const timers = new Set();
   let date = new Date(2026, 11, 25, 23, 59);
+  let timestamp = 0;
   let state = null;
   let failWrites = false;
   let preload = () => Promise.resolve();
@@ -31,7 +32,7 @@ function context() {
   const controller = createDailyController({
     daily, t: key => key, flashTargetsView: view,
     boardView: { prepare() { throw new Error('pair view must not prepare flash'); } },
-    random: () => 0,
+    random: () => 0, now: () => timestamp,
     setTimeout(callback, ms) { const timer = { callback, ms }; timers.add(timer); return timer; },
     clearTimeout: timer => timers.delete(timer),
     onPreparing: () => events.push('preparing'),
@@ -45,6 +46,7 @@ function context() {
     const timer = [...timers][0];
     assert.ok(timer);
     timers.delete(timer);
+    timestamp += timer.ms;
     timer.callback();
   }
   function presentation(length) {
@@ -60,6 +62,8 @@ function context() {
   return {
     records, storage, daily, controller, events, timers, view, tick, presentation,
     get state() { return state; },
+    get timestamp() { return timestamp; },
+    advance: ms => { timestamp += ms; },
     setDate: value => { date = value; },
     failWrites: value => { failWrites = value; },
     setPreload: value => { preload = value; }
@@ -196,7 +200,7 @@ test('victory during restart preload invalidates replacement without another cha
   ctx.controller.dispose();
 });
 
-test('flash success stays blocked in memory until a free retry persists the original day', () => {
+test('flash success stays blocked in memory without a free retry or refunded attempt', () => {
   const ctx = context();
   ctx.daily.consumeAttempt('2026-12-25', 'flash', 'request');
   ctx.failWrites(true);
@@ -204,9 +208,10 @@ test('flash success stays blocked in memory until a free retry persists the orig
   assert.equal(ctx.daily.admissionStatus('2026-12-25', 'flash').reason, 'completed');
   ctx.setDate(new Date(2026, 11, 26));
   ctx.failWrites(false);
-  assert.equal(ctx.daily.retryComplete('2026-12-25').persisted, true);
+  assert.equal(ctx.daily.complete('2026-12-25', 'flash').persisted, false);
+  assert.equal(ctx.daily.retryComplete, undefined);
   assert.equal(JSON.parse(ctx.records.get(DAILY_ATTEMPTS_STORAGE_KEY)).attempts['2026-12-25'].used, 1);
-  assert.equal(JSON.parse(ctx.records.get(DAILY_STORAGE_KEY)).completions['2026-12-26'], undefined);
+  assert.equal(ctx.records.has(DAILY_STORAGE_KEY), false);
 });
 
 test('FLA-AC-19: active completion keeps original date; a new admission uses current date', async () => {
@@ -245,4 +250,27 @@ test('FLA-AC-18: flash follows triplet in the existing five-day rotation without
   assert.deepEqual(dates.map(challengeForDateKey), ['eco', 'darkness', 'sequence', 'triplet', 'flash', 'eco']);
   const progress = createDailyChallengeProgress({ now: () => new Date(2026, 0, 5) });
   assert.equal(progress.offeredChallengeId(), 'flash');
+});
+
+test('REF-AC-10/15: the flash daily model follows monotonic time and all 18 moves, then freezes at victory', async () => {
+  const ctx = context();
+  await ctx.controller.prepare('flash');
+  assert.deepEqual(ctx.controller.metrics(), { attempt: 1, limit: 3, moves: 0, timeMs: 0, penaltyMs: 0 });
+  for (const [stage, length] of [4, 6, 8].entries()) {
+    if (stage > 0) ctx.tick();
+    const keys = ctx.presentation(length);
+    assert.equal(ctx.controller.metrics().timeMs, ctx.timestamp - 3000);
+    for (const key of keys) {
+      ctx.advance(100);
+      ctx.controller.select(key);
+    }
+    assert.equal(ctx.controller.metrics().moves, [4, 10, 18][stage]);
+  }
+  const final = ctx.controller.metrics();
+  assert.equal(final.timeMs, ctx.timestamp - 3000);
+  ctx.advance(100000);
+  assert.deepEqual(ctx.controller.metrics(), final);
+  assert.equal(ctx.timers.size, 0);
+  assert.equal((await ctx.controller.prepare('flash')).reason, 'completed');
+  ctx.controller.dispose();
 });

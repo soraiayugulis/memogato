@@ -67,12 +67,16 @@ test('D-02: the package does not contain test or tooling files', () => {
   assert.ok(jsFiles.every(file => !/fixtures/.test(file)), 'no fixtures allowed in src/');
 });
 
-test('D-03: image sources referenced by the code exist in the package', () => {
+test('D-03: image sources referenced by JavaScript and CSS exist in the package', () => {
   const sources = [];
   for (const file of listJs(join(WWW, 'src'))) {
     for (const match of readFileSync(file, 'utf8').matchAll(/['"`](img\/[^'"`$]+)['"`]/g)) {
       sources.push(match[1]);
     }
+  }
+  const css = readFileSync(join(WWW, 'styles.css'), 'utf8');
+  for (const match of css.matchAll(/url\(["']?(img\/[^"')]+)["']?\)/g)) {
+    sources.push(match[1]);
   }
   assert.ok(sources.length > 0, 'no image references found');
   for (const source of sources) {

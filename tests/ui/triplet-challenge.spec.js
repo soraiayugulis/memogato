@@ -19,7 +19,7 @@ async function openTripletInstructions(page) {
 
 async function startTriplet(page) {
   await openTripletInstructions(page);
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
   await expect(cards(page)).toHaveCount(18);
   await expect(controls(page)).toBeVisible();
 }
@@ -36,17 +36,16 @@ async function finishTriplet(page, groups) {
 
 test('FAB shows triplet as the challenge of the day via override', async ({ page }) => {
   await page.goto('/index.html?challenge=triplet');
-  await expect(fab(page)).toBeEnabled();
-  await expect(fab(page)).toHaveText('desafio trinca');
+  await expect(fab(page)).toBeVisible();
+  await expect(fab(page)).toHaveAccessibleName('desafio trinca');
 });
 
 test('triplet instructions show both topics and cancelling does not start a round', async ({ page }) => {
   await openTripletInstructions(page);
   const instructions = page.locator('.modal-challenge-instructions');
   await expect(instructions).toBeVisible();
-  await expect(instructions).toContainText('Encontre as 3 cartas iguais de cada grupo');
-  await expect(instructions).toContainText('O grupo só é avaliado na terceira carta');
-  await instructions.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(instructions.locator('.modal-body > p')).toHaveText('dois é bom, mas três é ainda mais!');
+  await instructions.getByRole('button', { name: 'voltar', exact: true }).click();
   await expect(startModal(page)).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -128,23 +127,23 @@ test('giving up keeps the day available', async ({ page }) => {
   await controls(page).getByRole('button', { name: 'desistir' }).click();
   await confirmAction(page, 'desistir').click();
   await expect(startModal(page)).toBeVisible();
-  await expect(fab(page)).toBeEnabled();
-  await expect(fab(page)).toHaveText('desafio trinca');
+  await expect(fab(page)).toBeVisible();
+  await expect(fab(page)).toHaveAccessibleName('desafio trinca');
 });
 
-test('win writes challengeId triplet, shows summary and disables the FAB', async ({ page }) => {
+test('win writes challengeId triplet, shows summary and hides the entry', async ({ page }) => {
   await page.clock.install();
   await startTriplet(page);
   await finishTriplet(page, await pairGroups(page));
 
   const body = await resultModal(page).locator('.modal-body').textContent();
-  expect(body).toContain('6 tentativas');
+  expect(body).toContain('movimentos');
   expect(body).toMatch(/\d{2}:\d{2}/);
 
   await resultModal(page).getByRole('button', { name: 'voltar' }).click();
   await expect(startModal(page)).toBeVisible();
-  await expect(fab(page)).toBeDisabled();
-  await expect(fab(page)).toHaveText('concluído hoje');
+  await expect(fab(page)).toBeHidden();
+  await expect(fab(page)).toHaveText('');
 
   const daily = await page.evaluate(() => {
     const d = new Date();
@@ -166,9 +165,9 @@ test('clear-daily=1 clears the day completion for tests', async ({ page }) => {
     localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { [key]: { challengeId: 'triplet', ruleVersion: 1 } } }));
   })()`);
   await page.goto('/index.html?challenge=triplet');
-  await expect(fab(page)).toBeDisabled();
+  await expect(fab(page)).toBeHidden();
   await page.goto('/index.html?challenge=triplet&clear-daily=1');
-  await expect(fab(page)).toBeEnabled();
+  await expect(fab(page)).toBeVisible();
 });
 
 test('dev=1 shows five challenges with four alternative buttons', async ({ page }) => {
@@ -176,8 +175,10 @@ test('dev=1 shows five challenges with four alternative buttons', async ({ page 
   const altFab = startModal(page).locator('.challenge-fab--alt');
   await expect(altFab).toHaveCount(4);
   for (const button of await altFab.all()) await expect(button).toBeEnabled();
-  expect((await startModal(page).locator('.challenge-fab').allTextContents()).sort())
-    .toEqual(['desafio eco', 'desafio escuridão', 'desafio flash', 'desafio ordem', 'desafio trinca']);
+  await expect(startModal(page).locator('.challenge-fab')).toHaveCount(5);
+  for (const name of ['desafio eco', 'desafio escuridão', 'desafio flash', 'desafio sequência', 'desafio trinca']) {
+    await expect(startModal(page).getByRole('button', { name, exact: true })).toBeVisible();
+  }
 });
 
 test('no sequence HUD or residual theme during triplet', async ({ page }) => {

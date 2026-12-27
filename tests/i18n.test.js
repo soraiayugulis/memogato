@@ -2,27 +2,29 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createI18n, LOCALES } from '../src/i18n/i18n.js';
 
-test('SEQ-AC-18: sequence texts are translated and interpolate without missing keys', () => {
-  const keys = ['back', 'attempt', 'violation', 'lastAttempt', 'exhausted',
-    'success', 'failure', 'storageError', 'restartError', 'dayChanged', 'notSaved', 'again', 'saveAgain',
-    'playTime', 'penalties', 'totalTime', 'moves', 'movesValue', 'timeValue', 'targets', 'target.pending',
-    'target.fulfilled', 'target.violated', 'target.next', 'targetLabel', 'cardHidden', 'cardFound'];
+test('daily result and sequence target labels are translated without missing keys', () => {
+  const keys = ['targets', 'target.pending', 'target.fulfilled', 'target.violated', 'target.next',
+    'targetLabel', 'cardHidden', 'cardFound'];
   for (const locale of LOCALES) {
     const { t } = createI18n(locale);
     const warnings = captureWarn(() => {
-      for (const suffix of keys) {
-        const key = `sequence.${suffix}`;
+      for (const key of [...keys.map(suffix => `sequence.${suffix}`),
+        'challenge.result.title', 'challenge.result.failure', 'challenge.result.playTime',
+        'challenge.result.moves', 'challenge.result.penalties', 'challenge.result.scoreTime',
+        'challenge.result.time', 'challenge.result.notSaved', 'sequence.again']) {
         const text = t(key, { n: 3, duration: '01:23', position: 1, name: 'A', status: 'pending' });
         assert.notEqual(text, key);
         assert.doesNotMatch(text, /\{\w+\}/);
-        if (locale === 'en') assert.notEqual(text, createI18n('pt-BR').t(key));
+        if (locale === 'en' && key !== 'challenge.result.notSaved' && key !== 'sequence.again') {
+          assert.notEqual(text, createI18n('pt-BR').t(key));
+        }
       }
     });
     assert.deepEqual(warnings, []);
   }
 });
 
-test('flash entry warns about interruption and translates each runtime phase', () => {
+test('Flash instructions use approved literal copy and runtime phases remain translated', () => {
   for (const locale of LOCALES) {
     const { t } = createI18n(locale);
     const warnings = captureWarn(() => {
@@ -33,8 +35,9 @@ test('flash entry warns about interruption and translates each runtime phase', (
         assert.notEqual(text, key);
         assert.doesNotMatch(text, /\{\w+\}/);
       }
-      const instructions = t('challenge.instructions.flash');
-      assert.match(instructions, locale === 'en' ? /leaving|switching/i : /sair|trocar/i);
+      assert.equal(t('challenge.instructions.flash'), locale === 'en'
+        ? 'a genius cat! follow the flash order!'
+        : 'um genius de gatos! siga a ordem de selecao!');
       for (const phase of ['presenting', 'awaiting-input', 'stage-break', 'completed', 'failed', 'cancelled']) {
         const key = `flash.phase.${phase}`;
         assert.notEqual(t(key), key);
@@ -44,14 +47,29 @@ test('flash entry warns about interruption and translates each runtime phase', (
   }
 });
 
-test('shared instructions have short, translated texts for each challenge', () => {
+test('daily instructions use the approved single-paragraph copy in both locales', () => {
+  const expected = {
+    'pt-BR': [
+      'encontre os pares, mas esteja atento, as cartas gostam de mudar de lugar...',
+      'luzes apagadas! encontre os pares nessa escuridão!',
+      'qualquer par é aceito, se a sequência for seguida corretamente. tenha cuidado, pares fora da ordem causam penalidade no tempo de jogo',
+      'dois é bom, mas três é ainda mais!'
+    ],
+    en: [
+      'find the pairs, but be aware, the cards like to change their places...',
+      'lights out! find the pairs in this darkness!',
+      'any match is accepted, if the sequence is followed correctly. be careful, matches out of order cause game time penalties',
+      'two is good, but three is even better!'
+    ]
+  };
   for (const locale of LOCALES) {
     const { t } = createI18n(locale);
     const warnings = captureWarn(() => {
-      for (const id of ['eco', 'darkness', 'sequence']) {
+      for (const [index, id] of ['eco', 'darkness', 'sequence', 'triplet'].entries()) {
         const text = t(`challenge.instructions.${id}`);
         assert.ok(text.length < 280);
-        assert.equal(text.split('\n').length, { eco: 2, darkness: 1, sequence: 3 }[id]);
+        assert.equal(text, expected[locale][index]);
+        assert.equal(text.split('\n').length, 1);
         assert.doesNotMatch(text, /challenge\.instructions|\{\w+\}/);
         const title = t('challenge.instructions.title', { name: t(`challenge.name.${id}`) });
         assert.ok(title.includes(t(`challenge.name.${id}`)));

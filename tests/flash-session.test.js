@@ -110,7 +110,7 @@ test('FLA-AC-08: three stages win once and duration includes presentation and st
       assert.equal(event.type, 'victory');
       assert.deepEqual(event.result, {
         challengeId: 'flash', ruleVersion: 1, status: 'completed', stagesCompleted: 3,
-        stepsCompletedInStage: 0, durationMs: 3600
+        stepsCompletedInStage: 0, durationMs: 3600, moves: 18
       });
     }
   }
@@ -169,4 +169,63 @@ test('snapshots and terminal results cannot mutate internal state or disclose fu
   const event = session.input(wrong, 100);
   event.result.status = 'completed';
   assert.equal(session.snapshot().result.status, 'failed');
+});
+
+test('REF-AC-10/11: flash counts accepted input across stages, including terminal error but not rejected input', () => {
+  const session = makeSession();
+  const key = session.snapshot().targets[0].key;
+  session.input(key, 0);
+  assert.equal(session.snapshot().moves, 0);
+  const first = present(session, 4);
+  session.input('unknown', 0);
+  assert.equal(session.snapshot().moves, 0);
+  session.input(first[0], 100);
+  session.input(first[1], 199);
+  assert.equal(session.snapshot().moves, 1);
+  answer(session, first.slice(1), 200);
+  assert.equal(session.snapshot().moves, 4);
+  session.input(key, 1000);
+  assert.equal(session.snapshot().moves, 4);
+  session.beginStage();
+  const second = present(session, 6);
+  const wrong = session.snapshot().targets.find(target => target.key !== second[0]).key;
+  const final = session.input(wrong, 2000);
+  assert.equal(final.type, 'failure');
+  assert.equal(final.result.moves, 5);
+  assert.equal(session.snapshot().moves, 5);
+  final.result.moves = 999;
+  session.input(wrong, 3000);
+  session.snapshot().moves = 999;
+  assert.equal(session.snapshot().result.moves, 5);
+  assert.equal(session.snapshot().moves, 5);
+  assert.equal(makeSession().snapshot().moves, 0);
+});
+
+test('REF-AC-15: flash time starts on the first highlight, grows during presentation and breaks, and freezes on every terminal', () => {
+  let timestamp = 1000;
+  const session = makeSession({ now: () => timestamp });
+  assert.equal(session.snapshot().durationMs, 0);
+  timestamp = 4000;
+  const keys = present(session, 4);
+  timestamp = 5000;
+  assert.equal(session.snapshot().durationMs, 1000);
+  answer(session, keys, 5000);
+  timestamp = 6000;
+  assert.equal(session.snapshot().durationMs, 2000);
+  session.cancel();
+  timestamp = 100000;
+  session.cancel();
+  assert.equal(session.snapshot().durationMs, 2000);
+  assert.equal(session.snapshot().result, null);
+  assert.equal(session.pause, undefined);
+  const failed = makeSession({ now: () => timestamp });
+  const presentation = present(failed, 4);
+  const wrong = failed.snapshot().targets.find(target => target.key !== presentation[0]).key;
+  const result = failed.input(wrong, timestamp + 500).result;
+  timestamp += 10000;
+  assert.equal(failed.snapshot().durationMs, result.durationMs);
+  assert.equal(failed.snapshot(0).durationMs, result.durationMs);
+  const fresh = makeSession({ now: () => 1000 });
+  fresh.presentStep(0);
+  assert.equal(fresh.snapshot(0).durationMs, 0);
 });

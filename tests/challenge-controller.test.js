@@ -122,14 +122,14 @@ function mismatchPair(session) {
   return [first.key, other.key];
 }
 
-test('mount applies grid, darkness theme and hides the notice', () => {
+test('mount applies grid and darkness theme without a notice callback', () => {
   const ctx = makeCtx('darkness');
   const mounted = mount(ctx);
   assert.deepEqual(ctx.boardView.calls[0], ['mount', 3, 4, 12]);
   assert.ok(ctx.body.classList.contains('theme-darkness'));
   assert.ok(!ctx.body.classList.contains('theme-sequence'));
   assert.equal(mounted.focusKey, null);
-  assert.equal(ctx.events.hideNotice, 1);
+  assert.equal(ctx.events.hideNotice, 0);
 });
 
 test('mount enables keyboard affordances and returns the first key for sequence', () => {
@@ -205,7 +205,7 @@ test('victory finishes once with the session result', () => {
   assert.equal(ctx.events.finish.length, 1);
 });
 
-test('sequence violation surfaces a notice and marks cards unselectable', () => {
+test('sequence violation marks cards unselectable without a redundant notice', () => {
   const hud = { render() {}, reset() {} };
   const ctx = makeCtx('sequence', { sequenceHud: hud });
   mount(ctx, 1);
@@ -214,7 +214,9 @@ test('sequence violation surfaces a notice and marks cards unselectable', () => 
   const keys = snapshot.cards.filter(card => card.pairId === wrongTarget.pairId).map(card => card.key);
   ctx.controller.select(keys[0]);
   ctx.controller.select(keys[1]);
-  assert.ok(ctx.events.notice.includes('sequence.violation'));
+  assert.deepEqual(ctx.events.notice, []);
+  assert.equal(ctx.session.snapshot().violations, 1);
+  assert.equal(ctx.session.snapshot().penaltyMs, 20000);
   const matched = ctx.boardView.getElement(keys[0]);
   assert.equal(matched.tabIndex, -1);
   assert.ok(matched.getAttribute('aria-label').startsWith('sequence.cardFound'));
@@ -227,7 +229,7 @@ test('sequence restart denied resumes the session and reports the reason', () =>
   mount(ctx, 3);
   const result = ctx.controller.restart();
   assert.deepEqual(result, { status: 'denied', reason: 'exhausted' });
-  assert.ok(ctx.events.notice.includes('sequence.exhausted'));
+  assert.deepEqual(ctx.events.notice, []);
   assert.deepEqual(ctx.events.denied, ['exhausted']);
 });
 

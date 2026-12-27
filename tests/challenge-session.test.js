@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createChallengeSession } from '../src/challenges/challenge-session.js';
+import { CHALLENGES } from '../src/challenges/definitions.js';
 
 const ECO_CONFIG = Object.freeze({
   id: 'eco',
@@ -477,6 +478,78 @@ test('DARK-AC-03: darkness ignores selection during observation and resolution',
   assert.equal(session.select(third, 300).type, 'ignored');
   assert.equal(session.snapshot().attempts, 1);
 });
+
+for (const id of ['eco', 'darkness', 'sequence', 'triplet']) {
+  test(`REF-AC-09/15: ${id} exposes continuous injected time without starting on read, and freezes on cancellation`, () => {
+    let timestamp = 1000;
+    const session = makeSession({ config: CHALLENGES[id], now: () => timestamp });
+    assert.equal(session.snapshot().durationMs, 0);
+    session.select('unknown');
+    timestamp = 2000;
+    assert.equal(session.snapshot().durationMs, 0);
+    const group = pairsOf(session.snapshot())[0];
+    session.select(group[0]);
+    assert.equal(session.snapshot(0).durationMs, 0);
+    timestamp = 2500;
+    assert.equal(session.snapshot().durationMs, 500);
+    assert.equal(session.snapshot().attempts, 0);
+    session.pause();
+    timestamp = 5000;
+    assert.equal(session.snapshot().durationMs, 500);
+    session.resume();
+    timestamp = 5500;
+    group.slice(1).forEach(key => session.select(key));
+    assert.equal(session.snapshot().attempts, 1);
+    assert.equal(session.snapshot().durationMs, 1000);
+    const copy = session.snapshot();
+    copy.durationMs = -1;
+    assert.equal(session.snapshot().durationMs, 1000);
+    timestamp = 6000;
+    session.pause();
+    session.cancel();
+    timestamp = 100000;
+    session.resume();
+    session.cancel();
+    assert.equal(session.snapshot().durationMs, 1500);
+  });
+
+  test(`REF-AC-09/15: ${id} keeps group evaluations, freezes terminal time and resets a fresh round`, () => {
+    let timestamp = 1000;
+    const session = makeSession({ config: CHALLENGES[id], now: () => timestamp });
+    const initial = session.snapshot();
+    session.select(initial.order[0]);
+    timestamp = 1500;
+    session.restart();
+    assert.equal(session.snapshot().durationMs, 0);
+    assert.equal(session.snapshot().attempts, 0);
+    const groups = pairsOf(initial);
+    const priorities = initial.targets?.map(target => target.pairId) ?? [];
+    groups.sort((a, b) => {
+      const priority = keys => {
+        const index = priorities.indexOf(initial.cards.find(card => card.key === keys[0]).pairId);
+        return index === -1 ? priorities.length : index;
+      };
+      return priority(a) - priority(b);
+    });
+    timestamp = 2000;
+    let final;
+    for (const group of groups) for (const key of group) {
+      final = session.select(key);
+      timestamp += 100;
+    }
+    assert.equal(final.type, 'victory');
+    assert.equal(final.result.attempts, groups.length);
+    assert.equal(final.result.durationMs, (initial.cards.length - 1) * 100);
+    timestamp = 100000;
+    assert.equal(session.snapshot().durationMs, final.result.durationMs);
+    final.result.durationMs = -1;
+    assert.notEqual(session.snapshot().durationMs, -1);
+    assert.equal(session.select(initial.order[0]).type, 'ignored');
+    session.restart();
+    assert.equal(session.snapshot().phase, 'completed');
+  });
+}
+
 
 test('DARK-AC-04: sixth pair emits a single success with challengeId darkness', () => {
   const session = makeEscuridaoSession();
