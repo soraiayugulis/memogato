@@ -203,7 +203,8 @@ body {
 }
 
 .modal-challenge-instructions .modal-panel,
-.modal-confirm .modal-panel {
+.modal-confirm .modal-panel,
+.modal-eco-result .modal-panel {
   background-image:
     linear-gradient(var(--modal-background-wash), var(--modal-background-wash)),
     var(--modal-background-image);
@@ -747,15 +748,41 @@ body:is(.theme-sequence, .theme-flash) {
 }
 
 .challenge-summary {
-  width: 100%;
+  --challenge-summary-column-gap: clamp(64px, 22vw, 88px);
+  display: grid;
+  grid-template-columns: minmax(0, max-content) max-content;
+  column-gap: var(--challenge-summary-column-gap);
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
 }
 
 .challenge-summary > div {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 16px;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  row-gap: 4px;
   padding: 8px 0;
+}
+
+.challenge-summary dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.challenge-summary dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+@supports not (grid-template-columns: subgrid) {
+  .challenge-summary > div {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: var(--challenge-summary-column-gap);
+  }
 }
 
 .challenge-summary-total {
@@ -1408,7 +1435,7 @@ body.theme-flash:not(.daily-game) .memory-game.flash-board {
   }
 
   .challenge-summary > div {
-    gap: 2px 8px;
+    row-gap: 2px;
     padding: 2px 0;
     line-height: 1.1;
   }

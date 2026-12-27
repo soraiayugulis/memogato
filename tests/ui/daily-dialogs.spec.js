@@ -51,6 +51,62 @@ async function showResult(page, result, options = {}) {
   }, { result, options });
 }
 
+async function expectResultUsesSharedBackground(page) {
+  const backgrounds = await page.evaluate(() => {
+    const read = selector => {
+      const panel = document.querySelector(selector).querySelector('.modal-panel');
+      const style = getComputedStyle(panel);
+      return {
+        image: style.backgroundImage,
+        position: style.backgroundPosition,
+        repeat: style.backgroundRepeat,
+        size: style.backgroundSize
+      };
+    };
+    return {
+      instructions: read('.modal-challenge-instructions'),
+      result: read('.modal-eco-result')
+    };
+  });
+  expect(backgrounds.result).toEqual(backgrounds.instructions);
+  expect(backgrounds.result.image).toContain('modal-background.png');
+  expect(backgrounds.result.image).toContain('0.88');
+}
+
+async function expectAlignedSummary(modal) {
+  const layout = await modal.locator('.challenge-summary').evaluate(summary => {
+    const rect = element => {
+      const { x, right, y, width, height } = element.getBoundingClientRect();
+      return { x, right, y, width, height };
+    };
+    const rows = [...summary.children].map(row => ({
+      label: rect(row.querySelector('dt')),
+      value: rect(row.querySelector('dd'))
+    }));
+    const summaryRect = rect(summary);
+    const panelRect = rect(summary.closest('.modal-panel'));
+    return {
+      summaryCenter: summaryRect.x + summaryRect.width / 2,
+      panelCenter: panelRect.x + panelRect.width / 2,
+      summaryWidth: summaryRect.width,
+      panelWidth: panelRect.width,
+      rows: rows.map(row => ({
+        labelLeft: row.label.x,
+        valueRight: row.value.right,
+        gap: row.value.x - row.label.right
+      }))
+    };
+  });
+  expect(Math.abs(layout.summaryCenter - layout.panelCenter)).toBeLessThanOrEqual(1);
+  expect(layout.panelWidth - layout.summaryWidth).toBeGreaterThanOrEqual(32);
+  expect(new Set(layout.rows.map(row => Math.round(row.labelLeft))).size).toBe(1);
+  expect(new Set(layout.rows.map(row => Math.round(row.valueRight))).size).toBe(1);
+  for (const row of layout.rows) {
+    expect(row.gap).toBeGreaterThanOrEqual(64);
+    expect(row.gap).toBeLessThanOrEqual(88);
+  }
+}
+
 for (const [locale, copy] of Object.entries(COPY)) {
   for (const [index, id] of IDS.entries()) {
     test(`REF-AC-07/18: ${locale} ${id} has literal single-paragraph instructions and side-by-side accessible actions`, async ({ page }) => {
@@ -79,6 +135,8 @@ for (const [locale, copy] of Object.entries(COPY)) {
     test(`REF-AC-19/20: ${locale} ${id} victory has approved fields, no empty record slot and only Back`, async ({ page }) => {
       await dialogs(page, locale);
       await showResult(page, { challengeId: id, status: 'completed', durationMs: 41000, attempts: 9, moves: 18, penaltyMs: 0, violations: 0, totalMs: 41000, stagesCompleted: 3 });
+      await expectResultUsesSharedBackground(page);
+      await expectAlignedSummary(resultModal(page));
       await expect(resultModal(page).locator('.modal-title')).toHaveText(copy.victory);
       await expect(resultModal(page).locator('dt')).toHaveText(id === 'flash' ? [copy.play, copy.stages] : [copy.play, copy.moves]);
       await expect(resultModal(page).locator('dd')).toHaveText(id === 'flash' ? ['00:41', '3/3'] : ['00:41', '9']);
@@ -113,6 +171,8 @@ for (const [locale, copy] of Object.entries(COPY)) {
       await dialogs(page, locale);
       const result = { challengeId: id, status: 'failed', durationMs: 5000, attempts: 3, stagesCompleted: 1, stepsCompletedInStage: 2 };
       await showResult(page, result, { canReplay: true });
+      await expectResultUsesSharedBackground(page);
+      await expectAlignedSummary(resultModal(page));
       await expect(resultModal(page).getByRole('button')).toHaveText([copy.back, copy.replay]);
       await showResult(page, result, { canReplay: false });
       await expect(resultModal(page).getByRole('button')).toHaveText([copy.back]);
