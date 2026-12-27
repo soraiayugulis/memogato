@@ -309,17 +309,32 @@ for (const viewport of [
           const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
           return { x, y, width, height, right: x + width, bottom: y + height };
         };
+        const titleStyle = getComputedStyle(document.querySelector('.game-title'));
         return {
           panel: box('.modal-start .modal-panel'),
           title: box('.game-title'),
           entry: box('.daily-entry'),
           viewport: { width: innerWidth, height: innerHeight },
           documentWidth: document.documentElement.scrollWidth,
-          fontSize: parseFloat(getComputedStyle(document.querySelector('.game-title')).fontSize)
+          fontSize: parseFloat(titleStyle.fontSize),
+          titleOpacity: parseFloat(titleStyle.opacity),
+          titleColor: titleStyle.color,
+          titleZIndex: Number(titleStyle.zIndex),
+          overlayZIndex: Number(getComputedStyle(document.querySelector('.modal-start')).zIndex)
         };
       });
       expect(Math.abs(bounds.panel.y + bounds.panel.height / 2 - bounds.viewport.height / 2)).toBeLessThanOrEqual(1);
-      expect(bounds.fontSize).toBeGreaterThan(32 * scale / 100);
+      const minTitleFontSize = viewport.width <= 500
+        ? Math.min(72, viewport.width * 0.2)
+        : scale === 100 ? 60 : 68;
+      expect(bounds.fontSize).toBeGreaterThanOrEqual(minTitleFontSize);
+      expect(bounds.titleOpacity).toBe(1);
+      expect(bounds.titleColor).toBe('rgb(0, 0, 0)');
+      expect(bounds.titleZIndex).toBeGreaterThan(bounds.overlayZIndex);
+      const minTitleTop = viewport.height <= 500
+        ? viewport.width <= 500 ? 14 : 6
+        : viewport.width <= 500 && viewport.height <= 650 ? 60 : 70;
+      expect(bounds.title.y).toBeGreaterThanOrEqual(minTitleTop);
       expect(bounds.title.bottom, JSON.stringify(bounds)).toBeLessThanOrEqual(bounds.panel.y);
       expect(bounds.title.right).toBeLessThanOrEqual(bounds.viewport.width);
       expect(bounds.title.bottom).toBeLessThan(bounds.entry.y);
