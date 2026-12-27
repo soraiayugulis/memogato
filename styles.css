@@ -610,9 +610,7 @@ body:is(.theme-sequence, .theme-flash) {
   text-align: center;
 }
 
-.sequence-hud[hidden],
-.sequence-notice[hidden],
-.sequence-last-attempt[hidden] {
+.sequence-hud[hidden] {
   display: none;
 }
 
@@ -657,21 +655,13 @@ body:is(.theme-sequence, .theme-flash) {
   object-fit: contain;
 }
 
-.sequence-notice,
-.sequence-last-attempt {
-  max-width: 36rem;
-  margin-top: 8px;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
 .theme-sequence .memory-card:focus-visible {
   outline: 3px solid var(--color-black);
   outline-offset: 1px;
 }
 
 .modal-challenge-instructions .modal-panel,
-:is(.modal-sequence-result, .modal-flash-result) .modal-panel {
+.modal-eco-result .modal-panel {
   width: min(36rem, 94vw);
   justify-content: flex-start;
   gap: 16px;
@@ -680,7 +670,7 @@ body:is(.theme-sequence, .theme-flash) {
 }
 
 .modal-challenge-instructions .modal-title,
-:is(.modal-sequence-result, .modal-flash-result) .modal-title {
+.modal-eco-result .modal-title {
   font-size: 1.75rem;
 }
 
@@ -689,12 +679,21 @@ body:is(.theme-sequence, .theme-flash) {
   line-height: 1.45;
 }
 
-.modal-challenge-instructions ul {
-  padding-inline-start: 1.25em;
+.modal-challenge-instructions .modal-actions {
+  flex-direction: row;
 }
 
-.modal-challenge-instructions li + li {
-  margin-top: 0.5em;
+.modal-challenge-instructions .modal-button {
+  flex: 1;
+  background: var(--color-white);
+  border: 2px solid var(--color-black);
+  color: var(--color-black);
+}
+
+.modal-challenge-instructions .modal-button--primary {
+  background: var(--color-black);
+  border: 0;
+  color: var(--color-white);
 }
 
 .challenge-summary {
@@ -777,13 +776,6 @@ body:is(.theme-sequence, .theme-flash) {
 
 @media (prefers-reduced-motion: reduce) {
   .challenge-status-time--penalty { animation: none; }
-}
-
-.flash-last-attempt {
-  margin-top: 8px;
-  font-size: 1rem;
-  line-height: 1.4;
-  text-align: center;
 }
 
 .flash-phase {

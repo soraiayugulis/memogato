@@ -68,7 +68,7 @@ async function saved(page) {
 }
 
 for (const [index, [id, name]] of [
-  ['eco', 'eco'], ['darkness', 'escuridão'], ['sequence', 'ordem'], ['triplet', 'trinca'], ['flash', 'flash']
+  ['eco', 'eco'], ['darkness', 'escuridão'], ['sequence', 'sequência'], ['triplet', 'trinca'], ['flash', 'flash']
 ].entries()) {
   test(`AB-01/02/03: initial album preserves ranking isolation and secrecy on the ${id} day`, async ({ page }) => {
     await setup(page, { day: 22 + index, rankings: { easy: [], medium: [], hard: [{ date: DATE, attempts: 12, durationMs: 6000 }] } });

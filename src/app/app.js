@@ -55,11 +55,10 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   let midnightGeneration = 0;
   let pendingChallenge = null;
   let pendingChallengeResult = null;
-  const unsavedResults = new Map();
 
   const sequenceHud = createSequenceHud({ t });
   const statusView = createChallengeStatusView({ t });
-  board.before(sequenceHud.root, statusView.root, sequenceHud.lastAttemptNotice, sequenceHud.notice);
+  board.before(sequenceHud.root, statusView.root);
 
   const manager = createModalManager();
   const controls = document.createElement('div');
@@ -132,8 +131,6 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
       goToStart();
     },
     onFinish: finishChallenge,
-    onNotice: text => sequenceHud.showNotice(text),
-    onHideNotice: () => sequenceHud.hideNotice(),
     onRestarted: () => {
       updateChallengeControls();
       manager.showOnly(null);
@@ -180,19 +177,6 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
       name: t('challenge.fab.available', { name: t(`challenge.name.${offeredId}`) }),
       key: `${dateKey}:${offeredId}`
     });
-    pendingSaveActions.replaceChildren(...[...unsavedResults.values()].map(context => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'modal-button';
-      button.textContent = t('sequence.saveAgain');
-      button.addEventListener('click', () => {
-        pendingChallengeResult = context;
-        renderChallengeResult();
-        setView(VIEW.CHALLENGE_RESULT);
-        manager.showOnly(challengeResultModal, challengeResultModal.actionButtons[2]);
-      });
-      return button;
-    }));
     const alternateIds = CHALLENGE_IDS.filter(id => id !== offeredId);
     alternateFabs.forEach((button, index) => {
       const altId = alternateIds[index];
@@ -341,9 +325,6 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   notice.setAttribute('role', 'status');
   notice.hidden = true;
   startModal.body.appendChild(notice);
-  const pendingSaveActions = document.createElement('div');
-  pendingSaveActions.className = 'sequence-pending-saves';
-  startModal.body.appendChild(pendingSaveActions);
 
   const dailyEntry = createDailyEntryView({ onActivate: () => {
     if (view === VIEW.START) enterChallenge(daily.offeredChallengeId());
@@ -377,8 +358,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     onResultReplay: () => {
       if (view !== VIEW.CHALLENGE_RESULT || pendingChallengeResult?.result.status !== 'failed') return;
       enterChallenge(pendingChallengeResult.result.challengeId);
-    },
-    onResultSaveAgain: retryChallengeSave
+    }
   });
   const { instructionsModal, resultModal: challengeResultModal } = challengeDialogs;
   manager.register(instructionsModal);
@@ -416,9 +396,6 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     const status = daily.admissionStatus(daily.currentDateKey(), id);
     restartButton.disabled = !devMode && (['exhausted', 'completed'].includes(status.reason)
       || (id === 'flash' && daily.offeredChallengeId() !== id));
-    const lastAttempt = !devMode && status.used >= limit && status.reason !== 'completed';
-    sequenceHud.setLastAttemptVisible(id === 'sequence' && lastAttempt);
-    flashTargetsView.setLastAttemptVisible(id === 'flash' && lastAttempt);
   }
 
   function renderChallengeResult() {
@@ -427,31 +404,14 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     return challengeDialogs.renderResult({
       result,
       persisted,
-      exhausted: !devMode && status.reason === 'exhausted',
       canReplay: devMode || (daily.offeredChallengeId() === result.challengeId && status.available)
     });
-  }
-
-  function retryChallengeSave() {
-    if (!pendingChallengeResult || pendingChallengeResult.persisted || pendingChallengeResult.result.status !== 'completed') return;
-    pendingChallengeResult.persisted = dailyController.retryComplete(pendingChallengeResult.dateKey).persisted;
-    if (pendingChallengeResult.persisted) {
-      for (const context of unsavedResults.values()) context.persisted = true;
-      unsavedResults.clear();
-    }
-    renderChallengeResult();
-    if (pendingChallengeResult.persisted) challengeResultModal.actionButtons[0].focus();
   }
 
   function finishChallenge(result) {
     const { persisted } = result.status === 'completed'
       ? dailyController.complete(result) : { persisted: true };
-    pendingChallengeResult = { dateKey: dailyController.activeDateKey, result: { ...result }, persisted };
-    if (!persisted && dailyAttemptLimit(result.challengeId) !== null) unsavedResults.set(dailyController.activeDateKey, pendingChallengeResult);
-    if (persisted && result.status === 'completed') {
-      for (const context of unsavedResults.values()) context.persisted = true;
-      unsavedResults.clear();
-    }
+    pendingChallengeResult = { result: { ...result }, persisted };
     const focusTarget = renderChallengeResult();
     setView(VIEW.CHALLENGE_RESULT);
     manager.showOnly(challengeResultModal, focusTarget);
@@ -543,7 +503,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   window.addEventListener('pagehide', handlePageHide);
   window.addEventListener('pageshow', handleWindowFocus);
 
-  const createdNodes = [controls, sequenceHud.root, sequenceHud.lastAttemptNotice, sequenceHud.notice];
+  const createdNodes = [controls, sequenceHud.root];
   const registeredModals = [confirmModal, startModal, instructionsModal, challengeResultModal, levelModal, records.modal, achievementsUi.achievementsModal, achievementsUi.victoryModal];
   const overlays = registeredModals.map(modal => modal.overlay);
   alternateFabs.forEach(button => createdNodes.push(button));

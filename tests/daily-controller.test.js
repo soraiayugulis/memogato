@@ -72,7 +72,6 @@ function makeDaily(overrides = {}) {
       calls.push(['complete', dateKey, challengeId]);
       return { persisted: state.persisted };
     },
-    retryComplete: () => ({ persisted: true })
   };
 }
 

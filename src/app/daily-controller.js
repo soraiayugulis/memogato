@@ -24,8 +24,6 @@ export function createDailyController({
   onAdmissionError = null,
   onLoadFailed = null,
   onFinish = null,
-  onNotice = null,
-  onHideNotice = null,
   onRestarted = null,
   onRestartDenied = null
 } = {}) {
@@ -91,7 +89,6 @@ export function createDailyController({
     if (disposed) return { status: 'cancelled' };
     const deny = reason => {
       if (replacing) {
-        onNotice?.(t(reason === 'exhausted' ? 'sequence.exhausted' : 'sequence.restartError'));
         onRestartDenied?.(reason);
       } else onAdmissionError?.(reason);
       return { status: 'denied', reason };
@@ -174,8 +171,6 @@ export function createDailyController({
         stopStatus();
         onFinish?.(result);
       },
-      onNotice,
-      onHideNotice,
       onRestarted: used => {
         if (active?.controller !== controller) return;
         active.attempt = used;
@@ -238,10 +233,6 @@ export function createDailyController({
     return daily.complete(active.dateKey, result.challengeId);
   }
 
-  function retryComplete(dateKey) {
-    return daily.retryComplete(dateKey);
-  }
-
   function getElement(key) {
     return active?.view.getElement(key);
   }
@@ -266,7 +257,7 @@ export function createDailyController({
   }
 
   return {
-    prepare, select, restart, pause, resume, cancel, complete, retryComplete, getElement, metrics, dispose,
+    prepare, select, restart, pause, resume, cancel, complete, getElement, metrics, dispose,
     get activeChallengeId() { return active?.challengeId ?? null; },
     get activeDateKey() { return active?.dateKey ?? null; },
     get preparingChallengeId() { return preparingChallengeId; }

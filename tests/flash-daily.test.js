@@ -200,7 +200,7 @@ test('victory during restart preload invalidates replacement without another cha
   ctx.controller.dispose();
 });
 
-test('flash success stays blocked in memory until a free retry persists the original day', () => {
+test('flash success stays blocked in memory without a free retry or refunded attempt', () => {
   const ctx = context();
   ctx.daily.consumeAttempt('2026-12-25', 'flash', 'request');
   ctx.failWrites(true);
@@ -208,9 +208,10 @@ test('flash success stays blocked in memory until a free retry persists the orig
   assert.equal(ctx.daily.admissionStatus('2026-12-25', 'flash').reason, 'completed');
   ctx.setDate(new Date(2026, 11, 26));
   ctx.failWrites(false);
-  assert.equal(ctx.daily.retryComplete('2026-12-25').persisted, true);
+  assert.equal(ctx.daily.complete('2026-12-25', 'flash').persisted, false);
+  assert.equal(ctx.daily.retryComplete, undefined);
   assert.equal(JSON.parse(ctx.records.get(DAILY_ATTEMPTS_STORAGE_KEY)).attempts['2026-12-25'].used, 1);
-  assert.equal(JSON.parse(ctx.records.get(DAILY_STORAGE_KEY)).completions['2026-12-26'], undefined);
+  assert.equal(ctx.records.has(DAILY_STORAGE_KEY), false);
 });
 
 test('FLA-AC-19: active completion keeps original date; a new admission uses current date', async () => {

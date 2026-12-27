@@ -7,16 +7,6 @@ export function createSequenceHud({ t } = {}) {
   targetList.className = 'sequence-targets';
   targetList.setAttribute('aria-label', t('sequence.targets'));
 
-  const lastAttemptNotice = document.createElement('p');
-  lastAttemptNotice.className = 'sequence-last-attempt';
-  lastAttemptNotice.hidden = true;
-  lastAttemptNotice.textContent = t('sequence.lastAttempt');
-
-  const notice = document.createElement('p');
-  notice.className = 'sequence-notice';
-  notice.setAttribute('role', 'status');
-  notice.hidden = true;
-
   root.append(targetList);
 
   let targetSignature = '';
@@ -50,24 +40,8 @@ export function createSequenceHud({ t } = {}) {
     }));
   }
 
-  function setLastAttemptVisible(visible) {
-    lastAttemptNotice.hidden = !visible;
-  }
-
-  function showNotice(text) {
-    notice.textContent = text;
-    notice.hidden = false;
-  }
-
-  function hideNotice() {
-    notice.hidden = true;
-    notice.textContent = '';
-  }
-
   function reset() {
     root.hidden = true;
-    lastAttemptNotice.hidden = true;
-    hideNotice();
     targetList.replaceChildren();
     targetSignature = '';
   }
@@ -75,9 +49,7 @@ export function createSequenceHud({ t } = {}) {
   function dispose() {
     reset();
     root.remove();
-    lastAttemptNotice.remove();
-    notice.remove();
   }
 
-  return { root, lastAttemptNotice, notice, render, setLastAttemptVisible, showNotice, hideNotice, reset, dispose };
+  return { root, render, reset, dispose };
 }

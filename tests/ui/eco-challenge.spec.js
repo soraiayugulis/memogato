@@ -25,16 +25,23 @@ for (const locale of ['pt-BR', 'en']) {
         await expect(instructions).toBeVisible();
         await expect(cards(page)).toHaveCount(0);
         await expect(controls(page)).toBeHidden();
-        await expect(instructions.getByRole('dialog')).toHaveAccessibleName(new RegExp(locale === 'en' ? 'challenge' : 'Desafio'));
-        await expect(instructions.locator('.modal-body li')).toHaveCount(topics);
+        await expect(instructions.getByRole('dialog')).toHaveAccessibleName(new RegExp(locale === 'en' ? 'challenge' : 'desafio', 'i'));
+        const copy = {
+          'pt-BR': {
+            eco: 'encontre os pares, mas esteja atento, as cartas gostam de mudar de lugar...',
+            darkness: 'luzes apagadas! encontre os pares nessa escuridão!',
+            sequence: 'qualquer par é aceito, se a sequência for seguida corretamente. tenha cuidado, pares fora da ordem causam penalidade no tempo de jogo'
+          },
+          en: {
+            eco: 'find the pairs, but be aware, the cards like to change their places...',
+            darkness: 'lights out! find the pairs in this darkness!',
+            sequence: 'any match is accepted, if the sequence is followed correctly. be careful, matches out of order cause game time penalties'
+          }
+        }[locale][id];
+        await expect(instructions.locator('.modal-body > p')).toHaveText(copy);
+        await expect(instructions.locator('ul, li')).toHaveCount(0);
         const text = await instructions.locator('.modal-body').innerText();
         expect(text.length).toBeLessThan(280);
-        expect(text).toContain(String(pairs));
-        if (id === 'sequence') {
-          expect(text).toContain('20 s');
-          expect(text).toContain('X');
-          expect(text).toContain(locale === 'en' ? '3 attempts per day.' : '3 tentativas por dia.');
-        }
         expect(await saved()).toEqual(before);
         await expect(begin).toBeFocused();
         await page.keyboard.press('Tab');
@@ -79,13 +86,13 @@ test('dev instructions follow the selected challenge and return focus to the ori
   const instructions = page.locator('.modal-challenge-instructions');
   const eco = startModal(page).getByRole('button', { name: 'desafio eco', exact: true });
   await eco.click();
-  await expect(instructions.getByRole('dialog')).toHaveAccessibleName('Desafio eco');
-  await expect(instructions.locator('.modal-body')).toContainText('trocam de lugar');
+  await expect(instructions.getByRole('dialog')).toHaveAccessibleName('desafio eco');
+  await expect(instructions.locator('.modal-body')).toContainText('cartas gostam de mudar de lugar');
   await instructions.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(eco).toBeFocused();
   await startModal(page).getByRole('button', { name: 'desafio escuridão', exact: true }).click();
-  await expect(instructions.getByRole('dialog')).toHaveAccessibleName('Desafio escuridão');
-  await expect(instructions.locator('.modal-body')).toHaveText('Encontre os 6 pares no tema escuro.');
+  await expect(instructions.getByRole('dialog')).toHaveAccessibleName('desafio escuridão');
+  await expect(instructions.locator('.modal-body > p')).toHaveText('luzes apagadas! encontre os pares nessa escuridão!');
   await instructions.getByRole('button', { name: 'Começar', exact: true }).click();
   await expect(cards(page)).toHaveCount(12);
 });
@@ -296,9 +303,9 @@ test('win writes the day, shows summary and hides the entry; rankings and achiev
   await startEco(page);
   await finishEco(page, await pairGroups(page));
 
-  await expect(resultModal(page).locator('.modal-title')).toHaveText('desafio concluído!');
+  await expect(resultModal(page).locator('.modal-title')).toHaveText('isso foi incrível!');
   const body = await resultModal(page).locator('.modal-body').textContent();
-  expect(body).toContain('9 tentativas');
+  expect(body).toContain('movimentos');
   expect(body).toMatch(/\d{2}:\d{2}/);
 
   await resultModal(page).getByRole('button', { name: 'voltar' }).click();

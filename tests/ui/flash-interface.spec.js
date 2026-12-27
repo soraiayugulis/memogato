@@ -14,7 +14,9 @@ async function startFlash(page, { locale = 'pt-BR', scale = 100, path = '/index.
   await page.addStyleTag({ content: `html { font-size: ${scale}%; }` });
   await fab(page).click();
   const instructions = page.locator('.modal-challenge-instructions');
-  await expect(instructions).toContainText(locale === 'en' ? 'switching apps/tabs' : 'trocar de app/aba');
+  await expect(instructions.locator('.modal-body > p')).toHaveText(
+    locale === 'en' ? 'a genius cat! follow the flash order!' : 'um genius de gatos! siga a ordem de selecao!'
+  );
   await instructions.getByRole('button', { name: locale === 'en' ? 'Start' : 'Começar', exact: true }).click();
   await expect(page.locator('.flash-target')).toHaveCount(5);
 }
@@ -148,30 +150,30 @@ test('failure summary reports completed stages, current progress and duration wi
   await page.clock.runFor(900);
   await failStage(page, 6, 3);
   const summary = resultModal(page).locator('.flash-summary');
-  await expect(summary).toContainText('Etapas concluídas');
-  await expect(summary).toContainText('1 de 3');
-  await expect(summary).toContainText('Etapa 2: 3 de 6');
-  await expect(summary).toContainText('Tempo da tentativa');
-  await expect(resultModal(page).locator('.modal-title')).toContainText('Tentativa encerrada');
+  await expect(summary.locator('dt')).toHaveText(['etapa', 'passos', 'tempo']);
+  await expect(summary.locator('dd').nth(0)).toHaveText('2/3');
+  await expect(summary.locator('dd').nth(1)).toHaveText('3/6');
+  await expect(summary.locator('dd').nth(2)).toHaveText(/\d{2}:\d{2}/);
+  await expect(resultModal(page).locator('.modal-title')).toHaveText('não foi dessa vez...');
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
-  await resultModal(page).getByRole('button', { name: 'Tentar novamente', exact: true }).click();
+  await resultModal(page).getByRole('button', { name: 'tentar novamente', exact: true }).click();
   expect(await used(page)).toBe(1);
   await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
   await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 2/3');
   expect(await used(page)).toBe(2);
 });
 
-test('last-attempt notice follows refreshed daily availability without changing the admitted attempt', async ({ page }) => {
+test('third attempt omits the redundant notice and retains the admitted attempt', async ({ page }) => {
   await page.addInitScript(key => {
     localStorage.setItem(key, JSON.stringify({ version: 1, attempts: {
       '2026-12-26': { challengeId: 'flash', used: 2 }
     } }));
   }, ATTEMPTS_KEY);
   await startFlash(page);
-  await expect(page.locator('.flash-last-attempt')).toBeVisible();
+  await expect(page.locator('.flash-last-attempt')).toHaveCount(0);
   await page.clock.setSystemTime(new Date(2026, 11, 27, 10));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.locator('.flash-last-attempt')).toBeHidden();
+  await expect(page.locator('.flash-last-attempt')).toHaveCount(0);
   await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 3/3');
   await expect(page.locator('.game-controls').getByRole('button', { name: 'reiniciar', exact: true })).toBeEnabled();
   expect(await used(page)).toBe(3);
@@ -180,10 +182,10 @@ test('last-attempt notice follows refreshed daily availability without changing 
 test('victory reports three stages and duration, blocks replay and preserves normal progress', async ({ page }) => {
   await startFlash(page);
   await win(page);
-  await expect(resultModal(page).locator('.modal-title')).toHaveText('Desafio cumprido!');
-  await expect(resultModal(page).locator('.flash-summary')).toContainText('3 de 3');
-  await expect(resultModal(page).locator('.flash-summary')).toContainText('Tempo da tentativa');
-  await expect(resultModal(page).getByRole('button', { name: 'Tentar novamente', exact: true })).toBeHidden();
+  await expect(resultModal(page).locator('.modal-title')).toHaveText('isso foi incrível!');
+  await expect(resultModal(page).locator('.flash-summary dt')).toHaveText(['tempo de jogo', 'etapas']);
+  await expect(resultModal(page).locator('.flash-summary dd').nth(1)).toHaveText('3/3');
+  await expect(resultModal(page).getByRole('button', { name: 'tentar novamente', exact: true })).toBeHidden();
   await expect(resultModal(page)).not.toContainText('undefined');
   expect(await page.evaluate(() => [localStorage.getItem('memogato.rankings'), localStorage.getItem('memogato.progress.v1')]))
     .toEqual([null, null]);
@@ -192,7 +194,7 @@ test('victory reports three stages and duration, blocks replay and preserves nor
   expect(await used(page)).toBe(1);
 });
 
-test('unsaved victory remains accessible on start and retries for the original day without another attempt', async ({ page }) => {
+test('unsaved victory remains final in the session without recovery or another write', async ({ page }) => {
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
     window.failCompletion = true;
@@ -203,18 +205,18 @@ test('unsaved victory remains accessible on start and retries for the original d
   });
   await startFlash(page);
   await win(page);
-  await expect(resultModal(page).locator('.eco-result-warning')).toContainText('esta vitória poderá ser perdida');
+  await expect(resultModal(page).locator('.eco-result-warning')).toContainText('a conclusão vale só nesta sessão');
+  await expect(resultModal(page).getByRole('button')).toHaveText(['voltar']);
   await resultModal(page).getByRole('button', { name: 'voltar', exact: true }).click();
   await expect(fab(page)).toBeHidden();
-  await page.clock.setSystemTime(new Date(2026, 11, 27, 10));
-  await page.locator('.sequence-pending-saves').getByRole('button', { name: 'Salvar novamente', exact: true }).click();
   await page.evaluate(() => { window.failCompletion = false; });
-  await resultModal(page).getByRole('button', { name: 'Salvar novamente', exact: true }).click();
-  const completions = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).completions, DAILY_KEY);
-  expect(completions['2026-12-26']).toEqual({ challengeId: 'flash', ruleVersion: 1 });
-  expect(completions['2026-12-27']).toBeUndefined();
+  await page.locator('.modal-start').getByRole('button', { name: 'meus recordes', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.sequence-pending-saves')).toHaveCount(0);
+  await expect(fab(page)).toBeHidden();
+  expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
   expect(await used(page)).toBe(1);
-  await expect(resultModal(page).locator('.eco-result-warning')).toHaveCount(0);
+  await expect(resultModal(page).locator('.eco-result-warning')).toHaveCount(1);
 });
 
 test('FLA-AC-17: reload restores attempts and victory without resuming a board', async ({ page }) => {
@@ -248,7 +250,7 @@ test('waiting for an hour in the response phase has no timeout or extra consumpt
 for (const { id, name, count } of [
   { id: 'eco', name: 'eco', count: 18 },
   { id: 'darkness', name: 'escuridão', count: 12 },
-  { id: 'sequence', name: 'ordem', count: 18 },
+  { id: 'sequence', name: 'sequência', count: 18 },
   { id: 'triplet', name: 'trinca', count: 18 }
 ]) {
   test(`FLA-AC-21: flash followed by ${id} preserves gameplay, completion and normal progress`, async ({ page }) => {
@@ -294,7 +296,7 @@ test('the built web distribution plays flash without script or asset errors', as
   await startFlash(page, { path: '/www/index.html?challenge=flash' });
   await win(page);
   await page.evaluate(() => document.fonts.ready);
-  await expect(resultModal(page).locator('.flash-summary')).toContainText('3 de 3');
+  await expect(resultModal(page).locator('.flash-summary dd').nth(1)).toHaveText('3/3');
   expect(errors).toEqual([]);
 });
 
@@ -310,7 +312,7 @@ for (const locale of ['pt-BR', 'en']) {
             } }));
           }, { key: ATTEMPTS_KEY });
           await startFlash(page, { locale, scale });
-          await expect(page.locator('.flash-last-attempt')).toBeVisible();
+          await expect(page.locator('.flash-last-attempt')).toHaveCount(0);
           expect(await page.locator('.challenge-status [data-metric="attempts"]').evaluate(element => parseFloat(getComputedStyle(element).fontSize)))
             .toBeGreaterThanOrEqual(16 * scale / 100);
           const boxes = await page.locator('.flash-target').evaluateAll(elements => elements.map(element => {
@@ -338,7 +340,7 @@ for (const locale of ['pt-BR', 'en']) {
           const result = resultModal(page);
           await expect(result.locator('.flash-summary')).toBeVisible();
           await expect(result.locator('.modal-title')).toBeInViewport({ ratio: 1 });
-          await expect(result.getByRole('button', { name: locale === 'en' ? 'Try again' : 'Tentar novamente', exact: true })).toBeHidden();
+          await expect(result.getByRole('button', { name: locale === 'en' ? 'try again' : 'Tentar novamente', exact: true })).toBeHidden();
           expect(await result.locator('.modal-panel').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
           await page.screenshot({ path: testInfo.outputPath('flash-result.png'), fullPage: true });
         });

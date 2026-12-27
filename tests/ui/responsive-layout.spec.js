@@ -20,7 +20,7 @@ const action = (page, name, label) => modal(page, name).getByRole('button', { na
 
 async function prepare(page, scale, challengeId, progress = COMPLETE) {
   await page.clock.install({ time: TIME });
-  await page.clock.pauseAt(TIME);
+  await page.clock.pauseAt(new Date(TIME.getTime() + 1000));
   await page.addInitScript(({ progress, timestamp, challengeId }) => {
     Math.random = () => 0.37;
     if (localStorage.getItem('memogato.progress.v1') === null) localStorage.setItem('memogato.progress.v1', JSON.stringify(progress));
@@ -70,7 +70,7 @@ async function measure(page, name, selector) {
         clientHeight: element.clientHeight, scrollHeight: element.scrollHeight,
         overflowX: getComputedStyle(element).overflowX, overflowY: getComputedStyle(element).overflowY
       }));
-    const essential = [...root.querySelectorAll('.modal-title, .modal-body p, .modal-body li, .modal-button, .challenge-fab, .achievement-card, .records-list tr, [role="tab"], .game-title, .site-footer, .memory-card, .flash-target, .sequence-target, .challenge-status-field, .sequence-last-attempt, .sequence-notice, .flash-last-attempt, .flash-phase')].filter(visible);
+    const essential = [...root.querySelectorAll('.modal-title, .modal-body p, .modal-button, .challenge-fab, .achievement-card, .records-list tr, [role="tab"], .game-title, .site-footer, .memory-card, .flash-target, .sequence-target, .challenge-status-field, .flash-phase')].filter(visible);
     const bounds = essential.map(element => {
       const box = rect(element);
       const clippedBy = [];

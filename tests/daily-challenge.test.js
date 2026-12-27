@@ -75,7 +75,7 @@ test('SEQ-AC-10/11: write failure neither consumes nor deduplicates a request be
   assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'retry').used, 1);
 });
 
-test('SEQ-AC-14/16/20: in-memory success blocks and retry writes the original day after failures', () => {
+test('SEQ-AC-14/16/20: failed persistence blocks in memory without retry or refunded attempt', () => {
   const storage = memoryStorage();
   const set = storage.setItem;
   const progress = makeProgress({ storage });
@@ -83,25 +83,24 @@ test('SEQ-AC-14/16/20: in-memory success blocks and retry writes the original da
   storage.setItem = () => { throw new Error('write'); };
   assert.equal(progress.complete('2026-12-14', 'sequence').persisted, false);
   assert.equal(progress.admissionStatus('2026-12-14', 'sequence').reason, 'completed');
-  assert.equal(progress.retryComplete('2026-12-14').persisted, false);
   storage.setItem = set;
-  assert.equal(progress.retryComplete('2026-12-14').persisted, true);
-  assert.equal(makeProgress({ storage }).isCompleted('2026-12-14'), true);
+  assert.equal(progress.complete('2026-12-14', 'sequence').persisted, false);
+  assert.equal(progress.retryComplete, undefined);
+  assert.equal(makeProgress({ storage }).isCompleted('2026-12-14'), false);
   assert.equal(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts['2026-12-14'].used, 1);
-  assert.deepEqual(JSON.parse(storage.getItem(DAILY_STORAGE_KEY)).completions['2026-12-14'], { challengeId: 'sequence', ruleVersion: 1 });
+  assert.equal(storage.getItem(DAILY_STORAGE_KEY), null);
   assert.equal(progress.admissionStatus('2026-12-15', 'sequence').available, true);
-  assert.equal(progress.retryComplete('2026-12-15').persisted, false);
 });
 
-test('SEQ-AC-16: retry does not overwrite an invalid completion and recovers from a transient read failure', () => {
+test('SEQ-AC-16: failed completion preserves invalid data and is not retried after storage recovers', () => {
   const storage = memoryStorage({ [DAILY_STORAGE_KEY]: '{broken' });
   const progress = makeProgress({ storage });
-  progress.complete('2026-12-14', 'sequence');
-  assert.equal(progress.retryComplete('2026-12-14').persisted, false);
+  assert.equal(progress.complete('2026-12-14', 'sequence').persisted, false);
   assert.equal(storage.getItem(DAILY_STORAGE_KEY), '{broken');
   storage.setItem(DAILY_STORAGE_KEY, validPayload({ '2026-12-10': { challengeId: 'eco', ruleVersion: 1 } }));
-  assert.equal(progress.retryComplete('2026-12-14').persisted, true);
-  assert.deepEqual(Object.keys(JSON.parse(storage.getItem(DAILY_STORAGE_KEY)).completions).sort(), ['2026-12-10', '2026-12-14']);
+  assert.equal(progress.complete('2026-12-14', 'sequence').persisted, false);
+  assert.equal(progress.complete('2026-12-15', 'sequence').persisted, true);
+  assert.deepEqual(Object.keys(JSON.parse(storage.getItem(DAILY_STORAGE_KEY)).completions).sort(), ['2026-12-10', '2026-12-15']);
 });
 
 test('SEQ-AC-20: clear removes completion and consumption only for the current day; dev does not overflow the payload', () => {
@@ -378,17 +377,42 @@ test('challenge=triplet on an already completed day returns completed', () => {
   assert.equal(status.reason, 'completed');
 });
 
-test('triplet retry after midnight writes on the original day', () => {
+test('triplet first completion after midnight writes on the original admitted day', () => {
   const storage = memoryStorage();
-  const set = storage.setItem;
   let date = new Date(2026, 11, 14, 23, 59, 0);
   const progress = createDailyChallengeProgress({ storage, now: () => date });
-  storage.setItem = () => { throw new Error('quota'); };
-  progress.complete('2026-12-14', 'triplet');
-  assert.equal(progress.isCompleted('2026-12-14'), true);
+  const admittedDay = progress.currentDateKey();
   date = new Date(2026, 11, 15, 0, 5, 0);
-  storage.setItem = set;
-  assert.equal(progress.retryComplete('2026-12-14').persisted, true);
+  assert.equal(progress.complete(admittedDay, 'triplet').persisted, true);
+  assert.equal(progress.isCompleted('2026-12-14'), true);
   const saved = JSON.parse(storage._map.get(DAILY_STORAGE_KEY));
   assert.deepEqual(saved.completions, { '2026-12-14': { challengeId: 'triplet', ruleVersion: 1 } });
 });
+
+for (const id of Object.keys(CHALLENGES)) {
+  test(`REF-AC-21: ${id} failed completion is final, idempotent and never retried by a later win`, () => {
+    const storage = memoryStorage();
+    const set = storage.setItem;
+    let fail = true;
+    let writes = 0;
+    storage.setItem = (key, value) => {
+      writes += 1;
+      if (fail) throw new Error('write unavailable');
+      return set(key, value);
+    };
+    const progress = makeProgress({ storage });
+    assert.deepEqual(progress.complete('2026-12-14', id), { persisted: false });
+    fail = false;
+    assert.deepEqual(progress.complete('2026-12-14', id), { persisted: false });
+    assert.equal(writes, 1);
+    assert.equal(progress.admissionStatus('2026-12-14', id).reason, 'completed');
+    assert.equal(progress.retryComplete, undefined);
+    assert.equal(progress.complete('2026-12-15', id).persisted, true);
+    assert.deepEqual(JSON.parse(storage._map.get(DAILY_STORAGE_KEY)).completions, {
+      '2026-12-15': { challengeId: id, ruleVersion: 1 }
+    });
+    progress.clear('2026-12-15');
+    assert.deepEqual(JSON.parse(storage._map.get(DAILY_STORAGE_KEY)).completions, {});
+    assert.equal(progress.isCompleted('2026-12-14'), true);
+  });
+}

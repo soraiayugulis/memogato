@@ -3,10 +3,6 @@ import { createFrontImage, waitForImage } from './card.js';
 export function createFlashTargetsView({ element, t, onSelect, onImageError } = {}) {
   const elementByKey = new Map();
   const keyByElement = new Map();
-  const lastAttempt = document.createElement('p');
-  lastAttempt.className = 'flash-last-attempt';
-  lastAttempt.textContent = t('sequence.lastAttempt');
-  lastAttempt.hidden = true;
   const status = document.createElement('p');
   status.className = 'flash-phase';
   status.setAttribute('role', 'status');
@@ -51,17 +47,16 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
     };
   }
 
-  function mount(prepared, { used = 0, limit = null, bypass = false } = {}) {
+  function mount(prepared) {
     if (disposed) return;
     clear();
-    lastAttempt.hidden = bypass || limit === null || used < limit;
     for (const item of prepared.items) {
       elementByKey.set(item.target.key, item.element);
       keyByElement.set(item.element, item.target.key);
     }
     board.replaceChildren(...prepared.items.map(item => item.element));
     element.classList.add('flash-board');
-    element.replaceChildren(lastAttempt, status, board);
+    element.replaceChildren(status, board);
   }
 
   function render(state) {
@@ -88,10 +83,6 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
     }
   }
 
-  function setLastAttemptVisible(visible) {
-    lastAttempt.hidden = !visible;
-  }
-
   function clear() {
     phase = null;
     for (const button of elementByKey.values()) button.classList.remove('is-highlighted');
@@ -113,5 +104,5 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
     board.removeEventListener('error', handleError, true);
   }
 
-  return { prepare, mount, render, getElement, ensureVisible, setLastAttemptVisible, clear, dispose };
+  return { prepare, mount, render, getElement, ensureVisible, clear, dispose };
 }

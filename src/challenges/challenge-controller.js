@@ -22,8 +22,6 @@ export function createChallengeController({
   recordRestartAttempt = null,
   onStateChange = null,
   onFinish = null,
-  onNotice = null,
-  onHideNotice = null,
   onRestarted = null,
   onRestartDenied = null
 } = {}) {
@@ -78,7 +76,6 @@ export function createChallengeController({
     }
     body?.classList.toggle(DARKNESS_THEME_CLASS, challengeId === 'darkness');
     body?.classList.toggle(SEQUENCE_THEME_CLASS, isSequence);
-    onHideNotice?.();
     renderTargets();
     return { focusKey: isSequence ? initial.order[0] : null };
   }
@@ -140,13 +137,11 @@ export function createChallengeController({
     if (finished) return;
     finished = true;
     clearTimers();
-    onHideNotice?.();
     onFinish?.({ ...result });
   }
 
   function select(key, timestamp) {
     if (finished || disposed) return;
-    const before = isSequence ? session.snapshot(timestamp) : null;
     const outcome = session.select(key, timestamp);
     if (outcome.type === 'ignored') return;
     const element = boardView.getElement(key);
@@ -156,7 +151,6 @@ export function createChallengeController({
       sequenceHud?.render(after);
       const card = after.cards.find(card => card.key === key);
       element?.setAttribute('aria-label', t('card.frontAlt', { letter: card.imageId.split('-').pop().toUpperCase() }));
-      if (after.violations > before.violations) onNotice?.(t('sequence.violation'));
     }
 
     element?.classList.add('flip');
@@ -188,7 +182,6 @@ export function createChallengeController({
       const admission = consumeRestartAttempt();
       if (!admission.admitted) {
         session.resume();
-        onNotice?.(t(admission.reason === 'exhausted' ? 'sequence.exhausted' : 'sequence.restartError'));
         onRestartDenied?.(admission.reason);
         return { status: 'denied', reason: admission.reason };
       }
@@ -209,7 +202,6 @@ export function createChallengeController({
       }
     }
     renderBoard();
-    onHideNotice?.();
     attempt = recordRestartAttempt?.() ?? attempt;
     renderTargets();
     onRestarted?.(attempt);

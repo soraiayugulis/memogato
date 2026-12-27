@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const entry = page => page.locator('.daily-entry');
 const DAILY = 'memogato.daily.v1';
 const ATTEMPTS = 'memogato.daily-attempts.v1';
-const DAYS = [['eco', 'eco'], ['darkness', 'escuridão'], ['sequence', 'ordem'], ['triplet', 'trinca'], ['flash', 'flash']];
+const DAYS = [['eco', 'eco'], ['darkness', 'escuridão'], ['sequence', 'sequência'], ['triplet', 'trinca'], ['flash', 'flash']];
 
 test.use({ timezoneId: 'America/Sao_Paulo' });
 
@@ -205,7 +205,7 @@ test('REF-AC-04/06: hidden-page return revalidates the current offer and consecu
   await page.clock.runFor(86400000);
   await page.evaluate(() => { window.pageHidden = false; document.dispatchEvent(new Event('visibilitychange')); });
   await expect(entry(page)).toBeVisible();
-  await expect(entry(page)).toHaveAccessibleName('desafio ordem');
+  await expect(entry(page)).toHaveAccessibleName('desafio sequência');
   await expect(entry(page)).toHaveAttribute('data-frame', '3');
   expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [DAILY, ATTEMPTS])).toEqual([null, null]);
 });
@@ -215,7 +215,7 @@ test('REF-AC-06: dev keeps four textual alternate buttons and the main animated 
   await page.goto('/index.html?dev=1');
   await expect(entry(page)).toBeVisible();
   await expect(page.locator('.challenge-fab--alt')).toHaveCount(4);
-  await expect(page.locator('.challenge-fab--alt')).toHaveText(['desafio escuridão', 'desafio ordem', 'desafio trinca', 'desafio flash']);
+  await expect(page.locator('.challenge-fab--alt')).toHaveText(['desafio escuridão', 'desafio sequência', 'desafio trinca', 'desafio flash']);
   await expect(entry(page)).toHaveText('');
 });
 

@@ -44,8 +44,7 @@ test('triplet instructions show both topics and cancelling does not start a roun
   await openTripletInstructions(page);
   const instructions = page.locator('.modal-challenge-instructions');
   await expect(instructions).toBeVisible();
-  await expect(instructions).toContainText('Encontre as 3 cartas iguais de cada grupo');
-  await expect(instructions).toContainText('O grupo só é avaliado na terceira carta');
+  await expect(instructions.locator('.modal-body > p')).toHaveText('dois é bom, mas três é ainda mais!');
   await instructions.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(startModal(page)).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
@@ -138,7 +137,7 @@ test('win writes challengeId triplet, shows summary and hides the entry', async 
   await finishTriplet(page, await pairGroups(page));
 
   const body = await resultModal(page).locator('.modal-body').textContent();
-  expect(body).toContain('6 tentativas');
+  expect(body).toContain('movimentos');
   expect(body).toMatch(/\d{2}:\d{2}/);
 
   await resultModal(page).getByRole('button', { name: 'voltar' }).click();
@@ -177,7 +176,7 @@ test('dev=1 shows five challenges with four alternative buttons', async ({ page 
   await expect(altFab).toHaveCount(4);
   for (const button of await altFab.all()) await expect(button).toBeEnabled();
   await expect(startModal(page).locator('.challenge-fab')).toHaveCount(5);
-  for (const name of ['desafio eco', 'desafio escuridão', 'desafio flash', 'desafio ordem', 'desafio trinca']) {
+  for (const name of ['desafio eco', 'desafio escuridão', 'desafio flash', 'desafio sequência', 'desafio trinca']) {
     await expect(startModal(page).getByRole('button', { name, exact: true })).toBeVisible();
   }
 });

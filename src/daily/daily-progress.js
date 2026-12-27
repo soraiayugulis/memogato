@@ -25,6 +25,7 @@ export function isValidDailyAttemptsPayload(payload) {
 
 export function createDailyChallengeProgress({ storage, now = () => new Date(), challengeOverride } = {}) {
   const completions = new Map();
+  const persistedDates = new Set();
   const consumedRequests = new Map();
   let durable = true;
 
@@ -44,6 +45,7 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
     const saved = read(DAILY_STORAGE_KEY, 'completions', isValidDailyPayload);
     if (saved) {
       for (const [dateKey, entry] of Object.entries(saved)) {
+        persistedDates.add(dateKey);
         if (!completions.has(dateKey)) completions.set(dateKey, { ...entry });
       }
     }
@@ -116,39 +118,29 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
     return { ...admitted };
   }
 
-  function persistCompletions() {
-    const saved = readCompletions();
-    if (saved === null) {
-      durable = false;
-      return { persisted: false };
-    }
-    const merged = { ...saved, ...Object.fromEntries(completions) };
-    durable = write(DAILY_STORAGE_KEY, { version: DAILY_VERSION, completions: merged });
-    return { persisted: durable };
-  }
-
   function complete(dateKey, challengeId) {
     validateContext(dateKey, challengeId);
-    if (!completions.has(dateKey)) {
-      const entry = { challengeId, ruleVersion: CHALLENGES[challengeId].ruleVersion };
-      completions.set(dateKey, entry);
-    }
-    return persistCompletions();
-  }
-
-  function retryComplete(dateKey) {
-    if (!completions.has(dateKey)) return { persisted: false };
-    return persistCompletions();
+    if (completions.has(dateKey)) return { persisted: persistedDates.has(dateKey) };
+    const entry = { challengeId, ruleVersion: CHALLENGES[challengeId].ruleVersion };
+    completions.set(dateKey, entry);
+    const saved = readCompletions();
+    const persisted = saved !== null && write(DAILY_STORAGE_KEY, {
+      version: DAILY_VERSION, completions: { ...saved, [dateKey]: entry }
+    });
+    if (persisted) persistedDates.add(dateKey);
+    durable = persisted && [...completions.keys()].every(key => persistedDates.has(key));
+    return { persisted };
   }
 
   function clear(dateKey) {
     if (!isValidDateKey(dateKey)) throw new Error(`memogato: invalid dateKey "${dateKey}"`);
     const saved = readCompletions();
     completions.delete(dateKey);
+    persistedDates.delete(dateKey);
     let persisted = saved !== null;
     if (saved && Object.hasOwn(saved, dateKey)) {
       delete saved[dateKey];
-      persisted = write(DAILY_STORAGE_KEY, { version: DAILY_VERSION, completions: { ...saved, ...Object.fromEntries(completions) } });
+      persisted = write(DAILY_STORAGE_KEY, { version: DAILY_VERSION, completions: saved });
     }
     const attempts = read(DAILY_ATTEMPTS_STORAGE_KEY, 'attempts', isValidDailyAttemptsPayload);
     if (attempts === null) persisted = false;
@@ -170,5 +162,5 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
     };
   }
 
-  return { currentDateKey, offeredChallengeId, isAvailable, isCompleted, admissionStatus, consumeAttempt, complete, retryComplete, clear, snapshot };
+  return { currentDateKey, offeredChallengeId, isAvailable, isCompleted, admissionStatus, consumeAttempt, complete, clear, snapshot };
 }

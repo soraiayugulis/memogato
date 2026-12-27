@@ -112,7 +112,7 @@ test('win writes challengeId darkness, shows summary and restores the light them
   await finishEscuridao(page, await pairGroups(page));
 
   const body = await resultModal(page).locator('.modal-body').textContent();
-  expect(body).toContain('6 tentativas');
+  expect(body).toContain('movimentos');
   expect(body).toMatch(/\d{2}:\d{2}/);
 
   await resultModal(page).getByRole('button', { name: 'voltar' }).click();
@@ -167,7 +167,7 @@ test('dev=1 shows five challenges and allows playing without waiting 24h', async
   await expect(altFab).toHaveCount(4);
   for (const button of await altFab.all()) await expect(button).toBeEnabled();
   await expect(startModal(page).locator('.challenge-fab')).toHaveCount(5);
-  for (const name of ['desafio eco', 'desafio escuridão', 'desafio flash', 'desafio ordem', 'desafio trinca']) {
+  for (const name of ['desafio eco', 'desafio escuridão', 'desafio flash', 'desafio sequência', 'desafio trinca']) {
     await expect(startModal(page).getByRole('button', { name, exact: true })).toBeVisible();
   }
 
