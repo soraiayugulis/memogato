@@ -125,7 +125,7 @@ test('floating controls use the tab border, normal text and opposite corners', a
   expect(quit.y).toBe(restart.y);
 });
 
-for (const [label, title] of [['desistir', 'desistir da partida?'], ['reiniciar', 'recomeçar esta partida?']]) {
+for (const [label, title] of [['desistir', 'tem certeza...? :('], ['reiniciar', 'vamos tentar novamente?']]) {
   test(`GC-11/16: ${label} confirms, isolates cards and cancel restores board and focus`, async ({ page }) => {
     await play(page);
     const cards = page.locator('.memory-card');
@@ -199,7 +199,7 @@ test('GC-15: Escape opens give-up and cancels without reopening', async ({ page 
   await play(page);
   await page.keyboard.press('Escape');
   await expect(confirmation(page)).toBeVisible();
-  await expect(confirmation(page).locator('.modal-title')).toHaveText('desistir da partida?');
+  await expect(confirmation(page).locator('.modal-title')).toHaveText('tem certeza...? :(');
   await expect(confirmAction(page, 'cancelar')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(confirmation(page)).toBeHidden();

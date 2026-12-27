@@ -263,10 +263,6 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
   }
 
   function confirmQuit() {
-    if (dailyController.activeChallengeId === 'flash' && view === VIEW.PLAYING) {
-      goToStart();
-      return;
-    }
     openConfirmation({
       title: t('confirm.quit.title'), confirmLabel: t('confirm.quit.action'),
       onConfirm: () => goToStart(), origin: quitButton
@@ -275,10 +271,6 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
 
   quitButton.addEventListener('click', confirmQuit);
   restartButton.addEventListener('click', () => {
-    if (dailyController.activeChallengeId === 'flash') {
-      if (view === VIEW.PLAYING) restartChallengeRound();
-      return;
-    }
     openConfirmation({
       title: t('confirm.restart.title'), confirmLabel: t('confirm.restart.action'),
       onConfirm: () => {

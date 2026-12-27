@@ -70,7 +70,7 @@ async function measure(page, name, selector) {
         clientHeight: element.clientHeight, scrollHeight: element.scrollHeight,
         overflowX: getComputedStyle(element).overflowX, overflowY: getComputedStyle(element).overflowY
       }));
-    const essential = [...root.querySelectorAll('.modal-title, .modal-body p, .modal-button, .challenge-fab, .achievement-card, .records-list tr, [role="tab"], .game-title, .site-footer, .memory-card, .flash-target, .sequence-target, .challenge-status-field, .flash-phase')].filter(visible);
+    const essential = [...root.querySelectorAll('.modal-title, .modal-body p, .modal-body li, .modal-button, .challenge-fab, .achievement-card, .achievement-name, .achievement-description, .achievement-note, .achievement-warning, .achievement-announcement, .records-list tr, .records-empty, .records-confirm, [role="tab"], .game-title, .site-footer, .memory-card, .flash-target, .sequence-target, .challenge-status-field, .flash-phase')].filter(visible);
     const bounds = essential.map(element => {
       const box = rect(element);
       const clippedBy = [];
@@ -98,8 +98,40 @@ async function measure(page, name, selector) {
     }
     return {
       name, viewport: { width: innerWidth, height: innerHeight }, rootFontSize: getComputedStyle(document.documentElement).fontSize,
-      panel: root.matches('.modal-panel') ? { ...rect(root), maximumHeight: innerHeight * 0.9 } : null,
+      panel: root.matches('.modal-panel') ? {
+        ...rect(root),
+        maximumHeight: innerHeight * 0.9,
+        cssMaximumHeight: getComputedStyle(root).maxHeight
+      } : null,
+      modalBody: root.querySelector('.modal-body') ? {
+        clientHeight: root.querySelector('.modal-body').clientHeight,
+        scrollHeight: root.querySelector('.modal-body').scrollHeight,
+        fontSize: getComputedStyle(root.querySelector('.modal-body')).fontSize,
+        lineHeight: getComputedStyle(root.querySelector('.modal-body')).lineHeight,
+        children: [...root.querySelector('.modal-body').children].map(element => ({
+          element: label(element),
+          box: rect(element),
+          fontSize: getComputedStyle(element).fontSize,
+          lineHeight: getComputedStyle(element).lineHeight,
+          hidden: element.hidden
+        }))
+      } : null,
+      bodyChildren: [...document.body.children].filter(visible).map(element => ({
+        element: label(element),
+        box: rect(element),
+        clientHeight: element.clientHeight,
+        scrollHeight: element.scrollHeight,
+        position: getComputedStyle(element).position
+      })),
+      gameChildren: [...(document.querySelector('.game-container')?.children || [])].filter(visible).map(element => ({
+        element: label(element),
+        box: rect(element),
+        clientHeight: element.clientHeight,
+        scrollHeight: element.scrollHeight,
+        position: getComputedStyle(element).position
+      })),
       focus: label(document.activeElement),
+      windowScroll: { x: scrollX, y: scrollY },
       scrollPositions: containers.map(element => ({ element: label(element), top: element.scrollTop, left: element.scrollLeft })),
       overflow, bounds, overlaps
     };
@@ -118,11 +150,13 @@ async function capture(page, samples, name, selector) {
 async function report(testInfo, samples) {
   const issues = samples.filter(sample => sample.overflow.length || sample.overlaps.length
     || sample.bounds.some(item => item.outsideViewport || item.clippedBy.length)
+    || sample.windowScroll.x !== 0 || sample.windowScroll.y !== 0
+    || sample.scrollPositions.some(position => position.top !== 0 || position.left !== 0)
     || (sample.panel && sample.panel.height > sample.panel.maximumHeight + 1));
-  testInfo.annotations.push({ type: 'layout-diagnostic', description: `${issues.length}/${samples.length} samples have pre-existing layout conflicts; not REF-AC-23 acceptance` });
-  const path = testInfo.outputPath('layout-baseline.json');
+  testInfo.annotations.push({ type: 'layout-acceptance', description: `${issues.length}/${samples.length} samples violate REF-AC-23` });
+  const path = testInfo.outputPath('layout-acceptance.json');
   await writeFile(path, JSON.stringify({
-    test: testInfo.titlePath.join(' > '), purpose: 'Phase 0 diagnostic, not final no-scroll acceptance',
+    test: testInfo.titlePath.join(' > '), purpose: 'REF-AC-23 no-scroll and no-clipping acceptance',
     issues: issues.map(sample => sample.name),
     summary: samples.map(sample => ({
       name: sample.name, overflow: sample.overflow, overlaps: sample.overlaps.length,
@@ -131,7 +165,21 @@ async function report(testInfo, samples) {
     })),
     samples
   }, null, 2));
-  await testInfo.attach('layout-baseline', { path, contentType: 'application/json' });
+  await testInfo.attach('layout-acceptance', { path, contentType: 'application/json' });
+  const issueSummary = issues.map(sample => ({
+    name: sample.name,
+    overflow: sample.overflow.map(item => ({
+      element: item.element,
+      horizontal: item.scrollWidth - item.clientWidth,
+      vertical: item.scrollHeight - item.clientHeight
+    })),
+    overlaps: sample.overlaps,
+    unavailable: sample.bounds.filter(item => item.outsideViewport || item.clippedBy.length)
+      .map(item => ({ element: item.element, outsideViewport: item.outsideViewport, clippedBy: item.clippedBy })),
+    windowScroll: sample.windowScroll,
+    nestedScroll: sample.scrollPositions.filter(position => position.top || position.left)
+  }));
+  expect(issueSummary, `${issues.length}/${samples.length} layout samples violate REF-AC-23`).toEqual([]);
 }
 
 async function selectGroups(page, groups) {
@@ -164,11 +212,11 @@ for (const locale of ['pt-BR', 'en']) {
   for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
     for (const scale of [100, 200]) {
       for (const reducedMotion of ['no-preference', 'reduce']) {
-        test.describe(`layout baseline ${locale} ${viewport.width}x${viewport.height} text ${scale}% motion ${reducedMotion}`, () => {
+        test.describe(`layout acceptance ${locale} ${viewport.width}x${viewport.height} text ${scale}% motion ${reducedMotion}`, () => {
           test.use({ locale, viewport, reducedMotion, timezoneId: 'America/Sao_Paulo' });
           const { t } = createI18n(locale);
 
-          test('diagnostic: locked album', async ({ page }, testInfo) => {
+          test('acceptance: locked album', async ({ page }, testInfo) => {
             const samples = [];
             await prepare(page, scale, undefined, { version: 1, completions: { easy: 0, medium: 0, hard: 0 }, unlockedAt: {} });
             await action(page, 'start', t('start.achievements')).click();
@@ -178,7 +226,7 @@ for (const locale of ['pt-BR', 'en']) {
             await report(testInfo, samples);
           });
 
-          test('diagnostic: global dialogs, full collections and normal games', async ({ page }, testInfo) => {
+          test('acceptance: global dialogs, full collections and normal games', async ({ page }, testInfo) => {
             const samples = [];
             await prepare(page, scale);
             await capture(page, samples, 'start', '.modal-start .modal-panel');
@@ -224,13 +272,19 @@ for (const locale of ['pt-BR', 'en']) {
             await capture(page, samples, 'normal-victory-announcements-write-failure', '.modal-victory .modal-panel');
             await action(page, 'victory', t('nav.back')).click();
             await action(page, 'start', t('start.achievements')).click();
+            const achievementPagination = modal(page, 'achievements').locator('.achievement-pagination');
+            if (await achievementPagination.isVisible()) {
+              for (let index = 0; index < 4; index += 1) {
+                await achievementPagination.getByRole('button', { name: t('pagination.next'), exact: true }).click();
+              }
+            }
             await expect(modal(page, 'achievements').locator('.achievement-warning')).toBeVisible();
             await capture(page, samples, 'album-pending-write', '.modal-achievements .modal-panel');
             await report(testInfo, samples);
           });
 
           for (const challengeId of ['eco', 'darkness', 'sequence', 'triplet', 'flash']) {
-            test(`diagnostic: ${challengeId} instructions, gameplay and result`, async ({ page }, testInfo) => {
+            test(`acceptance: ${challengeId} instructions, gameplay and result`, async ({ page }, testInfo) => {
               const samples = [];
               await prepare(page, scale, challengeId);
               await page.locator('.challenge-fab').click();

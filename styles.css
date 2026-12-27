@@ -23,9 +23,12 @@
   --color-gray-300: #CFCFCF;
   --color-gray-100: #F1F1F1;
   --color-white: #FFFFFF;
+  --modal-background-image: url('img/modal-background.png');
+  --modal-background-wash: rgba(255, 255, 255, .88);
+  --modal-background-tile-width: clamp(14rem, 24vw, 18rem);
   --footer-font-size: clamp(.65rem, 1vw, .8rem);
-  --daily-entry-width: 280px;
-  --daily-entry-height: calc(var(--daily-entry-width) * 624 / 1024);
+  --daily-entry-width: 300px;
+  --daily-entry-height: calc((var(--daily-entry-width) + 12px) * 304 / 744);
   --daily-entry-bottom: calc(28px + 1.4 * var(--footer-font-size) + env(safe-area-inset-bottom, 0px));
   --chrome-height: calc(210px + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
 }
@@ -189,7 +192,7 @@ body {
   width: min(320px, 90vw);
   min-height: min(320px, 80dvh);
   max-height: 90dvh;
-  overflow-y: auto;
+  overflow: visible;
   padding: 24px;
   border: 4px solid var(--color-black);
   border-radius: 8px;
@@ -197,6 +200,36 @@ body {
   color: var(--color-black);
   text-align: center;
   box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+}
+
+.modal-challenge-instructions .modal-panel,
+.modal-confirm .modal-panel {
+  background-image:
+    linear-gradient(var(--modal-background-wash), var(--modal-background-wash)),
+    var(--modal-background-image);
+  background-position: center;
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 100%, var(--modal-background-tile-width) auto;
+}
+
+.modal-confirm .modal-panel {
+  min-height: min(280px, 80dvh);
+  justify-content: center;
+  gap: 24px;
+}
+
+.modal-confirm .modal-title {
+  font-size: clamp(.75rem, 6.9vw, 1.25rem);
+  transform: translateY(-18px);
+  white-space: nowrap;
+}
+
+.modal-confirm .modal-body:empty {
+  display: none;
+}
+
+.modal-confirm .modal-actions {
+  gap: 24px;
 }
 
 .modal-title {
@@ -342,7 +375,7 @@ body {
   border: 2px solid var(--color-gray-300);
   border-radius: 8px;
   background: var(--color-white);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .level-tab {
@@ -486,9 +519,10 @@ body {
 .daily-entry {
   left: auto;
   top: auto;
-  right: calc(12px + env(safe-area-inset-right, 0px));
+  right: env(safe-area-inset-right, 0px);
   bottom: var(--daily-entry-bottom);
-  width: min(var(--daily-entry-width), calc(100vw - 24px));
+  width: min(calc(var(--daily-entry-width) + 12px), calc(100vw - 12px));
+  height: auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -508,15 +542,18 @@ body {
   box-shadow: 0 0 0 6px var(--color-black);
 }
 
-.modal-start:has(.daily-entry:not([hidden])) {
-  padding-bottom: calc(var(--daily-entry-height) + var(--daily-entry-bottom) + 12px);
-}
-
 @media (min-width: 600px) and (max-height: 500px) {
-  .modal-start {
-    --daily-entry-width: min(280px, calc((100vw - min(320px, 90vw)) / 2 - 24px));
+  .modal-panel,
+  .modal-achievements .modal-panel,
+  .modal-records .modal-panel,
+  .modal-start .modal-panel,
+  .modal-victory .modal-panel {
+    padding: 4px 12px;
   }
-  .modal-start:has(.daily-entry:not([hidden])) { padding-bottom: 16px; }
+
+  .modal-start {
+    --daily-entry-width: min(300px, calc((100vw - min(320px, 90vw)) / 2 - 24px));
+  }
 }
 
 .challenge-notice {
@@ -669,14 +706,20 @@ body:is(.theme-sequence, .theme-flash) {
   flex-shrink: 0;
 }
 
+.modal-challenge-instructions .modal-panel {
+  min-height: 0;
+  padding: 24px;
+  gap: 24px;
+}
+
 .modal-challenge-instructions .modal-title,
 .modal-eco-result .modal-title {
   font-size: 1.75rem;
 }
 
 .modal-challenge-instructions .modal-body {
-  text-align: left;
-  line-height: 1.45;
+  text-align: center;
+  line-height: 1.2;
 }
 
 .modal-challenge-instructions .modal-actions {
@@ -730,6 +773,7 @@ body:is(.theme-sequence, .theme-flash) {
 
 .daily-game:not(:is(.theme-sequence, .theme-flash)) .game-container {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   justify-items: center;
   padding: 8px 12px 64px;
@@ -778,6 +822,430 @@ body:is(.theme-sequence, .theme-flash) {
   .challenge-status-time--penalty { animation: none; }
 }
 
+.content-pagination[hidden] {
+  display: none;
+}
+
+.content-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.content-pagination .modal-button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.content-pagination-status {
+  min-width: 5ch;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.achievement-card[hidden],
+.records-list tr[hidden] {
+  display: none;
+}
+
+@media (max-width: 500px), (max-height: 500px) {
+  .modal-panel {
+    width: min(94vw, 640px);
+    min-height: 0;
+    max-height: 90dvh;
+    padding: 12px;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+
+  .modal-title {
+    font-size: 1.75rem;
+    line-height: 1.05;
+  }
+
+  .modal-body {
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .modal-challenge-instructions .modal-panel {
+    min-height: 0;
+    max-height: calc(100dvh - 8px);
+    padding: 16px;
+    gap: 20px;
+  }
+
+  .modal-actions {
+    gap: 8px;
+  }
+
+  .modal-button {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+
+  .modal-start .modal-panel,
+  .modal-achievements .modal-panel,
+  .modal-records .modal-panel {
+    width: min(94vw, 640px);
+  }
+
+  .modal-achievements .modal-title {
+    white-space: normal;
+  }
+
+  .achievement-list {
+    gap: 6px;
+  }
+
+  .achievement-card {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .achievement-name {
+    margin: 0 0 4px;
+    padding: 0;
+  }
+
+  .achievement-note,
+  .achievement-warning {
+    line-height: 1.15;
+  }
+
+  .records-list {
+    width: 100%;
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+  }
+
+  .records-list th,
+  .records-list td {
+    padding: 2px;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-records .modal-panel {
+    gap: 4px;
+  }
+
+  .modal-records .modal-body {
+    gap: 4px;
+  }
+
+  .modal-records .modal-actions {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .modal-records .modal-actions .modal-button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px;
+  }
+
+  .level-tab {
+    min-height: 44px;
+    padding: 4px 2px;
+  }
+}
+
+@media (min-width: 600px) and (max-height: 500px) {
+  .modal-overlay {
+    padding: 8px;
+  }
+
+  .modal-panel,
+  .modal-achievements .modal-panel,
+  .modal-records .modal-panel,
+  .modal-start .modal-panel {
+    width: min(96vw, 640px);
+    padding: 6px 16px;
+    gap: 8px;
+  }
+
+  .modal-start .modal-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .modal-achievements .achievement-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .modal-level .modal-actions-row {
+    gap: 8px;
+  }
+
+  .modal-records .modal-body {
+    display: grid;
+    grid-template-columns: minmax(120px, .6fr) minmax(0, 1.4fr);
+    align-items: start;
+    gap: 8px;
+  }
+
+  .level-tabs {
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .level-tab + .level-tab {
+    border-top: 2px solid var(--color-gray-300);
+    border-left: 0;
+  }
+
+  .records-panel {
+    min-width: 0;
+  }
+
+  .modal-achievements .modal-panel {
+    gap: 4px;
+  }
+
+  .modal-achievements .achievement-list {
+    gap: 4px;
+  }
+
+  .modal-achievements .achievement-card {
+    gap: 6px;
+    padding: 4px;
+  }
+
+  .modal-achievements .achievement-crown {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .modal-achievements .achievement-name {
+    margin: 0 0 2px;
+    line-height: 1;
+  }
+
+  .modal-achievements .achievement-description,
+  .modal-achievements .achievement-note,
+  .modal-achievements .achievement-warning {
+    line-height: 1;
+  }
+
+  .modal-victory .modal-panel {
+    width: min(96vw, 640px);
+    padding: 6px 16px;
+    gap: 4px;
+  }
+
+  .modal-victory .modal-body {
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .modal-victory .achievement-announcement {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 8px;
+    line-height: 1;
+  }
+
+  .modal-victory .achievement-announcement .achievement-crown {
+    grid-row: 1;
+    width: 36px;
+    height: 36px;
+  }
+
+  .modal-victory .achievement-announcement > p {
+    grid-column: 2;
+  }
+
+  .modal-victory .achievement-announcement ul {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+  }
+
+  .modal-victory .achievement-announcement li,
+  .modal-victory .achievement-warning {
+    line-height: 1;
+  }
+
+  .modal-challenge-instructions .modal-actions,
+  .modal-eco-result .modal-actions,
+  .modal-confirm .modal-actions,
+  .modal-records .modal-actions {
+    flex-direction: row;
+  }
+
+  .modal-challenge-instructions .modal-button,
+  .modal-eco-result .modal-button,
+  .modal-confirm .modal-button,
+  .modal-records .modal-button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 8px;
+  }
+
+  .game-header {
+    padding: 4px 8px 0;
+  }
+
+  .game-title {
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .game-container {
+    min-height: 0;
+    padding: 0 8px 72px;
+  }
+
+  body:not(.daily-game) .memory-game {
+    width: min(92vw, calc((100dvh - 190px) * var(--grid-cols, 4) / var(--grid-rows, 3)));
+  }
+
+  .daily-game .memory-card {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .game-controls {
+    bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+    justify-content: center;
+  }
+
+  .game-controls .modal-button {
+    padding: 6px 10px;
+  }
+
+  .site-footer {
+    padding: 3px 8px;
+  }
+
+  body.daily-game:not(:is(.theme-sequence, .theme-flash)) .game-container {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px;
+    padding: 0 8px 72px;
+  }
+
+  .daily-game:not(:is(.theme-sequence, .theme-flash)) .challenge-status {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .daily-game:not(:is(.theme-sequence, .theme-flash)) .memory-game {
+    display: grid;
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-content: center;
+    width: min(100%, calc((100dvh - 190px) * 2));
+    height: auto;
+    aspect-ratio: 2 / 1;
+    max-width: none;
+  }
+
+  body.theme-sequence.daily-game,
+  body.theme-flash.daily-game {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  body.theme-sequence.daily-game .game-container,
+  body.theme-flash.daily-game .game-container {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px 72px;
+  }
+
+  body.theme-sequence.daily-game .game-container {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .theme-sequence.daily-game .sequence-hud {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .theme-sequence.daily-game .sequence-targets {
+    gap: 0;
+  }
+
+  .theme-sequence.daily-game .sequence-target {
+    flex: 1;
+    padding: 0;
+  }
+
+  .theme-sequence.daily-game .sequence-target img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .theme-sequence.daily-game .challenge-status {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+  }
+
+  .theme-sequence.daily-game .memory-game {
+    display: grid;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-content: center;
+    width: min(100%, calc((100dvh - 190px) * 2));
+    height: auto;
+    aspect-ratio: 2 / 1;
+    max-width: none;
+  }
+
+  .theme-sequence.daily-game .game-controls,
+  .theme-flash.daily-game .game-controls {
+    position: fixed;
+    bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .theme-flash.daily-game .challenge-status {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .theme-flash.daily-game .memory-game.flash-board {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    max-width: none;
+  }
+
+  .theme-flash.daily-game .flash-phase {
+    min-height: 0;
+    margin: 0 0 4px;
+  }
+
+  .theme-flash.daily-game .flash-targets {
+    width: min(100%, calc(100dvh - 190px));
+    margin: 0 auto;
+  }
+}
+
 .flash-phase {
   text-align: center;
   line-height: 1.4;
@@ -792,6 +1260,10 @@ body:is(.theme-sequence, .theme-flash) {
   gap: 12px;
   width: min(420px, 100%, max(180px, calc(100dvh - 280px)));
   margin-inline: auto;
+}
+
+body.theme-flash:not(.daily-game) .memory-game.flash-board {
+  display: none;
 }
 
 .flash-target {
@@ -838,4 +1310,543 @@ body:is(.theme-sequence, .theme-flash) {
   .memory-card:not(.flip):active { transform: none; }
   .memory-card.matched { animation: none; }
   .memory-card.eco-swapping { transition: none; }
+}
+
+@media (min-width: 600px) and (max-height: 500px) {
+  body:is(.theme-sequence, .theme-flash) {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  :is(.theme-sequence, .theme-flash) .game-header {
+    padding: 4px 8px 0;
+  }
+
+  :is(.theme-sequence, .theme-flash) .game-title {
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .game-title {
+    font-size: 1.5rem;
+  }
+
+  :is(.theme-sequence, .theme-flash) .game-container {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .game-controls .modal-button {
+    min-height: 44px;
+    padding: 2px 8px;
+    line-height: 1;
+  }
+
+  .game-controls,
+  .theme-sequence.daily-game .game-controls,
+  .theme-flash.daily-game .game-controls {
+    padding: 0;
+    flex-wrap: nowrap;
+  }
+
+  .challenge-status {
+    align-self: start;
+    width: 100%;
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  .modal-eco-result .modal-panel {
+    gap: 12px;
+  }
+
+  .modal-challenge-instructions .modal-body {
+    line-height: 1.1;
+    padding-bottom: .2em;
+  }
+
+  .modal-victory .modal-body {
+    gap: 4px;
+    padding-bottom: .2em;
+  }
+
+  .modal-victory .achievement-announcement {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 8px;
+    line-height: 1;
+  }
+
+  .modal-victory .achievement-announcement .achievement-crown {
+    grid-row: 1;
+    width: 36px;
+    height: 36px;
+  }
+
+  .modal-victory .achievement-announcement > p {
+    grid-column: 2;
+  }
+
+  .modal-victory .achievement-announcement ul {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+  }
+
+  .modal-victory .achievement-announcement li,
+  .modal-victory .achievement-warning {
+    line-height: 1;
+  }
+
+  .challenge-summary > div {
+    gap: 2px 8px;
+    padding: 2px 0;
+    line-height: 1.1;
+  }
+
+  .eco-result-warning {
+    line-height: 1.1;
+  }
+
+  body.daily-game:not(:is(.theme-sequence, .theme-flash)) .game-container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .daily-game:not(:is(.theme-sequence, .theme-flash)) .challenge-status {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .daily-game:not(:is(.theme-sequence, .theme-flash)) .memory-game {
+    display: grid;
+    grid-column: 1;
+    grid-row: 2;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    width: min(calc(100% - 24px), calc((100dvh - 159px) * 4.5));
+    aspect-ratio: 4.5 / 1;
+    height: auto;
+  }
+
+  body.theme-sequence.daily-game .game-container,
+  body.theme-flash.daily-game .game-container {
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-bottom: 72px;
+  }
+
+  .theme-sequence.daily-game .challenge-status,
+  .theme-flash.daily-game .challenge-status {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: stretch;
+  }
+
+  .theme-sequence.daily-game .sequence-hud {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+  }
+
+  .theme-sequence.daily-game .sequence-target img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .theme-sequence.daily-game .memory-game {
+    grid-column: 2;
+    grid-row: 2;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    width: min(100%, calc((100dvh - 235px) * 4.5));
+    height: auto;
+    aspect-ratio: 4.5 / 1;
+  }
+
+  .theme-flash.daily-game .memory-game.flash-board {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+  }
+
+  .theme-flash.daily-game .flash-phase {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .theme-flash.daily-game .flash-targets {
+    grid-column: 2;
+    grid-row: 1;
+    width: min(100%, calc(100dvh - 235px));
+    gap: 4px;
+  }
+
+  :is(.theme-sequence, .theme-flash) .site-footer {
+    margin-top: 0;
+  }
+
+  .modal-challenge-instructions .modal-body {
+    line-height: 1.1;
+  }
+
+  .modal-challenge-instructions .modal-button {
+    min-height: 44px;
+    padding: 2px 8px;
+    line-height: 1;
+  }
+
+  .modal-body {
+    gap: 4px;
+    padding-bottom: .2em;
+  }
+
+  .modal-achievements .modal-body {
+    gap: 0;
+  }
+
+  .modal-victory .modal-body {
+    gap: 0;
+  }
+
+  .modal-victory .modal-panel {
+    gap: 2px;
+  }
+
+  .modal-records .records-list {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .modal-records .records-list th,
+  .modal-records .records-list td {
+    padding: 2px;
+    line-height: 1;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-records .records-list th:first-child,
+  .modal-records .records-list td:first-child {
+    width: 48px;
+  }
+
+  .content-pagination .modal-button {
+    font-size: 1rem;
+  }
+
+  .modal-victory .modal-actions {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .modal-victory .modal-actions .modal-button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 500px) and (min-height: 501px) {
+  .game-header,
+  .daily-game .game-header {
+    padding: 12px 8px 4px;
+  }
+
+  .game-title,
+  :is(.theme-sequence, .theme-flash) .game-title {
+    font-size: 2rem;
+    line-height: 1.1;
+  }
+
+  :is(.theme-sequence, .theme-flash) .game-header {
+    padding: 12px 8px 4px;
+  }
+
+  body:is(.theme-sequence, .theme-flash) {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .game-container,
+  :is(.theme-sequence, .theme-flash) .game-container {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 8px 8px 112px;
+  }
+
+  body:not(.daily-game) .memory-game {
+    width: min(92vw, calc((100dvh - 350px) * var(--grid-cols, 4) / var(--grid-rows, 3)));
+  }
+
+  .daily-game .memory-card {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 4px;
+  }
+
+  .game-controls,
+  .theme-sequence.daily-game .game-controls,
+  .theme-flash.daily-game .game-controls {
+    position: fixed;
+    bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+    justify-content: center;
+    padding: 0;
+    flex-wrap: nowrap;
+  }
+
+  .game-controls .modal-button {
+    min-height: 44px;
+    padding: 2px 8px;
+    line-height: 1;
+  }
+
+  .modal-level .modal-actions-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .modal-level .modal-actions-row .modal-button {
+    min-width: 0;
+    padding: 8px 4px;
+  }
+
+  .modal-challenge-instructions .modal-body {
+    line-height: 1.1;
+    padding-bottom: .2em;
+  }
+
+  .modal-challenge-instructions .modal-button {
+    min-height: 44px;
+    padding: 4px;
+    line-height: 1;
+  }
+
+  .modal-victory .modal-body {
+    gap: 4px;
+    padding-bottom: .2em;
+  }
+
+  .modal-victory .achievement-announcement {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 8px;
+    line-height: 1;
+  }
+
+  .modal-victory .achievement-announcement .achievement-crown {
+    grid-row: 1;
+    width: 36px;
+    height: 36px;
+  }
+
+  .modal-victory .achievement-announcement > p {
+    grid-column: 2;
+  }
+
+  .modal-victory .achievement-announcement ul {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+  }
+
+  .modal-victory .achievement-announcement li,
+  .modal-victory .achievement-warning {
+    line-height: 1;
+  }
+
+  .content-pagination .modal-button {
+    font-size: 1rem;
+  }
+
+  .modal-records .records-list th,
+  .modal-records .records-list td {
+    padding: 1px;
+    line-height: 1;
+    overflow-wrap: anywhere;
+  }
+
+  body.daily-game:not(:is(.theme-sequence, .theme-flash)) .game-container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 12px 112px;
+  }
+
+  .daily-game:not(:is(.theme-sequence, .theme-flash)) .challenge-status {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    width: 100%;
+  }
+
+  .daily-game:not(:is(.theme-sequence, .theme-flash)) .memory-game {
+    display: grid;
+    grid-column: 1;
+    grid-row: 2;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: min(100%, calc((100dvh - 350px) * 1.5));
+    height: auto;
+    aspect-ratio: 2 / 1;
+  }
+
+  .theme-darkness.daily-game .memory-game {
+    width: min(100%, calc((100dvh - 350px) * 3));
+    aspect-ratio: 3 / 1;
+  }
+
+  body.theme-sequence.daily-game .game-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 4px;
+    padding: 8px 12px 112px;
+  }
+
+  .theme-sequence.daily-game .challenge-status {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .theme-sequence.daily-game .sequence-hud {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+  }
+
+  .theme-sequence.daily-game .sequence-targets {
+    gap: 8px;
+  }
+
+  .theme-sequence.daily-game .sequence-target img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .theme-sequence.daily-game .memory-game {
+    display: grid;
+    grid-column: 1;
+    grid-row: 3;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: min(100%, calc((100dvh - 490px) * 2));
+    height: auto;
+    aspect-ratio: 2 / 1;
+  }
+
+  body.theme-flash.daily-game .game-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 12px 112px;
+  }
+
+  .theme-flash.daily-game .challenge-status {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .theme-flash.daily-game .memory-game.flash-board {
+    grid-column: 1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+  }
+
+  .theme-flash.daily-game .flash-phase {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.1;
+  }
+
+  .theme-flash.daily-game .flash-targets {
+    grid-column: 2;
+    grid-row: 1;
+    width: min(100%, 220px);
+    gap: 8px;
+  }
+}
+
+.daily-game .game-controls,
+.theme-sequence.daily-game .game-controls,
+.theme-flash.daily-game .game-controls {
+  justify-content: space-between;
+}
+
+@media (max-width: 500px), (max-height: 500px) {
+  .modal-confirm .modal-panel {
+    min-height: min(240px, 80dvh);
+    padding: 16px;
+    gap: 24px;
+  }
+
+  .modal-confirm .modal-actions {
+    gap: 24px;
+  }
+}
+
+@media (max-width: 340px) {
+  .modal-confirm .modal-title {
+    font-size: clamp(.65rem, 6.5vw, 1rem);
+  }
+}
+
+@media (max-width: 500px) {
+  .modal-start {
+    --daily-entry-width: min(230px, calc(100vw - 24px));
+    --daily-entry-bottom: calc(24.25px + 1.4 * var(--footer-font-size) + env(safe-area-inset-bottom, 0px));
+  }
+
+  body:has(.modal-start:not([hidden])) .game-header {
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  body:has(.modal-start:not([hidden])) .game-title {
+    font-size: clamp(2.002rem, 9.4vw, 2.125rem);
+    line-height: 1.1;
+  }
+}
+
+@media (max-height: 500px) {
+  body:has(.modal-start:not([hidden])) .game-header {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 500px) and (max-height: 500px) {
+  .modal-start .modal-title {
+    font-size: clamp(1.25rem, 7.2vw, 1.5rem);
+    line-height: 1;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 600px) and (max-height: 500px) {
+  .modal-start .modal-panel {
+    min-height: 0;
+  }
+
+  body:has(.modal-start:not([hidden])) .game-title {
+    font-size: clamp(2.002rem, 9.4vw, 2.125rem);
+    line-height: 1;
+  }
 }

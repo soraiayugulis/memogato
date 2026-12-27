@@ -1,14 +1,15 @@
 export const DAILY_ENTRY_CROPS = Object.freeze({
-  allPixels: Object.freeze({ y: 464, height: 624 }),
-  artwork: Object.freeze({ y: 416, height: 304 })
+  allPixels: Object.freeze({ x: 0, y: 464, width: 1024, height: 624 }),
+  artwork: Object.freeze({ x: 280, y: 416, width: 744, height: 304 })
 });
 
 const SOURCES = Array.from({ length: 7 }, (_, index) =>
   new URL(`../../img/daily/daily-yarn-ball-${index}.png`, import.meta.url).href);
 
-export function createDailyEntryFrames({ crop = DAILY_ENTRY_CROPS.allPixels } = {}) {
-  const { y, height } = crop;
-  if (!Number.isInteger(y) || !Number.isInteger(height) || y < 0 || height <= 0 || y + height > 1107) {
+export function createDailyEntryFrames({ crop = DAILY_ENTRY_CROPS.artwork } = {}) {
+  const { x = 0, y, width = 1024, height } = crop;
+  if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(width) || !Number.isInteger(height)
+    || x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > 1024 || y + height > 1107) {
     throw new Error('Invalid daily entry crop');
   }
   const frames = new Map();
@@ -35,9 +36,10 @@ export function createDailyEntryFrames({ crop = DAILY_ENTRY_CROPS.allPixels } = 
         throw new Error('Invalid daily entry frame dimensions');
       }
       const canvas = document.createElement('canvas');
-      canvas.width = 1024;
+      canvas.width = width;
       canvas.height = height;
-      canvas.getContext('2d').drawImage(image, 0, (index === 4 || index === 5 ? 83 : 0) - y);
+      const sourceY = y - (index === 4 || index === 5 ? 83 : 0);
+      canvas.getContext('2d').drawImage(image, x, sourceY, width, height, 0, 0, width, height);
       return canvas;
     })();
     const promise = Promise.race([decoded, cancelled]).then(canvas => {
@@ -69,7 +71,7 @@ export function createDailyEntryFrames({ crop = DAILY_ENTRY_CROPS.allPixels } = 
       await Promise.all(indices.map(load));
       if (disposed) return { status: 'cancelled' };
       indices.forEach(index => published.add(index));
-      return { status: 'ready', width: 1024, height };
+      return { status: 'ready', width, height };
     } catch (error) {
       if (disposed) return { status: 'cancelled' };
       dispose();

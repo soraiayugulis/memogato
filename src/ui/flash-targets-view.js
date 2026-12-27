@@ -76,13 +76,6 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
     return elementByKey.get(key);
   }
 
-  function ensureVisible() {
-    const bounds = board.getBoundingClientRect();
-    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
-      board.scrollIntoView({ block: 'center', behavior: 'instant' });
-    }
-  }
-
   function clear() {
     phase = null;
     for (const button of elementByKey.values()) button.classList.remove('is-highlighted');
@@ -104,5 +97,5 @@ export function createFlashTargetsView({ element, t, onSelect, onImageError } = 
     board.removeEventListener('error', handleError, true);
   }
 
-  return { prepare, mount, render, getElement, ensureVisible, clear, dispose };
+  return { prepare, mount, render, getElement, clear, dispose };
 }

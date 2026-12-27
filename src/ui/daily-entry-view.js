@@ -1,16 +1,19 @@
 import { createDailyEntryFrames } from './daily-entry-frames.js';
 
 export const DAILY_ENTRY_FRAME_INTERVAL_MS = 450;
+export const DAILY_ENTRY_STRETCH_HOLD_MS = 200;
 
 export function createDailyEntryView({
   onActivate,
   frameIntervalMs = DAILY_ENTRY_FRAME_INTERVAL_MS,
+  stretchHoldMs = DAILY_ENTRY_STRETCH_HOLD_MS,
   createFrames = createDailyEntryFrames,
   motionQuery = matchMedia('(prefers-reduced-motion: reduce)'),
-  setInterval: setIntervalFn = setInterval,
-  clearInterval: clearIntervalFn = clearInterval
+  setTimeout: setTimeoutFn = setTimeout,
+  clearTimeout: clearTimeoutFn = clearTimeout
 } = {}) {
-  if (!Number.isFinite(frameIntervalMs) || frameIntervalMs <= 0) throw new Error('Invalid daily entry interval');
+  if (!Number.isFinite(frameIntervalMs) || frameIntervalMs <= 0
+    || !Number.isFinite(stretchHoldMs) || stretchHoldMs < 0) throw new Error('Invalid daily entry timing');
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'challenge-fab daily-entry';
@@ -24,7 +27,7 @@ export function createDailyEntryView({
 
   function stop() {
     generation += 1;
-    if (timer !== null) clearIntervalFn(timer);
+    if (timer !== null) clearTimeoutFn(timer);
     timer = null;
     activeKey = null;
     button.hidden = true;
@@ -81,13 +84,19 @@ export function createDailyEntryView({
       button.hidden = false;
       return true;
     }
-    function publish() {
-      if (!valid() || !showFrame() || staticOnly) return;
-      timer = setIntervalFn(() => {
+    function scheduleNextFrame() {
+      if (!valid() || staticOnly) return;
+      const holdMs = index === 3 ? stretchHoldMs : 0;
+      timer = setTimeoutFn(() => {
+        timer = null;
         if (!valid()) return;
         index = (index + 1) % 7;
-        showFrame();
-      }, frameIntervalMs);
+        if (showFrame()) scheduleNextFrame();
+      }, frameIntervalMs + holdMs);
+    }
+    function publish() {
+      if (!valid() || !showFrame() || staticOnly) return;
+      scheduleNextFrame();
     }
     if (current.ready) publish();
     else current.pending.then(result => {

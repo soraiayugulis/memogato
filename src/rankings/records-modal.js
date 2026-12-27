@@ -3,6 +3,7 @@ import { initialRankingsLevel } from './ranking.js';
 import { formatDuration, formatDate } from '../shared/format.js';
 import { createLevelTabs } from '../ui/level-tabs.js';
 import { createModal } from '../ui/modal.js';
+import { createContentPager } from '../ui/content-pager.js';
 import { createI18n } from '../i18n/i18n.js';
 
 export function createRecordsModal({ storage, i18n = createI18n('pt-BR'), onExit }) {
@@ -12,6 +13,9 @@ export function createRecordsModal({ storage, i18n = createI18n('pt-BR'), onExit
   let recordsTabsEl = null;
   let recordsRankings = { easy: [], medium: [], hard: [] };
   let clearConfirmationOpen = false;
+  let recordsPage = 0;
+  let applyRecordsPaging = () => {};
+  const compactViewport = window.matchMedia('(max-width: 500px), (max-height: 500px)');
 
   function renderLevelPanel(panel, levelId, rounds) {
     panel.textContent = '';
@@ -27,6 +31,7 @@ export function createRecordsModal({ storage, i18n = createI18n('pt-BR'), onExit
 
     const list = document.createElement('table');
     list.className = 'records-list';
+    const rows = [];
 
     const head = document.createElement('thead');
     const headRow = document.createElement('tr');
@@ -65,9 +70,31 @@ export function createRecordsModal({ storage, i18n = createI18n('pt-BR'), onExit
         row.appendChild(cell);
       });
       tableBody.appendChild(row);
+      rows.push(row);
     });
     list.appendChild(tableBody);
-    panel.appendChild(list);
+    const pagination = createContentPager({
+      className: 'records-pagination',
+      label: t('pagination.records'),
+      previousLabel: t('pagination.previous'),
+      nextLabel: t('pagination.next'),
+      formatPage: (current, total) => t('pagination.status', { n: current, total }),
+      onChange: delta => {
+        recordsPage = Math.max(0, Math.min(rows.length - 1, recordsPage + delta));
+        applyRecordsPaging();
+      }
+    });
+    const syncPaging = () => {
+      const paged = compactViewport.matches && rows.length > 1;
+      rows.forEach((row, index) => { row.hidden = paged && index !== recordsPage; });
+      pagination.update(recordsPage + 1, rows.length, paged);
+      if (!paged && pagination.root.contains(document.activeElement)) {
+        (recordsModal.actionButtons[1].getClientRects().length ? recordsModal.actionButtons[1] : recordsTabsEl).focus();
+      }
+    };
+    applyRecordsPaging = syncPaging;
+    panel.append(list, pagination.root);
+    syncPaging();
   }
 
   function renderRankings() {
@@ -94,6 +121,7 @@ export function createRecordsModal({ storage, i18n = createI18n('pt-BR'), onExit
       selected: recordsLevel,
       onChange: levelId => {
         recordsLevel = levelId;
+        recordsPage = 0;
         renderLevelPanel(panel, levelId, recordsRankings[levelId]);
         clearRecordsButton.disabled = recordsRankings[levelId].length === 0;
       }
@@ -167,6 +195,7 @@ export function createRecordsModal({ storage, i18n = createI18n('pt-BR'), onExit
     ]
   });
   const clearRecordsButton = recordsModal.actionButtons[0];
+  compactViewport.addEventListener('change', () => applyRecordsPaging());
 
   return { modal: recordsModal, open: renderRankings };
 }

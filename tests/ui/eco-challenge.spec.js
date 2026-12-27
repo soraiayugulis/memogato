@@ -17,8 +17,8 @@ for (const locale of ['pt-BR', 'en']) {
         await page.goto(`/index.html?challenge=${id}`);
         const button = fab(page);
         const instructions = page.locator('.modal-challenge-instructions');
-        const begin = instructions.getByRole('button', { name: locale === 'en' ? 'Start' : 'Começar', exact: true });
-        const back = instructions.getByRole('button', { name: locale === 'en' ? 'Back' : 'Voltar', exact: true });
+        const begin = instructions.getByRole('button', { name: locale === 'en' ? 'start' : 'começar', exact: true });
+        const back = instructions.getByRole('button', { name: locale === 'en' ? 'back' : 'voltar', exact: true });
         const saved = () => page.evaluate(() => ['memogato.daily.v1', 'memogato.daily-attempts.v1'].map(key => localStorage.getItem(key)));
         const before = await saved();
         await button.click();
@@ -88,12 +88,12 @@ test('dev instructions follow the selected challenge and return focus to the ori
   await eco.click();
   await expect(instructions.getByRole('dialog')).toHaveAccessibleName('desafio eco');
   await expect(instructions.locator('.modal-body')).toContainText('cartas gostam de mudar de lugar');
-  await instructions.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await instructions.getByRole('button', { name: 'voltar', exact: true }).click();
   await expect(eco).toBeFocused();
   await startModal(page).getByRole('button', { name: 'desafio escuridão', exact: true }).click();
   await expect(instructions.getByRole('dialog')).toHaveAccessibleName('desafio escuridão');
   await expect(instructions.locator('.modal-body > p')).toHaveText('luzes apagadas! encontre os pares nessa escuridão!');
-  await instructions.getByRole('button', { name: 'Começar', exact: true }).click();
+  await instructions.getByRole('button', { name: 'começar', exact: true }).click();
   await expect(cards(page)).toHaveCount(12);
 });
 
@@ -108,7 +108,7 @@ test('instructions revalidate offer and completion before preparing the round', 
   const instructions = page.locator('.modal-challenge-instructions');
   await expect(instructions).toBeVisible();
   await page.clock.setFixedTime(new Date(2026, 0, 2, 0, 1));
-  await instructions.getByRole('button', { name: 'Começar', exact: true }).click();
+  await instructions.getByRole('button', { name: 'começar', exact: true }).click();
   await expect(startModal(page)).toBeVisible();
   await expect(startModal(page).locator('.challenge-notice')).toContainText('mudou');
   expect(fronts).toEqual([]);
@@ -116,7 +116,7 @@ test('instructions revalidate offer and completion before preparing the round', 
   await page.evaluate(() => {
     localStorage.setItem('memogato.daily.v1', JSON.stringify({ version: 1, completions: { '2026-01-02': { challengeId: 'darkness', ruleVersion: 1 } } }));
   });
-  await instructions.getByRole('button', { name: 'Começar', exact: true }).click();
+  await instructions.getByRole('button', { name: 'começar', exact: true }).click();
   await expect(fab(page)).toBeHidden();
   await expect(cards(page)).toHaveCount(0);
   expect(fronts).toEqual([]);
@@ -132,7 +132,7 @@ async function startEco(page) {
 }
 
 async function beginChallenge(page) {
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: /^(Começar|Start)$/ }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: /^(começar|start)$/ }).click();
 }
 
 async function finishEco(page, groups) {

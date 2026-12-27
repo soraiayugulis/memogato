@@ -19,7 +19,7 @@ async function openTripletInstructions(page) {
 
 async function startTriplet(page) {
   await openTripletInstructions(page);
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
   await expect(cards(page)).toHaveCount(18);
   await expect(controls(page)).toBeVisible();
 }
@@ -45,7 +45,7 @@ test('triplet instructions show both topics and cancelling does not start a roun
   const instructions = page.locator('.modal-challenge-instructions');
   await expect(instructions).toBeVisible();
   await expect(instructions.locator('.modal-body > p')).toHaveText('dois é bom, mas três é ainda mais!');
-  await instructions.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await instructions.getByRole('button', { name: 'voltar', exact: true }).click();
   await expect(startModal(page)).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
   await page.keyboard.press('Escape');

@@ -7,7 +7,7 @@ const resultModal = page => page.locator('.modal-eco-result');
 const fab = page => page.locator('.modal-start .challenge-fab:not(.challenge-fab--alt)');
 
 async function startFlash(page, { locale = 'pt-BR', scale = 100, path = '/index.html?challenge=flash' } = {}) {
-  const time = new Date(2026, 11, 26, 10);
+  const time = new Date(2026, 11, 31, 10);
   await page.clock.install({ time });
   await page.clock.pauseAt(time);
   await page.goto(path);
@@ -17,7 +17,7 @@ async function startFlash(page, { locale = 'pt-BR', scale = 100, path = '/index.
   await expect(instructions.locator('.modal-body > p')).toHaveText(
     locale === 'en' ? 'a genius cat! follow the flash order!' : 'um genius de gatos! siga a ordem de selecao!'
   );
-  await instructions.getByRole('button', { name: locale === 'en' ? 'Start' : 'Começar', exact: true }).click();
+  await instructions.getByRole('button', { name: locale === 'en' ? 'start' : 'começar', exact: true }).click();
   await expect(page.locator('.flash-target')).toHaveCount(5);
 }
 
@@ -116,7 +116,7 @@ test('Common HUD accumulates accepted moves across stages without counting early
 });
 
 test('instructions cancel without charge and keyboard play keeps focus and filters held keys', async ({ page }) => {
-  const time = new Date(2026, 11, 26, 10);
+  const time = new Date(2026, 11, 31, 10);
   await page.clock.install({ time });
   await page.clock.pauseAt(time);
   await page.goto('/index.html?challenge=flash');
@@ -140,7 +140,10 @@ test('instructions cancel without charge and keyboard play keeps focus and filte
   await page.keyboard.press('Enter');
   await expect(page.locator('.challenge-status [data-metric="moves"]')).toHaveText('movimentos: 2');
   await page.keyboard.press('Escape');
-  await expect(fab(page)).toBeVisible();
+  await expect(page.locator('.modal-confirm .modal-title')).toHaveText('tem certeza...? :(');
+  await page.locator('.modal-confirm').getByRole('button', { name: 'cancelar', exact: true }).click();
+  await expect(page.locator('.flash-target')).toHaveCount(5);
+  await expect(page.locator('.game-controls').getByRole('button', { name: 'desistir', exact: true })).toBeFocused();
   expect(await used(page)).toBe(1);
 });
 
@@ -158,7 +161,7 @@ test('failure summary reports completed stages, current progress and duration wi
   expect(await page.evaluate(key => localStorage.getItem(key), DAILY_KEY)).toBeNull();
   await resultModal(page).getByRole('button', { name: 'tentar novamente', exact: true }).click();
   expect(await used(page)).toBe(1);
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
   await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 2/3');
   expect(await used(page)).toBe(2);
 });
@@ -166,7 +169,7 @@ test('failure summary reports completed stages, current progress and duration wi
 test('third attempt omits the redundant notice and retains the admitted attempt', async ({ page }) => {
   await page.addInitScript(key => {
     localStorage.setItem(key, JSON.stringify({ version: 1, attempts: {
-      '2026-12-26': { challengeId: 'flash', used: 2 }
+      '2026-12-31': { challengeId: 'flash', used: 2 }
     } }));
   }, ATTEMPTS_KEY);
   await startFlash(page);
@@ -227,7 +230,7 @@ test('FLA-AC-17: reload restores attempts and victory without resuming a board',
   await expect(page.locator('.flash-target')).toHaveCount(0);
   expect(await used(page)).toBe(1);
   await fab(page).click();
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
   await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 2/3');
   await win(page);
   await page.reload();
@@ -258,9 +261,10 @@ for (const { id, name, count } of [
     const progress = () => page.evaluate(() => ['memogato.rankings', 'memogato.progress.v1'].map(key => localStorage.getItem(key)));
     const before = await progress();
     await page.locator('.game-controls').getByRole('button', { name: 'desistir', exact: true }).click();
+    await page.locator('.modal-confirm').getByRole('button', { name: 'desistir', exact: true }).click();
     await expect(page.locator('body')).not.toHaveClass(/theme-flash/);
     await page.locator('.modal-start').getByRole('button', { name: `desafio ${name}`, exact: true }).click();
-    await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+    await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
     const cards = page.locator('.memory-card');
     await expect(cards).toHaveCount(count);
     await expect(page.locator('.flash-target')).toHaveCount(0);
@@ -279,7 +283,7 @@ for (const { id, name, count } of [
     }
     await expect(resultModal(page)).toBeVisible();
     const completions = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).completions, DAILY_KEY);
-    expect(completions['2026-12-26']).toEqual({ challengeId: id, ruleVersion: 1 });
+    expect(completions['2026-12-31']).toEqual({ challengeId: id, ruleVersion: 1 });
     expect(await progress()).toEqual(before);
     await expect(page.locator('body')).not.toHaveClass(/theme-flash/);
   });
@@ -308,7 +312,7 @@ for (const locale of ['pt-BR', 'en']) {
         test('third-attempt HUD, targets, controls and result remain legible without overlap', async ({ page }, testInfo) => {
           await page.addInitScript(({ key }) => {
             localStorage.setItem(key, JSON.stringify({ version: 1, attempts: {
-              '2026-12-26': { challengeId: 'flash', used: 2 }
+              '2026-12-31': { challengeId: 'flash', used: 2 }
             } }));
           }, { key: ATTEMPTS_KEY });
           await startFlash(page, { locale, scale });

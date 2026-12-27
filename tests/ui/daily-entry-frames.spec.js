@@ -4,6 +4,8 @@ import { writeFile } from 'node:fs/promises';
 const ROOT = (process.env.MEMOGATO_TEST_ENTRY || '/index.html').split('?')[0].replace(/[^/]*$/, '');
 const MODULE = `${ROOT}src/ui/daily-entry-frames.js`;
 const SIZES = [18920, 72937, 81485, 93571, 88650, 75223, 18920];
+const ARTWORK_X = 280;
+const ARTWORK_WIDTH = 744;
 
 async function open(page) {
   await page.goto('/tests/ui/fixtures/board.html');
@@ -68,18 +70,19 @@ async function sourceMeasurements(page) {
 
 async function verifyPixels(page, crop) {
   return page.evaluate(crop => window.sourceImages.map((image, index) => {
-    const aligned = document.createElement('canvas');
-    aligned.width = 1024;
-    aligned.height = 1107;
-    aligned.getContext('2d').drawImage(image, 0, index === 4 || index === 5 ? 83 : 0);
-    const expected = aligned.getContext('2d').getImageData(0, crop.y, 1024, crop.height).data;
+    const expectedFrame = document.createElement('canvas');
+    expectedFrame.width = crop.width;
+    expectedFrame.height = crop.height;
+    expectedFrame.getContext('2d').drawImage(image, crop.x, crop.y - (index === 4 || index === 5 ? 83 : 0),
+      crop.width, crop.height, 0, 0, crop.width, crop.height);
+    const expected = expectedFrame.getContext('2d').getImageData(0, 0, expectedFrame.width, expectedFrame.height).data;
     const frame = window.framesLoader.getFrame(index);
     const actual = frame.getContext('2d').getImageData(0, 0, frame.width, frame.height).data;
     let differences = 0;
     for (let offset = 0; offset < expected.length; offset += 1) {
       if (actual[offset] !== expected[offset]) differences += 1;
     }
-    return { width: frame.width, height: frame.height, differences, ...window.measureFrame(frame) };
+    return { width: frame.width, height: frame.height, differences, expectedBounds: window.measureFrame(expectedFrame), ...window.measureFrame(frame) };
   }), crop);
 }
 
@@ -101,6 +104,7 @@ test('REF-AC-01/03/04: original PNG dimensions, byte sizes and aligned alpha are
   }
   expect(sources[0].aligned.pixels).toBe(0);
   expect(sources[6].aligned.pixels).toBe(0);
+  expect(ARTWORK_X).toBeLessThanOrEqual(Math.min(...sources.slice(1, 6).map(source => source.drawing.bounds.left)));
   const tops = sources.slice(1, 6).map(source => source.drawing.bounds.top);
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
   const path = testInfo.outputPath('daily-entry-source-measurements.json');
@@ -108,30 +112,32 @@ test('REF-AC-01/03/04: original PNG dimensions, byte sizes and aligned alpha are
   await testInfo.attach('daily-entry-source-measurements', { path, contentType: 'application/json' });
 });
 
-for (const [name, crop] of Object.entries({ allPixels: { y: 464, height: 624 }, artwork: { y: 416, height: 304 } })) {
+for (const [name, crop] of Object.entries({
+  allPixels: { x: 0, y: 464, width: 1024, height: 624 },
+  artwork: { x: ARTWORK_X, y: 416, width: ARTWORK_WIDTH, height: 304 }
+})) {
   test(`REF-AC-03/04/05: ${name} uses one common crop and preserves every retained pixel without rescaling`, async ({ page }) => {
     await open(page);
     const sources = await sourceMeasurements(page);
     await load(page, { crop });
     expect(await page.evaluate(() => window.framesLoader.getFrame(3))).toBeNull();
     const result = await page.evaluate(() => window.framesLoader.preload());
-    expect(result).toEqual({ status: 'ready', width: 1024, height: crop.height });
+    expect(result).toEqual({ status: 'ready', width: crop.width, height: crop.height });
     const frames = await verifyPixels(page, crop);
     for (const frame of frames) {
-      expect([frame.width, frame.height, frame.differences]).toEqual([1024, crop.height, 0]);
+      expect([frame.width, frame.height, frame.differences]).toEqual([crop.width, crop.height, 0]);
     }
     expect(frames[0].pixels).toBe(0);
     expect(frames[6].pixels).toBe(0);
     for (const index of [1, 2, 3, 4, 5]) {
-      const expected = name === 'allPixels' ? sources[index].aligned : sources[index].artwork;
-      expect(frames[index].pixels).toBe(expected.pixels);
-      expect(frames[index].alphaSum).toBe(expected.alphaSum);
+      expect(frames[index].pixels).toBe(frames[index].expectedBounds.pixels);
+      expect(frames[index].alphaSum).toBe(frames[index].expectedBounds.alphaSum);
     }
     await page.evaluate(() => window.framesLoader.dispose());
   });
 }
 
-test('REF-AC-05: default preparation retains all alpha pixels until the experimental crop is approved', async ({ page }, testInfo) => {
+test('REF-AC-05: default preparation uses the compact aligned artwork crop without changing source PNGs', async ({ page }, testInfo) => {
   await open(page);
   await load(page);
   const cost = await page.evaluate(async () => {
@@ -142,8 +148,8 @@ test('REF-AC-05: default preparation retains all alpha pixels until the experime
       .reduce((sum, frame) => sum + frame.width * frame.height * 4, 0);
     return { result, durationMs, nominalRgbaBytes, scope: 'Cold browser context; nominal raster allocation, not device heap profiling' };
   });
-  expect(cost.result).toEqual({ status: 'ready', width: 1024, height: 624 });
-  expect(cost.nominalRgbaBytes).toBe(17891328);
+  expect(cost.result).toEqual({ status: 'ready', width: ARTWORK_WIDTH, height: 304 });
+  expect(cost.nominalRgbaBytes).toBe(6332928);
   const path = testInfo.outputPath('daily-entry-preparation-cost.json');
   await writeFile(path, JSON.stringify(cost, null, 2));
   await testInfo.attach('daily-entry-preparation-cost', { path, contentType: 'application/json' });
@@ -157,9 +163,9 @@ test('REF-AC-02: static preparation loads only frame 3 even when every other sou
     requests.push(index);
     return index === 3 ? route.continue() : route.abort();
   });
-  await load(page, { crop: { y: 416, height: 304 } });
+  await load(page, { crop: { x: ARTWORK_X, y: 416, width: ARTWORK_WIDTH, height: 304 } });
   expect(await page.evaluate(() => window.framesLoader.preload({ staticOnly: true })))
-    .toEqual({ status: 'ready', width: 1024, height: 304 });
+    .toEqual({ status: 'ready', width: ARTWORK_WIDTH, height: 304 });
   expect(requests).toEqual([3]);
   expect(await page.evaluate(() => Array.from({ length: 7 }, (_, index) => Boolean(window.framesLoader.getFrame(index)))))
     .toEqual([false, false, false, true, false, false, false]);
@@ -273,7 +279,7 @@ test('source URLs follow the module directory when the application is served und
     await window.framesLoader.preload({ staticOnly: true });
   });
   expect(requests).toEqual(['/packaged/img/daily/daily-yarn-ball-3.png']);
-  expect(await page.evaluate(() => window.framesLoader.getFrame(3).width)).toBe(1024);
+  expect(await page.evaluate(() => window.framesLoader.getFrame(3).width)).toBe(ARTWORK_WIDTH);
 });
 
 test('disposal during decoding settles immediately and a late decode cannot publish a frame', async ({ page }) => {

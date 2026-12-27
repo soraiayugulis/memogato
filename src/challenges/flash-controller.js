@@ -78,7 +78,6 @@ export function createFlashController({
     body?.classList.add('theme-flash');
     targetsView.mount(prepared, options);
     startCountdown();
-    if (!stopped) targetsView.ensureVisible?.();
     return { focusKey: session.snapshot().targets[0].key };
   }
 

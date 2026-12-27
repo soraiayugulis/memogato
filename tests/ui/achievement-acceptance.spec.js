@@ -34,7 +34,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 320, height: 480 }
       expect(titleMetrics.width).toBeLessThanOrEqual(titleMetrics.available + 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       expect(await album.evaluate(panel => panel.scrollWidth <= panel.clientWidth + 1)).toBe(true);
-      const boxes = await album.locator('.achievement-card').evaluateAll(elements => elements.map(el => {
+      const boxes = await album.locator('.achievement-card:not([hidden])').evaluateAll(elements => elements.map(el => {
         const rect = el.getBoundingClientRect();
         return { y: rect.y, bottom: rect.bottom, height: rect.height };
       }));
@@ -106,7 +106,7 @@ test('AB-21: album texts have a minimum contrast of 4.5:1', async ({ page }) => 
       });
       return components[0] * .2126 + components[1] * .7152 + components[2] * .0722;
     }
-    return elements.map(element => {
+    return elements.filter(element => element.getClientRects().length > 0 && !element.closest('[hidden]')).map(element => {
       let ancestor = element;
       let background = getComputedStyle(ancestor).backgroundColor;
       while (background === 'rgba(0, 0, 0, 0)' && ancestor.parentElement) {

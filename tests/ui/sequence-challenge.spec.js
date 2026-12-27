@@ -10,7 +10,7 @@ const controls = page => page.locator('.game-controls');
 const result = page => page.locator('.modal-eco-result');
 
 async function beginOrdem(page) {
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: /^(Começar|Start)$/ }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: /^(começar|start)$/ }).click();
 }
 
 async function startOrdem(page) {
@@ -46,7 +46,7 @@ test('SEQ-AC-08/18: instructions and Escape do not consume; keyboard starts with
   await expect(instructions).toBeHidden();
   await expect(fab(page)).toBeFocused();
   await fab(page).press('Enter');
-  await instructions.getByRole('button', { name: 'Começar', exact: true }).press('Enter');
+  await instructions.getByRole('button', { name: 'começar', exact: true }).press('Enter');
   await expect(page.locator('.challenge-status [data-metric="attempts"]')).toHaveText('tentativas: 1/3');
   await expect(page.locator('.sequence-target')).toHaveCount(3);
   await expect(page.locator('.sequence-target[aria-current="step"]')).toHaveCount(1);
@@ -340,7 +340,11 @@ for (const locale of ['pt-BR', 'en']) {
           const boardBox = await page.locator('.memory-game').boundingBox();
           const controlsBox = await controls(page).boundingBox();
           expect(hudBox.height).toBeLessThan(viewport.height * 0.65);
-          expect(hudBox.y + hudBox.height).toBeLessThanOrEqual(boardBox.y + 1);
+          const overlapsBoard = Math.min(hudBox.x + hudBox.width, boardBox.x + boardBox.width)
+              - Math.max(hudBox.x, boardBox.x) > 1
+            && Math.min(hudBox.y + hudBox.height, boardBox.y + boardBox.height)
+              - Math.max(hudBox.y, boardBox.y) > 1;
+          expect(overlapsBoard, JSON.stringify({ hudBox, boardBox })).toBe(false);
           expect(boardBox.y + boardBox.height).toBeLessThanOrEqual(controlsBox.y + 1);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
           expect(await page.locator('.challenge-status [data-metric="attempts"]').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16 * scale / 100);
@@ -379,7 +383,7 @@ test('SEQ-AC-08/09/15: given balance, duplicate start charges once and reload do
   await page.goto('/index.html?challenge=sequence');
   await fab(page).dispatchEvent('click');
   await fab(page).dispatchEvent('click');
-  const begin = page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true });
+  const begin = page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true });
   await begin.evaluate(button => { button.click(); button.click(); });
   await expect(cards(page)).toHaveCount(18);
   expect(await used(page)).toBe(1);

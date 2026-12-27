@@ -15,7 +15,8 @@ const COPY = {
       'um genius de gatos! siga a ordem de selecao!'
     ],
     victory: 'isso foi incrível!', failure: 'não foi dessa vez...',
-    play: 'tempo de jogo', moves: 'movimentos', time: 'tempo', stages: 'etapas', stage: 'etapa', steps: 'passos', back: 'voltar', replay: 'tentar novamente'
+    play: 'tempo de jogo', moves: 'movimentos', time: 'tempo', stages: 'etapas', stage: 'etapa', steps: 'passos',
+    back: 'voltar', replay: 'tentar novamente', start: 'começar'
   },
   en: {
     names: ['eco', 'darkness', 'sequence', 'triplet', 'flash'],
@@ -27,7 +28,8 @@ const COPY = {
       'a genius cat! follow the flash order!'
     ],
     victory: 'that was amazing!', failure: 'not this time...',
-    play: 'play time', moves: 'moves', time: 'time', stages: 'stages', stage: 'stage', steps: 'steps', back: 'back', replay: 'try again'
+    play: 'play time', moves: 'moves', time: 'time', stages: 'stages', stage: 'stage', steps: 'steps',
+    back: 'back', replay: 'try again', start: 'start'
   }
 };
 
@@ -60,6 +62,7 @@ for (const [locale, copy] of Object.entries(COPY)) {
       await expect(modal.locator('ul, li')).toHaveCount(0);
       const buttons = modal.locator('button');
       await expect(buttons).toHaveCount(2);
+      await expect(buttons).toHaveText([copy.start, copy.back]);
       const first = await buttons.nth(0).boundingBox();
       const second = await buttons.nth(1).boundingBox();
       expect(Math.abs(first.y - second.y)).toBeLessThanOrEqual(1);
@@ -140,7 +143,7 @@ for (const [id, day] of [['sequence', 24], ['flash', 26]]) {
       }, { id, day, thirdAttempt });
       await page.goto('/index.html');
       await page.locator('.daily-entry').click();
-      await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+      await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
       await expect(page.locator(id === 'flash' ? '.flash-target' : '.memory-card')).toHaveCount(id === 'flash' ? 5 : 18);
       const restart = page.locator('.game-controls').getByRole('button', { name: 'reiniciar', exact: true });
       if (thirdAttempt) await expect(restart).toBeDisabled();
@@ -148,7 +151,9 @@ for (const [id, day] of [['sequence', 24], ['flash', 26]]) {
         const before = await page.locator('.memory-game img').evaluateAll(images => images.map(image => image.src));
         await page.evaluate(() => { window.failRestart = true; });
         await restart.click();
-        if (id === 'sequence') await page.locator('.modal-confirm').getByRole('button', { name: 'reiniciar', exact: true }).click();
+        await page.locator('.modal-confirm').getByRole('button', { name: 'cancelar', exact: true }).click();
+        await restart.click();
+        await page.locator('.modal-confirm').getByRole('button', { name: 'reiniciar', exact: true }).click();
         await expect.poll(() => page.evaluate(() => window.failedRestarts)).toBe(1);
         await expect(page.locator('.modal-confirm')).toBeHidden();
         await expect(page.locator('.game-controls')).toBeVisible();
@@ -209,7 +214,7 @@ for (const [index, id] of IDS.entries()) {
       }, { key: DAILY, failSave });
       await page.goto('/index.html');
       await page.locator('.daily-entry').click();
-      await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+      await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
       await win(page, id);
       await expect(resultModal(page).getByRole('button')).toHaveText(['voltar']);
       await expect(resultModal(page).locator('.modal-title')).toHaveText(COPY['pt-BR'].victory);

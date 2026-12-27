@@ -14,7 +14,7 @@ async function startEscuridao(page) {
   await page.goto('/index.html?challenge=darkness');
   await expect(fab(page)).toBeVisible();
   await fab(page).click();
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
   await expect(cards(page)).toHaveCount(12);
   await expect(controls(page)).toBeVisible();
 }
@@ -150,7 +150,7 @@ test('image failure on preload returns to start without theme and without blocki
   await page.route('**/img/memogato-back-black.jpeg', route => route.abort());
   await page.goto('/index.html?challenge=darkness');
   await fab(page).click();
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+    await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
   await expect(startModal(page)).toBeVisible();
   await expect(cards(page)).toHaveCount(0);
   await expect(page.locator('body')).not.toHaveClass(/theme-darkness/);
@@ -172,7 +172,7 @@ test('dev=1 shows five challenges and allows playing without waiting 24h', async
   }
 
   await startModal(page).getByRole('button', { name: 'desafio escuridão' }).click();
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
   await expect(cards(page)).toHaveCount(12);
   await finishEscuridao(page, await pairGroups(page));
   await resultModal(page).getByRole('button', { name: 'voltar' }).click();

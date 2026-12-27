@@ -16,7 +16,7 @@ async function start(page, id, locale = 'pt-BR') {
   await page.goto(`/index.html?challenge=${id}`);
   await expect(status(page)).toBeHidden();
   await page.locator('.challenge-fab:not(.challenge-fab--alt)').click();
-  await page.locator('.modal-challenge-instructions').getByRole('button', { name: locale === 'en' ? 'Start' : 'Começar', exact: true }).click();
+  await page.locator('.modal-challenge-instructions').getByRole('button', { name: locale === 'en' ? 'start' : 'começar', exact: true }).click();
   await expect(status(page)).toBeVisible();
 }
 
@@ -188,7 +188,7 @@ for (const id of ['eco', 'darkness', 'triplet']) {
     for (const attempt of [3, 1]) {
       if (attempt === 1) await page.reload();
       await page.locator('.challenge-fab:not(.challenge-fab--alt)').click();
-      await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'Começar', exact: true }).click();
+      await page.locator('.modal-challenge-instructions').getByRole('button', { name: 'começar', exact: true }).click();
       await expect(status(page)).toHaveText(`tentativas: ${attempt} - movimentos: 0 - tempo: 00:00`);
     }
   });

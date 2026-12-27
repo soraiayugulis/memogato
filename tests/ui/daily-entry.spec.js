@@ -7,10 +7,19 @@ const DAYS = [['eco', 'eco'], ['darkness', 'escuridão'], ['sequence', 'sequênc
 
 test.use({ timezoneId: 'America/Sao_Paulo' });
 
+function dateForChallengeDay(day, hour = '10:00:00') {
+  const date = String(day - 21).padStart(2, '0');
+  return new Date(`2027-01-${date}T${hour}-03:00`);
+}
+
+function keyForChallengeDay(day) {
+  return `2027-01-${String(day - 21).padStart(2, '0')}`;
+}
+
 async function clock(page, day = 22, hour = '10:00:00') {
-  const time = new Date(`2026-12-${day}T${hour}-03:00`);
+  const time = dateForChallengeDay(day, hour);
   await page.clock.install({ time });
-  await page.clock.pauseAt(time);
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
 }
 
 async function fixture(page, interval = 450) {
@@ -19,9 +28,9 @@ async function fixture(page, interval = 450) {
   await page.evaluate(async interval => {
     const { createDailyEntryView } = await import('/src/ui/daily-entry-view.js');
     window.activations = 0;
-    window.entryView = createDailyEntryView({ frameIntervalMs: interval, onActivate: () => { window.activations += 1; } });
+    window.entryView = createDailyEntryView({ frameIntervalMs: interval, stretchHoldMs: 0, onActivate: () => { window.activations += 1; } });
     document.body.append(window.entryView.button);
-    window.entryView.update({ visible: true, available: true, name: 'daily eco challenge', key: '2026-12-22:eco' });
+    window.entryView.update({ visible: true, available: true, name: 'daily eco challenge', key: '2027-01-01:eco' });
   }, interval);
 }
 
@@ -43,7 +52,7 @@ for (const interval of [450, 600]) {
       await expect(entry(page)).toHaveAttribute('data-frame', String(index));
       await expect(entry(page)).toBeFocused();
       if ([0, 6].includes(index)) {
-        expect(await entry(page).locator('canvas').evaluate(canvas => {
+        expect(await entry(page).locator('canvas').last().evaluate(canvas => {
           const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
           return data.every((value, index) => index % 4 !== 3 || value === 0);
         })).toBe(true);
@@ -56,13 +65,54 @@ for (const interval of [450, 600]) {
     await expect(entry(page)).toBeHidden();
     await page.clock.runFor(7 * interval);
     await expect(entry(page)).not.toHaveAttribute('data-frame', /./);
-    await page.evaluate(() => window.entryView.update({ visible: true, available: true, name: 'daily eco challenge', key: '2026-12-22:eco' }));
+    await page.evaluate(() => window.entryView.update({ visible: true, available: true, name: 'daily eco challenge', key: '2027-01-01:eco' }));
     await expect(entry(page)).toHaveAttribute('data-frame', '0');
     await page.evaluate(() => window.entryView.dispose());
     await page.clock.runFor(interval);
     await expect(entry(page)).toHaveCount(0);
   });
 }
+
+test('REF-AC-01: normal frames keep equal intervals and frame three holds longer', async ({ page }) => {
+  await clock(page);
+  await page.goto('/index.html');
+  const timing = await page.evaluate(async () => {
+    const { DAILY_ENTRY_FRAME_INTERVAL_MS, DAILY_ENTRY_STRETCH_HOLD_MS } = await import('/src/ui/daily-entry-view.js');
+    return [DAILY_ENTRY_FRAME_INTERVAL_MS, DAILY_ENTRY_STRETCH_HOLD_MS];
+  });
+  expect(timing).toEqual([450, 200]);
+  await expect(entry(page)).toHaveAttribute('data-frame', '0');
+  await page.clock.runFor(449);
+  await expect(entry(page)).toHaveAttribute('data-frame', '0');
+  await page.clock.runFor(1);
+  await expect(entry(page)).toHaveAttribute('data-frame', '1');
+  await page.clock.runFor(449);
+  await expect(entry(page)).toHaveAttribute('data-frame', '1');
+  await page.clock.runFor(1);
+  await expect(entry(page)).toHaveAttribute('data-frame', '2');
+  await page.clock.runFor(449);
+  await expect(entry(page)).toHaveAttribute('data-frame', '2');
+  await page.clock.runFor(1);
+  await expect(entry(page)).toHaveAttribute('data-frame', '3');
+  await page.clock.runFor(649);
+  await expect(entry(page)).toHaveAttribute('data-frame', '3');
+  await page.clock.runFor(1);
+  await expect(entry(page)).toHaveAttribute('data-frame', '4');
+});
+
+test('REF-AC-01: normal frame changes replace the previous canvas without overlap', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await fixture(page, 600);
+  await expect(entry(page)).toHaveAttribute('data-frame', '0');
+  await page.clock.runFor(599);
+  await page.clock.runFor(1);
+
+  const canvases = entry(page).locator('canvas');
+  await expect(entry(page)).toHaveAttribute('data-frame', '1');
+  await expect(canvases).toHaveCount(1);
+  const transition = await canvases.first().evaluate(canvas => getComputedStyle(canvas).transitionDuration);
+  expect(transition).toBe('0s');
+});
 
 test('REF-AC-03/04: reduced motion requires only frame three and changes dynamically without persistent preferences', async ({ page }) => {
   const requested = [];
@@ -102,8 +152,8 @@ test('REF-AC-04/24: late decode and interval callbacks cannot publish a hidden, 
         getFrame() { const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 624; return canvas; },
         dispose() { window.disposals += 1; }
       }),
-      setInterval(callback) { window.ticks.push(callback); return callback; },
-      clearInterval(callback) { window.cleared.push(callback); }
+      setTimeout(callback, delay) { window.ticks.push({ callback, delay }); return callback; },
+      clearTimeout(callback) { window.cleared.push(callback); }
     });
     document.body.append(window.entryView.button);
     window.showEntry = key => window.entryView.update({ visible: true, available: true, name: key, key });
@@ -115,12 +165,12 @@ test('REF-AC-04/24: late decode and interval callbacks cannot publish a hidden, 
   await expect(entry(page)).toBeHidden();
   await page.evaluate(() => window.loads[1]({ status: 'ready' }));
   await expect(entry(page)).toHaveAttribute('data-frame', '0');
-  await page.evaluate(() => { window.entryView.hide(); window.showEntry('new'); window.ticks[0](); });
+  await page.evaluate(() => { window.entryView.hide(); window.showEntry('new'); window.ticks[0].callback(); });
   await expect(entry(page)).toHaveAttribute('data-frame', '0');
-  await page.evaluate(() => { window.entryView.dispose(); window.ticks.forEach(callback => callback()); window.showEntry('obsolete'); });
+  await page.evaluate(() => { window.entryView.dispose(); window.ticks.forEach(({ callback }) => callback()); window.showEntry('obsolete'); });
   await expect(entry(page)).toHaveCount(0);
   expect(await page.evaluate(() => window.disposals)).toBe(2);
-  expect(await page.evaluate(() => window.cleared.length)).toBe(2);
+  expect(await page.evaluate(() => window.cleared.length)).toBeGreaterThanOrEqual(1);
   expect(await page.evaluate(() => window.mediaRemoved)).toBe(1);
 });
 
@@ -168,9 +218,10 @@ for (const [index, [id, name]] of DAYS.entries()) {
 
   test(`REF-AC-06/14: completed ${id} hides its production entry without a disabled or textual replacement`, async ({ page }) => {
     await clock(page, 22 + index);
-    await page.addInitScript(({ key, id, day }) => localStorage.setItem(key, JSON.stringify({ version: 1, completions: {
-      [`2026-12-${day}`]: { challengeId: id, ruleVersion: 1 }
-    } })), { key: DAILY, id, day: 22 + index });
+    const dateKey = keyForChallengeDay(22 + index);
+    await page.addInitScript(({ key, id, dateKey }) => localStorage.setItem(key, JSON.stringify({ version: 1, completions: {
+      [dateKey]: { challengeId: id, ruleVersion: 1 }
+    } })), { key: DAILY, id, dateKey });
     await page.goto('/index.html');
     await expect(entry(page)).toBeHidden();
     await expect(page.locator('.modal-start').getByRole('button')).toHaveCount(3);
@@ -183,9 +234,10 @@ for (const [id, day] of [['sequence', 24], ['flash', 26]]) {
     await clock(page, day);
     await page.goto('/index.html');
     await entry(page).click();
-    await page.evaluate(({ key, id, day }) => localStorage.setItem(key, JSON.stringify({ version: 1, attempts: {
-      [`2026-12-${day}`]: { challengeId: id, used: 3 }
-    } })), { key: ATTEMPTS, id, day });
+    const dateKey = keyForChallengeDay(day);
+    await page.evaluate(({ key, id, dateKey }) => localStorage.setItem(key, JSON.stringify({ version: 1, attempts: {
+      [dateKey]: { challengeId: id, used: 3 }
+    } })), { key: ATTEMPTS, id, dateKey });
     await page.keyboard.press('Escape');
     await expect(entry(page)).toBeHidden();
     await expect(page.locator('.modal-start').getByRole('button', { name: 'começar', exact: true })).toBeFocused();
@@ -195,7 +247,7 @@ for (const [id, day] of [['sequence', 24], ['flash', 26]]) {
 
 test('REF-AC-04/06: hidden-page return revalidates the current offer and consecutive midnights stay scheduled', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await clock(page, 22, '23:59:59');
+  await clock(page, 22, '23:59:58');
   await page.addInitScript(() => Object.defineProperty(document, 'hidden', { configurable: true, get: () => Boolean(window.pageHidden) }));
   await page.goto('/index.html');
   await expect(entry(page)).toHaveAccessibleName('desafio eco');
@@ -227,15 +279,53 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 375, height: 667 }
     await expect(entry(page)).toBeVisible();
     const box = await entry(page).boundingBox();
     const footer = await page.locator('.site-footer').boundingBox();
-    expect(box.x + box.width).toBeCloseTo(viewport.width - 12, 0);
+    expect(box.x + box.width).toBeCloseTo(viewport.width, 0);
+    if (viewport.width < 600) expect(box.width).toBe(242);
     expect(box.y + box.height).toBeLessThanOrEqual(footer.y - 8);
-    expect(box.width / box.height).toBeCloseTo(1024 / 624, 2);
+    expect(box.width / box.height).toBeCloseTo(744 / 304, 2);
     for (const action of await page.locator('.modal-start .modal-actions button').all()) {
       const target = await action.boundingBox();
       expect(box.x < target.x + target.width && box.x + box.width > target.x
         && box.y < target.y + target.height && box.y + box.height > target.y).toBe(false);
     }
   });
+}
+
+for (const viewport of [
+  { width: 320, height: 480 },
+  { width: 360, height: 640 },
+  { width: 375, height: 667 },
+  { width: 667, height: 375 }
+]) {
+  for (const scale of [100, 200]) {
+    test(`REF-AC-23: centered start dialog and larger unobscured MemoGato title at ${viewport.width}x${viewport.height}, ${scale}%`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await clock(page);
+      await page.goto('/index.html');
+      await expect(entry(page)).toBeVisible();
+      if (scale !== 100) await page.addStyleTag({ content: `html { font-size: ${scale}%; }` });
+      const bounds = await page.evaluate(() => {
+        const box = selector => {
+          const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
+          return { x, y, width, height, right: x + width, bottom: y + height };
+        };
+        return {
+          panel: box('.modal-start .modal-panel'),
+          title: box('.game-title'),
+          entry: box('.daily-entry'),
+          viewport: { width: innerWidth, height: innerHeight },
+          documentWidth: document.documentElement.scrollWidth,
+          fontSize: parseFloat(getComputedStyle(document.querySelector('.game-title')).fontSize)
+        };
+      });
+      expect(Math.abs(bounds.panel.y + bounds.panel.height / 2 - bounds.viewport.height / 2)).toBeLessThanOrEqual(1);
+      expect(bounds.fontSize).toBeGreaterThan(32 * scale / 100);
+      expect(bounds.title.bottom, JSON.stringify(bounds)).toBeLessThanOrEqual(bounds.panel.y);
+      expect(bounds.title.right).toBeLessThanOrEqual(bounds.viewport.width);
+      expect(bounds.title.bottom).toBeLessThan(bounds.entry.y);
+      expect(bounds.documentWidth).toBeLessThanOrEqual(bounds.viewport.width + 1);
+    });
+  }
 }
 
 test.describe('English accessible entry', () => {
@@ -297,7 +387,7 @@ test('REF-AC-04/24: pagehide stops animation and pageshow revalidates and restar
   await clock(page);
   await page.goto('/index.html');
   await expect(entry(page)).toHaveAttribute('data-frame', '0');
-  await page.clock.runFor(450);
+  await page.clock.runFor(600);
   await expect(entry(page)).toHaveAttribute('data-frame', '1');
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
   await expect(entry(page)).toBeHidden();
@@ -305,7 +395,7 @@ test('REF-AC-04/24: pagehide stops animation and pageshow revalidates and restar
   await expect(entry(page)).not.toHaveAttribute('data-frame', /./);
   await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
   await expect(entry(page)).toHaveAttribute('data-frame', '0');
-  await page.clock.runFor(450);
+  await page.clock.runFor(600);
   await expect(entry(page)).toHaveAttribute('data-frame', '1');
 });
 

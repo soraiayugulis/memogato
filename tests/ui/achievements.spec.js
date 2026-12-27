@@ -119,6 +119,58 @@ test('AB-05/10/13: first hard persists once; reload keeps the album without regr
   expect((await saved(page)).unlockedAt).toEqual(original.unlockedAt);
 });
 
+test('REF-AC-23: completed album pages preserve every achievement at 200% without scrolling', async ({ page }) => {
+  const unlockedAt = {
+    'first-hard-completion': DATE,
+    'five-games-one-level': DATE,
+    'all-levels-played': DATE
+  };
+  await setup(page, { progress: snapshot(5, 1, 1, unlockedAt) });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+  await button(page, 'start', 'minhas conquistas').click();
+
+  const album = modal(page, 'achievements');
+  const cards = album.locator('.achievement-card');
+  const pagination = album.locator('.achievement-pagination');
+  await expect(cards).toHaveCount(3);
+  await expect(album.locator('.achievement-card:visible')).toHaveCount(1);
+  await expect(pagination).toBeVisible();
+  await expect(pagination.locator('.content-pagination-status')).toHaveText('1 de 4');
+  await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText('desafio aceito!');
+
+  for (const [index, name] of ['de novo, de novo!', 'de tudo um pouco!'].entries()) {
+    await pagination.getByRole('button', { name: 'próxima', exact: true }).click();
+    await expect(pagination.locator('.content-pagination-status')).toHaveText(`${index + 2} de 4`);
+    await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText(name);
+  }
+  await pagination.getByRole('button', { name: 'próxima', exact: true }).click();
+  await expect(pagination.locator('.content-pagination-status')).toHaveText('4 de 4');
+  await expect(album.locator('.achievement-info')).toBeVisible();
+  await expect(album.locator('.achievement-info .achievement-note')).toBeVisible();
+  await expect(album.locator('.achievement-card:visible')).toHaveCount(0);
+  await expect(pagination.getByRole('button', { name: 'próxima', exact: true })).toBeDisabled();
+  await pagination.getByRole('button', { name: 'anterior', exact: true }).click();
+  await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText('de tudo um pouco!');
+  await pagination.getByRole('button', { name: 'anterior', exact: true }).click();
+  await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText('de novo, de novo!');
+
+  const layout = await album.locator('.modal-panel').evaluate(panel => ({
+    panelWidth: panel.clientWidth,
+    panelScrollWidth: panel.scrollWidth,
+    panelHeight: panel.clientHeight,
+    panelScrollHeight: panel.scrollHeight,
+    viewportHeight: innerHeight,
+    rootFontSize: getComputedStyle(document.documentElement).fontSize,
+    card: panel.querySelector('.achievement-card:not([hidden])').getBoundingClientRect().toJSON()
+  }));
+  expect(layout.rootFontSize).toBe('32px');
+  expect(layout.panelScrollWidth).toBeLessThanOrEqual(layout.panelWidth + 1);
+  expect(layout.panelScrollHeight).toBeLessThanOrEqual(layout.panelHeight + 1);
+  expect(layout.card.top).toBeGreaterThanOrEqual(0);
+  expect(layout.card.bottom).toBeLessThanOrEqual(layout.viewportHeight);
+});
+
 test('AB-06/19: fifth easy grants the second; sixth does not repeat notice or accessible description', async ({ page }) => {
   await setup(page, { progress: snapshot(4) });
   await play(page);

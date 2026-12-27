@@ -6,7 +6,7 @@ const controls = page => page.locator('.game-controls');
 async function start(page) {
   await page.goto('/index.html?challenge=flash');
   await page.locator('.challenge-fab:not(.challenge-fab--alt)').click();
-  await instructions(page).getByRole('button', { name: 'Começar', exact: true }).click();
+  await instructions(page).getByRole('button', { name: 'começar', exact: true }).click();
   await expect(page.locator('.flash-target')).toHaveCount(5);
 }
 
@@ -17,14 +17,19 @@ async function used(page) {
   });
 }
 
-test('FLA-AC-13: quit is immediate and reentry consumes another persisted attempt', async ({ page }) => {
+test('FLA-AC-13: quit confirms before reentry consumes another persisted attempt', async ({ page }) => {
   await start(page);
   expect(await used(page)).toBe(1);
   await controls(page).getByRole('button', { name: 'desistir', exact: true }).click();
+  await expect(page.locator('.modal-confirm .modal-title')).toHaveText('tem certeza...? :(');
+  await page.locator('.modal-confirm').getByRole('button', { name: 'cancelar', exact: true }).click();
+  await expect(page.locator('.flash-target')).toHaveCount(5);
+  await controls(page).getByRole('button', { name: 'desistir', exact: true }).click();
+  await page.locator('.modal-confirm').getByRole('button', { name: 'desistir', exact: true }).click();
   await expect(page.locator('.modal-start')).toBeVisible();
   await expect(page.locator('.modal-confirm')).toBeHidden();
   await page.locator('.challenge-fab:not(.challenge-fab--alt)').click();
-  await instructions(page).getByRole('button', { name: 'Começar', exact: true }).click();
+  await instructions(page).getByRole('button', { name: 'começar', exact: true }).click();
   await expect(page.locator('.flash-target')).toHaveCount(5);
   expect(await used(page)).toBe(2);
 });
@@ -61,7 +66,7 @@ for (const phase of ['countdown', 'presenting', 'awaiting-input', 'stage-break']
   });
 }
 
-test('restart persists once without a confirmation pause and failure preserves the current board', async ({ page }) => {
+test('restart confirms once and failure preserves the current board', async ({ page }) => {
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
     window.failedAttemptWrites = 0;
@@ -80,12 +85,15 @@ test('restart persists once without a confirmation pause and failure preserves t
   });
   const restart = controls(page).getByRole('button', { name: 'reiniciar', exact: true });
   await restart.click();
+  await expect(page.locator('.modal-confirm .modal-title')).toHaveText('vamos tentar novamente?');
+  await page.locator('.modal-confirm').getByRole('button', { name: 'reiniciar', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.failedAttemptWrites)).toBe(1);
   await expect(page.locator('.modal-confirm')).toBeHidden();
   expect(await page.evaluate(() => window.originalTarget === document.querySelector('.flash-target'))).toBe(true);
   expect(await used(page)).toBe(1);
   await page.evaluate(() => { window.failAttempts = false; });
   await restart.click();
+  await page.locator('.modal-confirm').getByRole('button', { name: 'reiniciar', exact: true }).click();
   await expect.poll(() => used(page)).toBe(2);
   expect(await page.evaluate(() => window.originalTarget === document.querySelector('.flash-target'))).toBe(false);
 });
@@ -95,7 +103,7 @@ test('visibility loss during preload invalidates preparation without charging', 
   await page.route(/\/img\/memogato-(black|white)-.*\.jpeg/, route => { waiting.push(route); });
   await page.goto('/index.html?challenge=flash');
   await page.locator('.challenge-fab:not(.challenge-fab--alt)').click();
-  await instructions(page).getByRole('button', { name: 'Começar', exact: true }).click();
+  await instructions(page).getByRole('button', { name: 'começar', exact: true }).click();
   await expect.poll(() => waiting.length).toBeGreaterThan(0);
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
@@ -107,7 +115,7 @@ test('visibility loss during preload invalidates preparation without charging', 
   expect(await used(page)).toBe(0);
 });
 
-test('third attempt disables restart while quit remains immediate', async ({ page }) => {
+test('third attempt disables restart while quit still requires confirmation', async ({ page }) => {
   await page.addInitScript(() => {
     const today = new Date();
     const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -118,6 +126,9 @@ test('third attempt disables restart while quit remains immediate', async ({ pag
   await start(page);
   await expect(controls(page).getByRole('button', { name: 'reiniciar', exact: true })).toBeDisabled();
   await controls(page).getByRole('button', { name: 'desistir', exact: true }).click();
+  await expect(page.locator('.modal-confirm .modal-title')).toHaveText('tem certeza...? :(');
+  await page.locator('.modal-confirm').getByRole('button', { name: 'desistir', exact: true }).click();
+  await expect(page.locator('.modal-start')).toBeVisible();
   await expect(page.locator('.challenge-fab:not(.challenge-fab--alt)')).toBeHidden();
   expect(await used(page)).toBe(3);
 });
