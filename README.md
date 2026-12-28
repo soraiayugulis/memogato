@@ -9,9 +9,14 @@ memogato é um jogo da memória com gatinhos, feito em JavaScript ES Modules, HT
 - **Conquistas:** desbloqueie cartões especiais conforme joga.
 - **Acessibilidade:** interface em português brasileiro e inglês, com suporte à preferência por movimento reduzido.
 
-<p align="center">
-  <img src="img/screenshots/home-en.png" alt="MemoGato start screen" width="375">
-</p>
+<div align="center">
+  <table>
+    <tr>
+      <td align="center"><a href="img/screenshots/home-en.png"><img src="img/screenshots/home-en.png" alt="MemoGato start screen" width="375"></a></td>
+      <td align="center"><a href="img/screenshots/achievements-two-unlocked-en.png"><img src="img/screenshots/achievements-two-unlocked-en.png" alt="Achievements screen with two achievements unlocked" width="375"></a></td>
+    </tr>
+  </table>
+</div>
 
 
 ## Desafios diários
@@ -20,14 +25,6 @@ Cada dia um novo desafio!
 
 <p align="center">
   <img src="img/screenshots/daily-challenges-carousel-en.gif" alt="Memogato carousel daily challenges with instructions" width="375">
-</p>
-
-## Conquistas
-
-Jogue para descobrir as próximas!
-
-<p align="center">
-  <img src="img/screenshots/achievements-two-unlocked-en.png" alt="Achievements screen" width="375">
 </p>
 
 ## Executar localmente
