@@ -567,9 +567,6 @@ body:has(.modal-start:not([hidden])) .game-title {
     padding: 4px 12px;
   }
 
-  .modal-start {
-    --daily-entry-width: min(300px, calc((100vw - min(320px, 90vw)) / 2 - 24px));
-  }
 }
 
 .challenge-notice {
@@ -1009,9 +1006,29 @@ body:is(.theme-sequence, .theme-flash) {
   }
 
   .modal-start .modal-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 8px;
+    container-type: inline-size;
+  }
+
+  .modal-start .modal-actions .modal-button--primary {
+    flex-basis: 100%;
+  }
+
+  .modal-start .modal-actions .modal-button:not(.modal-button--primary) {
+    flex: 1;
+    width: auto;
+    font-size: min(1rem, 3.2cqw);
+  }
+
+  .modal-start {
+    --daily-entry-width: 120px;
+  }
+
+  .modal-start:has(.daily-entry:not([hidden])) .modal-actions .modal-button:last-child {
+    margin-right: max(0px, calc(var(--daily-entry-width) + 320px - 50vw));
   }
 
   .modal-achievements .achievement-list {
