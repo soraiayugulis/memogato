@@ -174,14 +174,24 @@ test('completed day hides the entry and removes it from sequential navigation', 
   await expect(cards(page)).toHaveCount(0);
 });
 
-test('confirming instructions starts an eco round with 18 cards on a 6x3 grid', async ({ page }) => {
+test('confirming instructions starts an eco round with 18 cards on a resolved complete grid', async ({ page }) => {
   await startEco(page);
   await expect(startModal(page)).toBeHidden();
-  const grid = await page.locator('.memory-game').evaluate(el => ({
-    cols: el.style.getPropertyValue('--grid-cols'),
-    rows: el.style.getPropertyValue('--grid-rows')
-  }));
-  expect(grid).toEqual({ cols: '3', rows: '6' });
+  const grid = await page.locator('.memory-game').evaluate(async el => {
+    const { resolveGridLayout } = await import('/src/shared/grid-layout.js');
+    const expected = resolveGridLayout({
+      cardCount: el.querySelectorAll('.memory-card').length,
+      width: el.clientWidth,
+      height: el.clientHeight
+    });
+    return {
+      cols: Number(el.style.getPropertyValue('--grid-cols')),
+      rows: Number(el.style.getPropertyValue('--grid-rows')),
+      expected
+    };
+  });
+  expect(grid.cols).toBe(grid.expected.columns);
+  expect(grid.rows).toBe(grid.expected.rows);
   const groups = await pairGroups(page);
   expect(groups).toHaveLength(9);
   for (const group of groups) expect(group).toHaveLength(2);

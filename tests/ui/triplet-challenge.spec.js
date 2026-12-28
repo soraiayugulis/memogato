@@ -51,14 +51,24 @@ test('triplet instructions show both topics and cancelling does not start a roun
   await page.keyboard.press('Escape');
 });
 
-test('confirming instructions starts triplet with 18 cards on a 6x3 grid and 6 groups', async ({ page }) => {
+test('confirming instructions starts triplet with 18 cards on a resolved complete grid and 6 groups', async ({ page }) => {
   await startTriplet(page);
   await expect(startModal(page)).toBeHidden();
-  const grid = await board(page).evaluate(el => ({
-    cols: el.style.getPropertyValue('--grid-cols'),
-    rows: el.style.getPropertyValue('--grid-rows')
-  }));
-  expect(grid).toEqual({ cols: '3', rows: '6' });
+  const grid = await board(page).evaluate(async el => {
+    const { resolveGridLayout } = await import('/src/shared/grid-layout.js');
+    const expected = resolveGridLayout({
+      cardCount: el.querySelectorAll('.memory-card').length,
+      width: el.clientWidth,
+      height: el.clientHeight
+    });
+    return {
+      cols: Number(el.style.getPropertyValue('--grid-cols')),
+      rows: Number(el.style.getPropertyValue('--grid-rows')),
+      expected
+    };
+  });
+  expect(grid.cols).toBe(grid.expected.columns);
+  expect(grid.rows).toBe(grid.expected.rows);
   const groups = await pairGroups(page);
   expect(groups).toHaveLength(6);
   for (const group of groups) expect(group).toHaveLength(3);

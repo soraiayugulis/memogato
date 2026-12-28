@@ -63,20 +63,17 @@ export function createChallengeController({
       const front = item.element?.querySelector('.front-face');
       if (front) front.alt = '';
     }
-    boardView.mount(prepared, {
-      rows: config.rows,
-      columns: config.columns,
-      order: initial.order
-    });
+    body?.classList.add('daily-game');
+    body?.classList.toggle(DARKNESS_THEME_CLASS, challengeId === 'darkness');
+    body?.classList.toggle(SEQUENCE_THEME_CLASS, isSequence);
+    renderTargets();
+    boardView.mount(prepared, { order: initial.order });
     if (isSequence) {
       for (const key of initial.order) {
         boardView.setKeyboardSelectable(key, true);
         boardView.getElement(key)?.setAttribute('aria-label', t('sequence.cardHidden'));
       }
     }
-    body?.classList.toggle(DARKNESS_THEME_CLASS, challengeId === 'darkness');
-    body?.classList.toggle(SEQUENCE_THEME_CLASS, isSequence);
-    renderTargets();
     return { focusKey: isSequence ? initial.order[0] : null };
   }
 

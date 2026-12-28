@@ -113,14 +113,23 @@ test.describe('LV-05: level modal title', () => {
 test.describe('visual matrix: grid per level and viewport', () => {
   for (const [width, height] of VIEWPORTS) {
     for (const level of ['easy', 'medium', 'hard']) {
-      test(`${level} at ${width}x${height}: ${GRID[level].columns} columns, ${GRID[level].rows} rows, square cards, no overflow`, async ({ page }) => {
+      test(`${level} at ${width}x${height}: resolved complete grid, square cards, no overflow`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await openLevelModal(page);
         await chooseLevel(page, level);
 
         const { columns, rows, widths, heights } = await boardGeometry(page);
-        expect(columns).toBe(GRID[level].columns);
-        expect(rows).toBe(GRID[level].rows);
+        const expected = await page.locator('.memory-game').evaluate(async el => {
+          const { resolveGridLayout } = await import('/src/shared/grid-layout.js');
+          return resolveGridLayout({
+            cardCount: el.querySelectorAll('.memory-card').length,
+            width: el.clientWidth,
+            height: el.clientHeight
+          });
+        });
+        expect(columns).toBe(expected.columns);
+        expect(rows).toBe(expected.rows);
+        expect(columns * rows).toBe(GRID[level].rows * GRID[level].columns);
         widths.forEach((w, i) => expect(Math.abs(w - heights[i])).toBeLessThanOrEqual(1));
 
         const metrics = await page.evaluate(() => ({

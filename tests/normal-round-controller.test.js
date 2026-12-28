@@ -133,8 +133,7 @@ test('prepare resolves ready after preload, mounts the grid and begins the achie
   const ctx = makeController();
   assert.equal((await prepare(ctx)).status, 'ready');
   const mount = ctx.board.calls.find(c => c[0] === 'mount');
-  assert.equal(mount[1].columns, LEVELS.easy.columns);
-  assert.equal(mount[1].rows, LEVELS.easy.rows);
+  assert.equal(mount[1], undefined);
   assert.deepEqual(ctx.progress.calls.filter(c => c[1] !== null), [['beginRound', 'easy']]);
   assert.equal(ctx.finishes.length, 0);
 });

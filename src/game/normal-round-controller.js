@@ -64,7 +64,7 @@ export function createNormalRoundController({
     }
     if (gen !== generation || disposed) return { status: 'cancelled' };
     const level = LEVELS[id];
-    board.mount(prepared, { rows: level.rows, columns: level.columns });
+    board.mount(prepared);
     logicCards = deck.map(({ key, pairId }) => ({ key, pairId }));
     state = createGameState(level.pairs);
     levelId = id;

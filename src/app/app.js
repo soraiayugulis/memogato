@@ -79,7 +79,7 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
     if (view !== VIEW.START) dailyEntry.hide();
     controls.hidden = view !== VIEW.PLAYING;
     statusView.root.hidden = view !== VIEW.PLAYING || !dailyController.activeChallengeId;
-    document.body.classList.toggle('daily-game', Boolean(dailyController.activeChallengeId) && [VIEW.PLAYING, VIEW.CONFIRMING].includes(view));
+    document.body.classList.toggle('daily-game', Boolean(dailyController.activeChallengeId) && [VIEW.PLAYING, VIEW.CONFIRMING, VIEW.CHALLENGE_RESULT].includes(view));
   }
 
   function handleBoardImageError() {

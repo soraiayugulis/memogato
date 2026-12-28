@@ -78,17 +78,27 @@ body {
 }
 
 .memory-game {
-  width: min(760px, 92vw, calc((100vh - var(--chrome-height)) * var(--grid-cols, 4) / var(--grid-rows, 3)));
-  width: min(760px, 92vw, calc((100dvh - var(--chrome-height)) * var(--grid-cols, 4) / var(--grid-rows, 3)));
-  display: flex;
-  flex-wrap: wrap;
   perspective: 1000px;
 }
 
+.memory-game:not(.flash-board) {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-cols, 1), var(--card-size, 1fr));
+  grid-auto-rows: var(--card-size, auto);
+  column-gap: var(--column-gap, 8px);
+  row-gap: var(--row-gap, 8px);
+  justify-content: center;
+  align-content: center;
+  width: 100%;
+  height: 100%;
+  max-width: 760px;
+  justify-self: center;
+}
+
 .memory-card {
-  width: calc(100% / var(--grid-cols, 4) - 8px);
+  width: 100%;
+  height: 100%;
   aspect-ratio: 1 / 1;
-  margin: 4px;
   position: relative;
   transform: scale(1);
   transform-style: preserve-3d;
@@ -814,11 +824,7 @@ body:is(.theme-sequence, .theme-flash) {
 }
 
 .daily-game:not(:is(.theme-sequence, .theme-flash)) .memory-game {
-  width: auto;
-  height: 100%;
   max-width: min(760px, 100%);
-  aspect-ratio: var(--grid-cols) / var(--grid-rows);
-  align-content: flex-start;
 }
 
 .challenge-status {
@@ -1139,17 +1145,7 @@ body:is(.theme-sequence, .theme-flash) {
 
   .game-container {
     min-height: 0;
-    padding: 0 8px 72px;
-  }
-
-  body:not(.daily-game) .memory-game {
-    width: min(92vw, calc((100dvh - 190px) * var(--grid-cols, 4) / var(--grid-rows, 3)));
-  }
-
-  .daily-game .memory-card {
-    width: 100%;
-    min-width: 0;
-    margin: 0;
+    padding: 0 8px 100px;
   }
 
   .game-controls {
@@ -1170,7 +1166,7 @@ body:is(.theme-sequence, .theme-flash) {
     grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 8px;
-    padding: 0 8px 72px;
+    padding: 0 8px 100px;
   }
 
   .daily-game:not(:is(.theme-sequence, .theme-flash)) .challenge-status {
@@ -1179,14 +1175,8 @@ body:is(.theme-sequence, .theme-flash) {
   }
 
   .daily-game:not(:is(.theme-sequence, .theme-flash)) .memory-game {
-    display: grid;
     grid-column: 2;
     grid-row: 1;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    align-content: center;
-    width: min(100%, calc((100dvh - 190px) * 2));
-    height: auto;
-    aspect-ratio: 2 / 1;
     max-width: none;
   }
 
@@ -1203,7 +1193,7 @@ body:is(.theme-sequence, .theme-flash) {
     grid-template-rows: minmax(0, 1fr);
     align-items: center;
     gap: 8px;
-    padding: 0 8px 72px;
+    padding: 0 8px 100px;
   }
 
   body.theme-sequence.daily-game .game-container {
@@ -1237,14 +1227,8 @@ body:is(.theme-sequence, .theme-flash) {
   }
 
   .theme-sequence.daily-game .memory-game {
-    display: grid;
     grid-column: 2;
     grid-row: 1 / span 2;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    align-content: center;
-    width: min(100%, calc((100dvh - 190px) * 2));
-    height: auto;
-    aspect-ratio: 2 / 1;
     max-width: none;
   }
 
@@ -1455,13 +1439,8 @@ body.theme-flash:not(.daily-game) .memory-game.flash-board {
   }
 
   .daily-game:not(:is(.theme-sequence, .theme-flash)) .memory-game {
-    display: grid;
     grid-column: 1;
     grid-row: 2;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    width: min(calc(100% - 24px), calc((100dvh - 159px) * 4.5));
-    aspect-ratio: 4.5 / 1;
-    height: auto;
   }
 
   body.theme-sequence.daily-game .game-container,
@@ -1471,6 +1450,10 @@ body.theme-flash:not(.daily-game) .memory-game.flash-board {
     grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
     grid-template-rows: auto minmax(0, 1fr);
     padding-bottom: 72px;
+  }
+
+  body.theme-sequence.daily-game .game-container {
+    padding-bottom: 100px;
   }
 
   .theme-sequence.daily-game .challenge-status,
@@ -1494,10 +1477,6 @@ body.theme-flash:not(.daily-game) .memory-game.flash-board {
   .theme-sequence.daily-game .memory-game {
     grid-column: 2;
     grid-row: 2;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    width: min(100%, calc((100dvh - 235px) * 4.5));
-    height: auto;
-    aspect-ratio: 4.5 / 1;
   }
 
   .theme-flash.daily-game .memory-game.flash-board {
@@ -1616,17 +1595,6 @@ body.theme-flash:not(.daily-game) .memory-game.flash-board {
     padding: 8px 8px 112px;
   }
 
-  body:not(.daily-game) .memory-game {
-    width: min(92vw, calc((100dvh - 350px) * var(--grid-cols, 4) / var(--grid-rows, 3)));
-  }
-
-  .daily-game .memory-card {
-    width: 100%;
-    min-width: 0;
-    margin: 0;
-    padding: 4px;
-  }
-
   .game-controls,
   .theme-sequence.daily-game .game-controls,
   .theme-flash.daily-game .game-controls {
@@ -1726,18 +1694,8 @@ body.theme-flash:not(.daily-game) .memory-game.flash-board {
   }
 
   .daily-game:not(:is(.theme-sequence, .theme-flash)) .memory-game {
-    display: grid;
     grid-column: 1;
     grid-row: 2;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    width: min(100%, calc((100dvh - 350px) * 1.5));
-    height: auto;
-    aspect-ratio: 2 / 1;
-  }
-
-  .theme-darkness.daily-game .memory-game {
-    width: min(100%, calc((100dvh - 350px) * 3));
-    aspect-ratio: 3 / 1;
   }
 
   body.theme-sequence.daily-game .game-container {
@@ -1769,13 +1727,8 @@ body.theme-flash:not(.daily-game) .memory-game.flash-board {
   }
 
   .theme-sequence.daily-game .memory-game {
-    display: grid;
     grid-column: 1;
     grid-row: 3;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    width: min(100%, calc((100dvh - 490px) * 2));
-    height: auto;
-    aspect-ratio: 2 / 1;
   }
 
   body.theme-flash.daily-game .game-container {
