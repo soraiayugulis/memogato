@@ -30,7 +30,6 @@
   --daily-entry-width: 300px;
   --daily-entry-height: calc((var(--daily-entry-width) + 12px) * 304 / 744);
   --daily-entry-bottom: calc(28px + 1.4 * var(--footer-font-size) + env(safe-area-inset-bottom, 0px));
-  --chrome-height: calc(210px + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
 }
 
 * {
