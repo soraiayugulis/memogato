@@ -91,6 +91,7 @@ export function createChallengeController({
         elB.replaceWith(elA);
         marker.replaceWith(elB);
       } else {
+        boardView.setLayoutSuspended?.(true);
         const rectA = elA.getBoundingClientRect();
         const rectB = elB.getBoundingClientRect();
         elA.classList.add('eco-swapping');
@@ -111,6 +112,7 @@ export function createChallengeController({
           });
           void boardView.element?.offsetHeight;
           [elA, elB].forEach(el => { el.style.transition = ''; });
+          boardView.setLayoutSuspended?.(false);
         } else {
           renderBoard();
         }
@@ -186,6 +188,7 @@ export function createChallengeController({
     }
     generation += 1;
     clearTimers();
+    boardView.setLayoutSuspended?.(false);
     session.restart();
     const snapshot = session.snapshot();
     for (const key of snapshot.cards.map(card => card.key)) {
@@ -217,6 +220,7 @@ export function createChallengeController({
     generation += 1;
     finished = true;
     clearTimers();
+    boardView.setLayoutSuspended?.(false);
     session?.cancel();
     if (isSequence) sequenceHud?.reset();
     body?.classList.remove(DARKNESS_THEME_CLASS, SEQUENCE_THEME_CLASS);

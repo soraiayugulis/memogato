@@ -17,6 +17,8 @@ export function createBoardView({ element, t, onSelect, onImageError } = {}) {
   let appliedVars = null;
   let observer = null;
   let frame = 0;
+  let suspended = false;
+  let stale = false;
 
   function handleClick(event) {
     const card = event.target.closest('.memory-card');
@@ -72,8 +74,20 @@ export function createBoardView({ element, t, onSelect, onImageError } = {}) {
     if (frame) return;
     frame = nextFrame(() => {
       frame = 0;
+      if (suspended) {
+        stale = true;
+        return;
+      }
       publishLayout();
     });
+  }
+
+  function setLayoutSuspended(flag) {
+    suspended = Boolean(flag);
+    if (!suspended && stale) {
+      stale = false;
+      publishLayout();
+    }
   }
 
   function unobserve() {
@@ -115,6 +129,8 @@ export function createBoardView({ element, t, onSelect, onImageError } = {}) {
     const sequence = order ?? prepared.items.map(item => item.card.key);
     cardCount = prepared.items.length;
     appliedVars = null;
+    suspended = false;
+    stale = false;
     publishLayout();
     observe();
     element.replaceChildren(...sequence.map(key => byKey.get(key)));
@@ -164,6 +180,8 @@ export function createBoardView({ element, t, onSelect, onImageError } = {}) {
     unobserve();
     cardCount = 0;
     appliedVars = null;
+    suspended = false;
+    stale = false;
     elementByKey.clear();
     keyByElement.clear();
     element.replaceChildren();
@@ -179,5 +197,5 @@ export function createBoardView({ element, t, onSelect, onImageError } = {}) {
     element.removeEventListener('error', handleError, true);
   }
 
-  return { prepare, mount, reorder, getElement, setFlipped, markMatched, setKeyboardSelectable, clear, dispose };
+  return { prepare, mount, reorder, getElement, setFlipped, markMatched, setKeyboardSelectable, setLayoutSuspended, clear, dispose };
 }

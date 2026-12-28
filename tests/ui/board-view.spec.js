@@ -108,3 +108,46 @@ test('image error and preload failure reach their owners', async ({ page }) => {
   const errors = await page.evaluate(() => window.__errors.length);
   expect(errors).toBeGreaterThan(0);
 });
+
+test('suspended layout defers relayout; resume applies the latest measurement', async ({ page }) => {
+  const board = await openFixture(page);
+  await page.evaluate(cards => {
+    window.mountBoard(cards);
+    window.__board.mount(window.__prepared);
+  }, deck(24));
+  const vars = () => board.evaluate(el => ({
+    cols: el.style.getPropertyValue('--grid-cols'),
+    cardSize: el.style.getPropertyValue('--card-size')
+  }));
+  const initial = await vars();
+
+  await page.evaluate(() => window.__board.setLayoutSuspended(true));
+  await page.setViewportSize({ width: 800, height: 500 });
+  await page.waitForTimeout(80);
+  expect(await vars()).toEqual(initial);
+
+  await page.evaluate(() => window.__board.setLayoutSuspended(false));
+  const expected = await board.evaluate(async el => {
+    const { resolveGridLayout } = await import('/src/shared/grid-layout.js');
+    return resolveGridLayout({ cardCount: 24, width: el.clientWidth, height: el.clientHeight });
+  });
+  const updated = await vars();
+  expect(Number(updated.cols)).toBe(expected.columns);
+  expect(parseFloat(updated.cardSize)).toBeCloseTo(expected.cardSize, 4);
+});
+
+test('resume without pending change keeps the published layout', async ({ page }) => {
+  const board = await openFixture(page);
+  await page.evaluate(cards => {
+    window.mountBoard(cards);
+    window.__board.mount(window.__prepared);
+  }, deck(24));
+  const vars = () => board.evaluate(el => ({
+    cols: el.style.getPropertyValue('--grid-cols'),
+    cardSize: el.style.getPropertyValue('--card-size')
+  }));
+  const initial = await vars();
+  await page.evaluate(() => window.__board.setLayoutSuspended(true));
+  await page.evaluate(() => window.__board.setLayoutSuspended(false));
+  expect(await vars()).toEqual(initial);
+});
