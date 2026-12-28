@@ -317,7 +317,6 @@ body {
   white-space: nowrap;
 }
 
-.achievement-note,
 .achievement-warning {
   color: var(--color-gray-700);
   font-size: .9rem;
@@ -954,7 +953,6 @@ body:is(.theme-sequence, .theme-flash) {
     padding: 0;
   }
 
-  .achievement-note,
   .achievement-warning {
     line-height: 1.15;
   }
@@ -1071,7 +1069,6 @@ body:is(.theme-sequence, .theme-flash) {
   }
 
   .modal-achievements .achievement-description,
-  .modal-achievements .achievement-note,
   .modal-achievements .achievement-warning {
     line-height: 1;
   }

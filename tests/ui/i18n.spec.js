@@ -65,8 +65,7 @@ test.describe('locale en-US', () => {
       .toHaveText('you completed the hard level for the first time!');
     await expect(cards.nth(1).locator('.achievement-description'))
       .toHaveText('achievement not yet discovered');
-    await expect(modal.locator('.achievement-note'))
-      .toHaveText('keep playing to discover more achievements!');
+    await expect(modal.locator('.achievement-note')).toHaveCount(0);
   });
 });
 

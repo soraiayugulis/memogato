@@ -78,10 +78,10 @@ for (const [index, [id, name]] of [
     await expect(page.locator('.daily-entry')).toHaveAccessibleName(`desafio ${name}`);
     await expect(page.locator('.challenge-fab--alt')).toHaveCount(0);
     await album(page);
-    await expect(modal(page, 'achievements').locator('.achievement-note')).toHaveText('continue jogando para descobrir mais conquistas!');
+    await expect(modal(page, 'achievements').locator('.achievement-note')).toHaveCount(0);
     await expect(modal(page, 'achievements')).not.toContainText('o progresso conta a partir da chegada');
     await expect(modal(page, 'achievements').locator('.achievement-counter')).toHaveCount(0);
-    await expect(modal(page, 'achievements')).not.toContainText(/\b[0-3] de 3\b/);
+    expect(await modal(page, 'achievements').evaluate(el => el.innerText)).not.toMatch(/\b[0-3] de 3\b/);
     await expect(modal(page, 'achievements').getByRole('listitem')).toHaveCount(3);
     const html = await modal(page, 'achievements').evaluate(el => el.outerHTML);
     expect(html).not.toMatch(/first-hard-completion|five-games-one-level|all-levels-played|desafio aceito|de novo, de novo|de tudo um pouco|difícil|médio|fácil/);
@@ -136,24 +136,20 @@ test('REF-AC-23: completed album pages preserve every achievement at 200% withou
   await expect(cards).toHaveCount(3);
   await expect(album.locator('.achievement-card:visible')).toHaveCount(1);
   await expect(pagination).toBeVisible();
-  await expect(pagination.locator('.content-pagination-status')).toHaveText('1 de 4');
+  await expect(pagination.locator('.content-pagination-status')).toHaveText('1 de 3');
   await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText('desafio aceito!');
 
   for (const [index, name] of ['de novo, de novo!', 'de tudo um pouco!'].entries()) {
     await pagination.getByRole('button', { name: 'próxima', exact: true }).click();
-    await expect(pagination.locator('.content-pagination-status')).toHaveText(`${index + 2} de 4`);
+    await expect(pagination.locator('.content-pagination-status')).toHaveText(`${index + 2} de 3`);
     await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText(name);
   }
-  await pagination.getByRole('button', { name: 'próxima', exact: true }).click();
-  await expect(pagination.locator('.content-pagination-status')).toHaveText('4 de 4');
-  await expect(album.locator('.achievement-info')).toBeVisible();
-  await expect(album.locator('.achievement-info .achievement-note')).toBeVisible();
-  await expect(album.locator('.achievement-card:visible')).toHaveCount(0);
+  await expect(album.locator('.achievement-card:visible')).toHaveCount(1);
   await expect(pagination.getByRole('button', { name: 'próxima', exact: true })).toBeDisabled();
   await pagination.getByRole('button', { name: 'anterior', exact: true }).click();
-  await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText('de tudo um pouco!');
-  await pagination.getByRole('button', { name: 'anterior', exact: true }).click();
   await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText('de novo, de novo!');
+  await pagination.getByRole('button', { name: 'anterior', exact: true }).click();
+  await expect(album.locator('.achievement-card:not([hidden]) .achievement-name')).toHaveText('desafio aceito!');
 
   const layout = await album.locator('.modal-panel').evaluate(panel => ({
     panelWidth: panel.clientWidth,
