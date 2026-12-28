@@ -4,43 +4,30 @@ memogato é um jogo da memória com gatinhos, feito em JavaScript ES Modules, HT
 
 ## O jogo
 
-<p align="center">
-  <img src="img/screenshots/home-en.png" alt="MemoGato start screen in English" width="375">
-</p>
-
 - **Partidas clássicas:** três dificuldades, com 6, 9 ou 12 pares e recordes locais por nível.
 - **Desafios diários:** cinco modos em rotação — Eco, Escuridão, Sequência, Trinca e Flash.
 - **Conquistas:** desbloqueie cartões especiais conforme joga.
 - **Acessibilidade:** interface em português brasileiro e inglês, com suporte à preferência por movimento reduzido.
 
-## Desafios diários
-
-- **Eco:** encontre os pares, mas fique atento: as cartas gostam de mudar de lugar.
-- **Escuridão:** luzes apagadas! Encontre os pares nessa escuridão.
-- **Sequência:** qualquer par vale, desde que a sequência seja seguida. Pares fora de ordem penalizam o tempo.
-- **Trinca:** dois é bom, mas três é ainda mais!
-- **Flash:** um Genius de gatos! Siga a ordem de seleção.
-
-Todas as capturas abaixo usam o mesmo formato mobile e estão em inglês. O carrossel alterna entre os cinco desafios e mostra o nome e a instrução de cada modo.
-
 <p align="center">
-  <img src="img/screenshots/daily-challenges-carousel-en.gif" alt="Mobile carousel of the five daily challenges, each with its English name and instructions" width="375">
+  <img src="img/screenshots/home-en.png" alt="MemoGato start screen" width="375">
 </p>
 
-<p align="center"><em>Eco · Darkness · Sequence · Triplet · Flash</em></p>
 
-### Modal de instruções
+## Desafios diários
+
+Cada dia um novo desafio!
 
 <p align="center">
-  <img src="img/screenshots/challenge-modal-en.png" alt="Eco challenge instruction modal in English, mobile format" width="375">
+  <img src="img/screenshots/daily-challenges-carousel-en.gif" alt="Memogato carousel daily challenges with instructions" width="375">
 </p>
 
 ## Conquistas
 
-Álbum com duas conquistas desbloqueadas:
+Jogue para descobrir as próximas!
 
 <p align="center">
-  <img src="img/screenshots/achievements-two-unlocked-en.png" alt="Achievements screen in English with two achievements unlocked, mobile format" width="375">
+  <img src="img/screenshots/achievements-two-unlocked-en.png" alt="Achievements screen" width="375">
 </p>
 
 ## Executar localmente
