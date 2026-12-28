@@ -98,7 +98,7 @@ test('AB-21: album texts have a minimum contrast of 4.5:1', async ({ page }) => 
   await page.addInitScript(progress => localStorage.setItem('memogato.progress.v1', JSON.stringify(progress)), COMPLETE);
   await page.goto(ENTRY);
   await page.getByRole('button', { name: 'minhas conquistas', exact: true }).click();
-  const ratios = await page.locator('.modal-achievements .modal-title, .modal-achievements .modal-button, .achievement-name, .achievement-description, .achievement-note').evaluateAll(elements => {
+  const ratios = await page.locator('.modal-achievements .modal-title, .modal-achievements .modal-button, .achievement-name, .achievement-description').evaluateAll(elements => {
     function luminance(color) {
       const components = color.match(/[\d.]+/g).slice(0, 3).map(Number).map(value => {
         const channel = value / 255;
@@ -117,7 +117,7 @@ test('AB-21: album texts have a minimum contrast of 4.5:1', async ({ page }) => 
       return (light[1] + .05) / (light[0] + .05);
     });
   });
-  expect(ratios).toHaveLength(9);
+  expect(ratios).toHaveLength(8);
   expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
 });
 

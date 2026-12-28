@@ -41,7 +41,6 @@ export default {
   'records.first.alt': 'first place',
 
   'achievements.title': 'my achievements',
-  'achievements.note': 'keep playing to discover more achievements!',
   'achievement.locked': 'achievement not yet discovered',
   'warning.pendingWrite': 'could not save your progress. it remains available this session.',
   'warning.temporary': 'could not load your saved progress. this session, new achievements will not be saved.',

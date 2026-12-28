@@ -10,7 +10,6 @@ export function createAchievementsModal({ achievementProgress, i18n = createI18n
   let achievementCards = [];
   let page = 0;
   let pageCount = 0;
-  let notePage = null;
   let warningPage = null;
   let hasWarningPage = false;
   let updatePagination = () => {};
@@ -29,8 +28,7 @@ export function createAchievementsModal({ achievementProgress, i18n = createI18n
   function syncPagination() {
     const paged = compactViewport.matches && pageCount > 1;
     achievementCards.forEach((card, index) => { card.hidden = paged && index !== page; });
-    if (notePage) notePage.hidden = paged && page !== achievementCards.length;
-    if (warningPage) warningPage.hidden = paged && (!hasWarningPage || page !== achievementCards.length + 1);
+    if (warningPage) warningPage.hidden = paged && (!hasWarningPage || page !== achievementCards.length);
     pagination.update(page + 1, pageCount, paged);
     if (!paged && pagination.root.contains(document.activeElement)) {
       achievementsModal.actionButtons[0].focus();
@@ -49,18 +47,12 @@ export function createAchievementsModal({ achievementProgress, i18n = createI18n
     }
     achievementCards = [...list.children];
     page = 0;
-    const note = document.createElement('p');
-    note.className = 'achievement-note';
-    note.textContent = t('achievements.note');
-    notePage = document.createElement('div');
-    notePage.className = 'achievement-info';
-    notePage.appendChild(note);
     warningPage = document.createElement('div');
     warningPage.className = 'achievement-warning-page';
     appendProgressWarning(warningPage, persistenceStatus, t);
     hasWarningPage = warningPage.childElementCount > 0;
-    pageCount = achievementCards.length + 1 + (hasWarningPage ? 1 : 0);
-    achievementsModal.body.replaceChildren(list, pagination.root, notePage, warningPage);
+    pageCount = achievementCards.length + (hasWarningPage ? 1 : 0);
+    achievementsModal.body.replaceChildren(list, pagination.root, warningPage);
     updatePagination = syncPagination;
     syncPagination();
   }

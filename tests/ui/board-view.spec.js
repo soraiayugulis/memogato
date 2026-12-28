@@ -19,17 +19,27 @@ test('prepare keeps elements off-DOM until mount publishes them', async ({ page 
   const board = await openFixture(page);
   await page.evaluate(cards => window.mountBoard(cards), deck());
   await expect(board.locator('.memory-card')).toHaveCount(0);
-  await page.evaluate(() => window.__board.mount(window.__prepared, { rows: 3, columns: 4 }));
+  await page.evaluate(() => window.__board.mount(window.__prepared));
   await expect(board.locator('.memory-card')).toHaveCount(4);
-  const cols = await board.evaluate(el => el.style.getPropertyValue('--grid-cols'));
-  expect(cols).toBe('4');
+  const layout = await board.evaluate(el => ({
+    cols: el.style.getPropertyValue('--grid-cols'),
+    rows: el.style.getPropertyValue('--grid-rows'),
+    cardSize: el.style.getPropertyValue('--card-size'),
+    columnGap: el.style.getPropertyValue('--column-gap'),
+    rowGap: el.style.getPropertyValue('--row-gap')
+  }));
+  expect(Number(layout.cols) * Number(layout.rows)).toBe(4);
+  expect(4 % Number(layout.cols)).toBe(0);
+  expect(parseFloat(layout.cardSize)).toBeGreaterThan(0);
+  expect(parseFloat(layout.columnGap)).toBeGreaterThanOrEqual(4);
+  expect(parseFloat(layout.rowGap)).toBeGreaterThanOrEqual(4);
 });
 
 test('click and keyboard dispatch the selected key through onSelect', async ({ page }) => {
   const board = await openFixture(page);
   await page.evaluate(cards => {
     window.mountBoard(cards);
-    window.__board.mount(window.__prepared, { rows: 3, columns: 4 });
+    window.__board.mount(window.__prepared);
     window.__board.setKeyboardSelectable('card-1', true);
     window.__board.setKeyboardSelectable('card-2', true);
   }, deck());
@@ -46,7 +56,7 @@ test('reorder preserves element identity and flip/matched presentation', async (
   const board = await openFixture(page);
   await page.evaluate(cards => {
     window.mountBoard(cards);
-    window.__board.mount(window.__prepared, { rows: 3, columns: 4 });
+    window.__board.mount(window.__prepared);
     window.__board.setFlipped('card-0');
     window.__board.markMatched(['card-2']);
     window.__matchedDuring = window.__board.getElement('card-2').classList.contains('matched');
@@ -68,14 +78,14 @@ test('clear and dispose remove nodes, listeners and callbacks', async ({ page })
   const board = await openFixture(page);
   await page.evaluate(cards => {
     window.mountBoard(cards);
-    window.__board.mount(window.__prepared, { rows: 3, columns: 4 });
+    window.__board.mount(window.__prepared);
   }, deck());
   await page.evaluate(() => window.__board.clear());
   await expect(board.locator('.memory-card')).toHaveCount(0);
 
   await page.evaluate(cards => {
     const prepared = window.__board.prepare(cards);
-    window.__board.mount(prepared, { rows: 3, columns: 4 });
+    window.__board.mount(prepared);
     window.__board.dispose();
     document.querySelector('.memory-game').dispatchEvent(
       new MouseEvent('click', { bubbles: true })
@@ -92,9 +102,52 @@ test('image error and preload failure reach their owners', async ({ page }) => {
   await page.evaluate(cards => {
     window.mountBoard(cards);
     window.__prepared.preload().catch(() => { window.__preloadFailed = true; });
-    window.__board.mount(window.__prepared, { rows: 3, columns: 4 });
+    window.__board.mount(window.__prepared);
   }, deck());
   await expect.poll(() => page.evaluate(() => window.__preloadFailed)).toBe(true);
   const errors = await page.evaluate(() => window.__errors.length);
   expect(errors).toBeGreaterThan(0);
+});
+
+test('suspended layout defers relayout; resume applies the latest measurement', async ({ page }) => {
+  const board = await openFixture(page);
+  await page.evaluate(cards => {
+    window.mountBoard(cards);
+    window.__board.mount(window.__prepared);
+  }, deck(24));
+  const vars = () => board.evaluate(el => ({
+    cols: el.style.getPropertyValue('--grid-cols'),
+    cardSize: el.style.getPropertyValue('--card-size')
+  }));
+  const initial = await vars();
+
+  await page.evaluate(() => window.__board.setLayoutSuspended(true));
+  await page.setViewportSize({ width: 800, height: 500 });
+  await page.waitForTimeout(80);
+  expect(await vars()).toEqual(initial);
+
+  await page.evaluate(() => window.__board.setLayoutSuspended(false));
+  const expected = await board.evaluate(async el => {
+    const { resolveGridLayout } = await import('/src/shared/grid-layout.js');
+    return resolveGridLayout({ cardCount: 24, width: el.clientWidth, height: el.clientHeight });
+  });
+  const updated = await vars();
+  expect(Number(updated.cols)).toBe(expected.columns);
+  expect(parseFloat(updated.cardSize)).toBeCloseTo(expected.cardSize, 4);
+});
+
+test('resume without pending change keeps the published layout', async ({ page }) => {
+  const board = await openFixture(page);
+  await page.evaluate(cards => {
+    window.mountBoard(cards);
+    window.__board.mount(window.__prepared);
+  }, deck(24));
+  const vars = () => board.evaluate(el => ({
+    cols: el.style.getPropertyValue('--grid-cols'),
+    cardSize: el.style.getPropertyValue('--card-size')
+  }));
+  const initial = await vars();
+  await page.evaluate(() => window.__board.setLayoutSuspended(true));
+  await page.evaluate(() => window.__board.setLayoutSuspended(false));
+  expect(await vars()).toEqual(initial);
 });

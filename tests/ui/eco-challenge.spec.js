@@ -174,14 +174,24 @@ test('completed day hides the entry and removes it from sequential navigation', 
   await expect(cards(page)).toHaveCount(0);
 });
 
-test('confirming instructions starts an eco round with 18 cards on a 6x3 grid', async ({ page }) => {
+test('confirming instructions starts an eco round with 18 cards on a resolved complete grid', async ({ page }) => {
   await startEco(page);
   await expect(startModal(page)).toBeHidden();
-  const grid = await page.locator('.memory-game').evaluate(el => ({
-    cols: el.style.getPropertyValue('--grid-cols'),
-    rows: el.style.getPropertyValue('--grid-rows')
-  }));
-  expect(grid).toEqual({ cols: '3', rows: '6' });
+  const grid = await page.locator('.memory-game').evaluate(async el => {
+    const { resolveGridLayout } = await import('/src/shared/grid-layout.js');
+    const expected = resolveGridLayout({
+      cardCount: el.querySelectorAll('.memory-card').length,
+      width: el.clientWidth,
+      height: el.clientHeight
+    });
+    return {
+      cols: Number(el.style.getPropertyValue('--grid-cols')),
+      rows: Number(el.style.getPropertyValue('--grid-rows')),
+      expected
+    };
+  });
+  expect(grid.cols).toBe(grid.expected.columns);
+  expect(grid.rows).toBe(grid.expected.rows);
   const groups = await pairGroups(page);
   expect(groups).toHaveLength(9);
   for (const group of groups) expect(group).toHaveLength(2);
@@ -419,4 +429,45 @@ test('build includes the challenge modules in the web package', async ({ request
     const response = await request.get(`/${file}`);
     expect(response.ok()).toBe(true);
   }
+});
+
+test('resize during the eco swap defers relayout until the swap completes', async ({ page }) => {
+  await page.clock.install();
+  await startEco(page);
+  const groups = await pairGroups(page);
+  const [first] = groups[0];
+  const other = groups[1][0];
+  const before = await cardIdentities(page);
+  const vars = () => page.locator(".memory-game").evaluate(el => ({
+    cols: el.style.getPropertyValue('--grid-cols'),
+    cardSize: el.style.getPropertyValue('--card-size')
+  }));
+  const initial = await vars();
+
+  await cards(page).nth(first).dispatchEvent('click');
+  await cards(page).nth(other).dispatchEvent('click');
+  await page.clock.runFor(1000);
+  const classes = await cards(page).evaluateAll(els => els.map(el => el.className));
+  expect(classes[first]).toContain('eco-swapping');
+
+  await page.setViewportSize({ width: 400, height: 700 });
+  await page.clock.runFor(50);
+  await page.waitForTimeout(60);
+  expect(await vars()).toEqual(initial);
+
+  await page.clock.runFor(500);
+  const expected = await page.locator(".memory-game").evaluate(async el => {
+    const { resolveGridLayout } = await import('/src/shared/grid-layout.js');
+    return resolveGridLayout({
+      cardCount: el.querySelectorAll('.memory-card').length,
+      width: el.clientWidth,
+      height: el.clientHeight
+    });
+  });
+  const updated = await vars();
+  expect(Number(updated.cols)).toBe(expected.columns);
+  expect(parseFloat(updated.cardSize)).toBeCloseTo(expected.cardSize, 4);
+  const after = await cardIdentities(page);
+  expect(after[first]).toBe(before[other]);
+  expect(after[other]).toBe(before[first]);
 });

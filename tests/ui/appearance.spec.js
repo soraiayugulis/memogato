@@ -113,14 +113,23 @@ test.describe('LV-05: level modal title', () => {
 test.describe('visual matrix: grid per level and viewport', () => {
   for (const [width, height] of VIEWPORTS) {
     for (const level of ['easy', 'medium', 'hard']) {
-      test(`${level} at ${width}x${height}: ${GRID[level].columns} columns, ${GRID[level].rows} rows, square cards, no overflow`, async ({ page }) => {
+      test(`${level} at ${width}x${height}: resolved complete grid, square cards, no overflow`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await openLevelModal(page);
         await chooseLevel(page, level);
 
         const { columns, rows, widths, heights } = await boardGeometry(page);
-        expect(columns).toBe(GRID[level].columns);
-        expect(rows).toBe(GRID[level].rows);
+        const expected = await page.locator('.memory-game').evaluate(async el => {
+          const { resolveGridLayout } = await import('/src/shared/grid-layout.js');
+          return resolveGridLayout({
+            cardCount: el.querySelectorAll('.memory-card').length,
+            width: el.clientWidth,
+            height: el.clientHeight
+          });
+        });
+        expect(columns).toBe(expected.columns);
+        expect(rows).toBe(expected.rows);
+        expect(columns * rows).toBe(GRID[level].rows * GRID[level].columns);
         widths.forEach((w, i) => expect(Math.abs(w - heights[i])).toBeLessThanOrEqual(1));
 
         const metrics = await page.evaluate(() => ({
@@ -137,6 +146,34 @@ test.describe('visual matrix: grid per level and viewport', () => {
       });
     }
   }
+});
+
+test.describe('start modal actions in landscape', () => {
+  test('primary action spans the full row, secondary actions share the row below', async ({ page }) => {
+    await page.setViewportSize({ width: 667, height: 375 });
+    await page.goto('/index.html');
+
+    const { boxes, fabX, reservedRight } = await startModal(page).locator('.modal-actions').evaluate(actions => {
+      const buttons = [...actions.querySelectorAll('.modal-button')];
+      const fab = actions.closest('.modal-start').querySelector('.daily-entry:not([hidden])');
+      return {
+        boxes: buttons.map(el => {
+          const { x, y, width } = el.getBoundingClientRect();
+          return { x, y, width };
+        }),
+        fabX: fab ? fab.getBoundingClientRect().x : null,
+        reservedRight: parseFloat(getComputedStyle(buttons[buttons.length - 1]).marginRight)
+      };
+    });
+    const [primary, records, achievements] = boxes;
+    const expectedRight = primary.x + primary.width - reservedRight;
+    expect(records.y).toBeGreaterThan(primary.y);
+    expect(Math.abs(records.y - achievements.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(records.x - primary.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(records.width - achievements.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(achievements.x + achievements.width - expectedRight)).toBeLessThanOrEqual(4);
+    if (fabX !== null) expect(achievements.x + achievements.width).toBeLessThanOrEqual(fabX);
+  });
 });
 
 test.describe('LV-24/LV-25/LV-40: records modal per difficulty', () => {

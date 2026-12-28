@@ -70,7 +70,7 @@ async function measure(page, name, selector) {
         clientHeight: element.clientHeight, scrollHeight: element.scrollHeight,
         overflowX: getComputedStyle(element).overflowX, overflowY: getComputedStyle(element).overflowY
       }));
-    const essential = [...root.querySelectorAll('.modal-title, .modal-body p, .modal-body li, .modal-button, .challenge-fab, .achievement-card, .achievement-name, .achievement-description, .achievement-note, .achievement-warning, .achievement-announcement, .records-list tr, .records-empty, .records-confirm, [role="tab"], .game-title, .site-footer, .memory-card, .flash-target, .sequence-target, .challenge-status-field, .flash-phase')].filter(visible);
+    const essential = [...root.querySelectorAll('.modal-title, .modal-body p, .modal-body li, .modal-button, .challenge-fab, .achievement-card, .achievement-name, .achievement-description, .achievement-warning, .achievement-announcement, .records-list tr, .records-empty, .records-confirm, [role="tab"], .game-title, .site-footer, .memory-card, .flash-target, .sequence-target, .challenge-status-field, .flash-phase')].filter(visible);
     const bounds = essential.map(element => {
       const box = rect(element);
       const clippedBy = [];
@@ -274,7 +274,7 @@ for (const locale of ['pt-BR', 'en']) {
             await action(page, 'start', t('start.achievements')).click();
             const achievementPagination = modal(page, 'achievements').locator('.achievement-pagination');
             if (await achievementPagination.isVisible()) {
-              for (let index = 0; index < 4; index += 1) {
+              for (let index = 0; index < 3; index += 1) {
                 await achievementPagination.getByRole('button', { name: t('pagination.next'), exact: true }).click();
               }
             }

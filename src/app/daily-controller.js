@@ -190,8 +190,8 @@ export function createDailyController({
       }
     });
     active = { controller, session, dateKey, challengeId, attempt, limit, view: roundView, paused: false, finished: false };
-    const mounted = controller.mount(prepared, { used: attempt, limit, bypass: devMode });
     startStatus();
+    const mounted = controller.mount(prepared, { used: attempt, limit, bypass: devMode });
     if (replacing) onRestarted?.(attempt);
     return { status: 'ready', controller, focusKey: mounted?.focusKey ?? null, attempt, dateKey };
   }

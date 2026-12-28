@@ -63,20 +63,17 @@ export function createChallengeController({
       const front = item.element?.querySelector('.front-face');
       if (front) front.alt = '';
     }
-    boardView.mount(prepared, {
-      rows: config.rows,
-      columns: config.columns,
-      order: initial.order
-    });
+    body?.classList.add('daily-game');
+    body?.classList.toggle(DARKNESS_THEME_CLASS, challengeId === 'darkness');
+    body?.classList.toggle(SEQUENCE_THEME_CLASS, isSequence);
+    renderTargets();
+    boardView.mount(prepared, { order: initial.order });
     if (isSequence) {
       for (const key of initial.order) {
         boardView.setKeyboardSelectable(key, true);
         boardView.getElement(key)?.setAttribute('aria-label', t('sequence.cardHidden'));
       }
     }
-    body?.classList.toggle(DARKNESS_THEME_CLASS, challengeId === 'darkness');
-    body?.classList.toggle(SEQUENCE_THEME_CLASS, isSequence);
-    renderTargets();
     return { focusKey: isSequence ? initial.order[0] : null };
   }
 
@@ -94,6 +91,7 @@ export function createChallengeController({
         elB.replaceWith(elA);
         marker.replaceWith(elB);
       } else {
+        boardView.setLayoutSuspended?.(true);
         const rectA = elA.getBoundingClientRect();
         const rectB = elB.getBoundingClientRect();
         elA.classList.add('eco-swapping');
@@ -114,6 +112,7 @@ export function createChallengeController({
           });
           void boardView.element?.offsetHeight;
           [elA, elB].forEach(el => { el.style.transition = ''; });
+          boardView.setLayoutSuspended?.(false);
         } else {
           renderBoard();
         }
@@ -189,6 +188,7 @@ export function createChallengeController({
     }
     generation += 1;
     clearTimers();
+    boardView.setLayoutSuspended?.(false);
     session.restart();
     const snapshot = session.snapshot();
     for (const key of snapshot.cards.map(card => card.key)) {
@@ -220,6 +220,7 @@ export function createChallengeController({
     generation += 1;
     finished = true;
     clearTimers();
+    boardView.setLayoutSuspended?.(false);
     session?.cancel();
     if (isSequence) sequenceHud?.reset();
     body?.classList.remove(DARKNESS_THEME_CLASS, SEQUENCE_THEME_CLASS);

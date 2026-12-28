@@ -41,7 +41,6 @@ export default {
   'records.first.alt': 'primeiro lugar',
 
   'achievements.title': 'minhas conquistas',
-  'achievements.note': 'continue jogando para descobrir mais conquistas!',
   'achievement.locked': 'conquista ainda não descoberta',
   'warning.pendingWrite': 'não foi possível salvar seu progresso. ele permanece disponível nesta sessão.',
   'warning.temporary': 'não foi possível carregar seu progresso salvo. nesta sessão, novas conquistas não serão salvas.',

@@ -45,7 +45,7 @@ function makeBoardView() {
   return {
     calls,
     mount(prepared, options) {
-      calls.push(['mount', options.rows, options.columns, options.order.length]);
+      calls.push(['mount', options.order.length]);
       elements.clear();
       for (const item of prepared.items) elements.set(item.card.key, fakeElement(item.card.key));
     },
@@ -125,7 +125,7 @@ function mismatchPair(session) {
 test('mount applies grid and darkness theme without a notice callback', () => {
   const ctx = makeCtx('darkness');
   const mounted = mount(ctx);
-  assert.deepEqual(ctx.boardView.calls[0], ['mount', 3, 4, 12]);
+  assert.deepEqual(ctx.boardView.calls[0], ['mount', 12]);
   assert.ok(ctx.body.classList.contains('theme-darkness'));
   assert.ok(!ctx.body.classList.contains('theme-sequence'));
   assert.equal(mounted.focusKey, null);
