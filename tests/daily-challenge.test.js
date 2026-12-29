@@ -9,6 +9,7 @@ function memoryStorage(initial = {}) {
   return {
     getItem: key => (map.has(key) ? map.get(key) : null),
     setItem: (key, value) => map.set(key, String(value)),
+    removeItem: key => map.delete(key),
     _map: map
   };
 }
@@ -40,19 +41,24 @@ test('SEQ-AC-08/09/13/15: consuming a request once caps at three and restores af
   assert.equal(progress.admissionStatus('2026-12-14', 'eco').available, true);
 });
 
-test('SEQ-AC-10: invalid or unavailable counter blocks without repairing; retry rereads', () => {
+test('SEQ-AC-10: invalid counter payload is quarantined instead of blocking admission', () => {
   for (const raw of ['{bad', 'null', JSON.stringify({ version: 2, attempts: {} }), attemptsPayload({
     '2026-12-14': { challengeId: 'sequence', used: 4 }
   }), attemptsPayload({ '2026-12-14': { challengeId: 'sequence', used: 1.5 } }), attemptsPayload({
     '2026-02-30': { challengeId: 'sequence', used: 1 }
-  }), attemptsPayload({ '2026-12-14': { challengeId: 'constructor', used: 1 } })]) {
+  }), attemptsPayload({ '2026-12-14': { challengeId: 'constructor', used: 1 } }), attemptsPayload({
+    '2026-12-14': { challengeId: 'ordem', used: 2 }
+  })]) {
     const storage = memoryStorage({ [ATTEMPTS_KEY]: raw });
     const progress = makeProgress({ storage });
-    assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'request').admitted, false);
-    assert.equal(progress.admissionStatus('2026-12-14', 'sequence').reason, 'storage');
-    progress.clear('2026-12-14');
-    assert.equal(storage.getItem(ATTEMPTS_KEY), raw);
+    assert.equal(progress.admissionStatus('2026-12-14', 'sequence').available, true);
+    assert.equal(storage.getItem(`${ATTEMPTS_KEY}.corrupt`), raw);
+    assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'request').admitted, true);
+    assert.equal(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts['2026-12-14'].used, 1);
   }
+});
+
+test('SEQ-AC-10: unavailable storage blocks without repairing; retry rereads', () => {
   const storage = memoryStorage();
   const get = storage.getItem;
   let broken = true;
@@ -92,15 +98,15 @@ test('SEQ-AC-14/16/20: failed persistence blocks in memory without retry or refu
   assert.equal(progress.admissionStatus('2026-12-15', 'sequence').available, true);
 });
 
-test('SEQ-AC-16: failed completion preserves invalid data and is not retried after storage recovers', () => {
+test('SEQ-AC-16: invalid completions payload is quarantined and completion persists fresh', () => {
   const storage = memoryStorage({ [DAILY_STORAGE_KEY]: '{broken' });
   const progress = makeProgress({ storage });
-  assert.equal(progress.complete('2026-12-14', 'sequence').persisted, false);
-  assert.equal(storage.getItem(DAILY_STORAGE_KEY), '{broken');
-  storage.setItem(DAILY_STORAGE_KEY, validPayload({ '2026-12-10': { challengeId: 'eco', ruleVersion: 1 } }));
-  assert.equal(progress.complete('2026-12-14', 'sequence').persisted, false);
-  assert.equal(progress.complete('2026-12-15', 'sequence').persisted, true);
-  assert.deepEqual(Object.keys(JSON.parse(storage.getItem(DAILY_STORAGE_KEY)).completions).sort(), ['2026-12-10', '2026-12-15']);
+  assert.equal(progress.complete('2026-12-14', 'sequence').persisted, true);
+  assert.equal(progress.isCompleted('2026-12-14'), true);
+  assert.equal(storage.getItem(`${DAILY_STORAGE_KEY}.corrupt`), '{broken');
+  assert.deepEqual(JSON.parse(storage.getItem(DAILY_STORAGE_KEY)).completions, {
+    '2026-12-14': { challengeId: 'sequence', ruleVersion: 1 }
+  });
 });
 
 test('SEQ-AC-20: clear removes completion and consumption only for the current day; dev does not overflow the payload', () => {
@@ -183,15 +189,18 @@ test('complete rejects an unknown challengeId', () => {
   assert.throws(() => progress.complete('2026-12-14', 'outro'), /challengeId/);
 });
 
-test('invalid or future payload stays byte-for-byte unchanged and completion stays in memory', () => {
+test('invalid or future payload is quarantined byte-for-byte and completion persists fresh', () => {
   for (const raw of ['{garbage', validPayload({ '2026-12-14': { challengeId: 'eco', ruleVersion: 2 } }), JSON.stringify({ version: 9, completions: {} })]) {
     const storage = memoryStorage({ [DAILY_STORAGE_KEY]: raw });
     const progress = makeProgress({ storage });
     assert.equal(progress.isCompleted('2026-12-14'), false);
     const outcome = progress.complete('2026-12-14', 'eco');
-    assert.equal(outcome.persisted, false);
+    assert.equal(outcome.persisted, true);
     assert.equal(progress.isCompleted('2026-12-14'), true);
-    assert.equal(storage._map.get(DAILY_STORAGE_KEY), raw);
+    assert.equal(storage._map.get(`${DAILY_STORAGE_KEY}.corrupt`), raw);
+    assert.deepEqual(JSON.parse(storage._map.get(DAILY_STORAGE_KEY)).completions, {
+      '2026-12-14': { challengeId: 'eco', ruleVersion: 1 }
+    });
   }
 });
 

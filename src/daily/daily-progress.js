@@ -29,16 +29,31 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
   const consumedRequests = new Map();
   let durable = true;
 
-  function read(key, field, validate) {
+  function quarantine(key, raw) {
     try {
-      if (!storage) return null;
-      const raw = storage.getItem(key);
-      if (raw === null || raw === undefined) return {};
-      const payload = JSON.parse(raw);
-      return validate(payload) ? payload[field] : null;
+      storage.setItem(`${key}.corrupt`, raw);
+      storage.removeItem(key);
+    } catch {
+    }
+    return {};
+  }
+
+  function read(key, field, validate) {
+    if (!storage) return null;
+    let raw;
+    try {
+      raw = storage.getItem(key);
     } catch {
       return null;
     }
+    if (raw === null || raw === undefined) return {};
+    let payload;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      return quarantine(key, raw);
+    }
+    return validate(payload) ? payload[field] : quarantine(key, raw);
   }
 
   function readCompletions() {
