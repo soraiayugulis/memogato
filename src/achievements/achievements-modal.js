@@ -7,8 +7,11 @@ import { createI18n } from '../i18n/i18n.js';
 export function createAchievementsModal({ achievementProgress, i18n = createI18n('pt-BR'), onExitAchievements, onExitVictory, onPlayAgain }) {
   const { t } = i18n;
   const compactViewport = window.matchMedia('(max-width: 500px), (max-height: 500px)');
+  const PAGE_SIZES = [3, 2, 1];
   let achievementCards = [];
   let page = 0;
+  let pageSize = PAGE_SIZES[0];
+  let cardPageCount = 0;
   let pageCount = 0;
   let warningPage = null;
   let hasWarningPage = false;
@@ -25,10 +28,39 @@ export function createAchievementsModal({ achievementProgress, i18n = createI18n
     }
   });
 
+  function cardsFitPerPage(size) {
+    const panel = achievementsModal.body.parentElement;
+    const total = Math.ceil(achievementCards.length / size) + (hasWarningPage ? 1 : 0);
+    pagination.root.hidden = total <= 1;
+    if (warningPage) warningPage.hidden = true;
+    for (let start = 0; start < achievementCards.length; start += size) {
+      achievementCards.forEach((card, index) => { card.hidden = index < start || index >= start + size; });
+      if (panel.scrollHeight > panel.clientHeight + 1
+          || achievementsModal.body.scrollHeight > achievementsModal.body.clientHeight + 1) return false;
+    }
+    return true;
+  }
+
   function syncPagination() {
+    if (!achievementCards.length) {
+      pagination.update(1, 0, false);
+      return;
+    }
+    if (compactViewport.matches) {
+      pageSize = PAGE_SIZES.find(cardsFitPerPage) || 1;
+      cardPageCount = Math.ceil(achievementCards.length / pageSize);
+      pageCount = cardPageCount + (hasWarningPage ? 1 : 0);
+    } else {
+      pageSize = achievementCards.length;
+      cardPageCount = 1;
+      pageCount = 1;
+    }
+    page = Math.min(page, pageCount - 1);
     const paged = compactViewport.matches && pageCount > 1;
-    achievementCards.forEach((card, index) => { card.hidden = paged && index !== page; });
-    if (warningPage) warningPage.hidden = paged && (!hasWarningPage || page !== achievementCards.length);
+    achievementCards.forEach((card, index) => {
+      card.hidden = paged && Math.floor(index / pageSize) !== page;
+    });
+    if (warningPage) warningPage.hidden = paged && (!hasWarningPage || page !== cardPageCount);
     pagination.update(page + 1, pageCount, paged);
     if (!paged && pagination.root.contains(document.activeElement)) {
       achievementsModal.actionButtons[0].focus();
@@ -51,7 +83,6 @@ export function createAchievementsModal({ achievementProgress, i18n = createI18n
     warningPage.className = 'achievement-warning-page';
     appendProgressWarning(warningPage, persistenceStatus, t);
     hasWarningPage = warningPage.childElementCount > 0;
-    pageCount = achievementCards.length + (hasWarningPage ? 1 : 0);
     achievementsModal.body.replaceChildren(list, pagination.root, warningPage);
     updatePagination = syncPagination;
     syncPagination();

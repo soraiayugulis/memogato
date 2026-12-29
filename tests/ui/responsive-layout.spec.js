@@ -274,9 +274,8 @@ for (const locale of ['pt-BR', 'en']) {
             await action(page, 'start', t('start.achievements')).click();
             const achievementPagination = modal(page, 'achievements').locator('.achievement-pagination');
             if (await achievementPagination.isVisible()) {
-              for (let index = 0; index < 3; index += 1) {
-                await achievementPagination.getByRole('button', { name: t('pagination.next'), exact: true }).click();
-              }
+              const next = achievementPagination.getByRole('button', { name: t('pagination.next'), exact: true });
+              while (await next.isEnabled()) await next.click();
             }
             await expect(modal(page, 'achievements').locator('.achievement-warning')).toBeVisible();
             await capture(page, samples, 'album-pending-write', '.modal-achievements .modal-panel');

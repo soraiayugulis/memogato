@@ -303,9 +303,9 @@ export function createApp({ random = Math.random, storage, i18n = createI18n(), 
         label: t('start.achievements'),
         primary: false,
         onClick: () => {
+          manager.showOnly(achievementsUi.achievementsModal);
           achievementsUi.open();
           setView(VIEW.ACHIEVEMENTS);
-          manager.showOnly(achievementsUi.achievementsModal);
         }
       }
     ]
