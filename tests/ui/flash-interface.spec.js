@@ -194,7 +194,7 @@ test('victory reports three stages and duration, blocks replay and preserves nor
     .toEqual([null, null]);
   await resultModal(page).getByRole('button', { name: 'voltar', exact: true }).click();
   await expect(fab(page)).toBeHidden();
-  expect(await used(page)).toBe(1);
+  expect(await used(page)).toBe(0);
 });
 
 test('unsaved victory remains final in the session without recovery or another write', async ({ page }) => {
@@ -236,7 +236,7 @@ test('FLA-AC-17: reload restores attempts and victory without resuming a board',
   await page.reload();
   await expect(fab(page)).toBeHidden();
   await expect(page.locator('.flash-target')).toHaveCount(0);
-  expect(await used(page)).toBe(2);
+  expect(await used(page)).toBe(0);
 });
 
 test('waiting for an hour in the response phase has no timeout or extra consumption', async ({ page }) => {

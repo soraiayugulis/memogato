@@ -66,7 +66,7 @@ test('SEQ-AC-02/07/19: success has a detailed summary, blocks input and preserve
   expect(await page.evaluate(() => [localStorage.getItem('memogato.rankings'), localStorage.getItem('memogato.progress.v1')])).toEqual([null, null]);
   await result(page).getByRole('button', { name: /voltar/i, exact: true }).click();
   await expect(fab(page)).toBeHidden();
-  expect(await used(page)).toBe(1);
+  expect(await used(page)).toBe(0);
 });
 
 test('SEQ-AC-04/07/12: violation status remains visible and failure allows replay with a new charge', async ({ page }) => {

@@ -359,6 +359,31 @@ test('REF-AC-09/15: sequence normalizes raw duration plus penalties without rena
   ctx.controller.dispose();
 });
 
+async function finishSequence(ctx, { violate } = {}) {
+  const targets = createChallengeSession({ config: CHALLENGES.sequence, random: () => 0.5 }).snapshot().targets;
+  const groups = new Map();
+  for (const card of ctx.cards) groups.set(card.pairId, [...(groups.get(card.pairId) ?? []), card.key]);
+  const targetIds = targets.map(target => target.pairId);
+  const ordered = violate ? [targetIds[1], targetIds[0], targetIds[2]] : targetIds;
+  const rest = [...groups.keys()].filter(pairId => !targetIds.includes(pairId));
+  for (const pairId of [...ordered, ...rest]) for (const key of groups.get(pairId)) ctx.controller.select(key);
+}
+
+test('sequence victory zeroes the persisted counter; a violating finish keeps attempts and admission', async () => {
+  const ctx = metricsContext('sequence');
+  await ctx.controller.prepare('sequence');
+  await finishSequence(ctx, { violate: true });
+  assert.equal(ctx.daily.admissionStatus('2026-12-25', 'sequence').available, true);
+  assert.equal(JSON.parse(ctx.records.get(DAILY_ATTEMPTS_STORAGE_KEY)).attempts['2026-12-25'].used, 1);
+  assert.equal(ctx.records.has(DAILY_STORAGE_KEY), false);
+  assert.equal((await ctx.controller.prepare('sequence')).attempt, 2);
+  await finishSequence(ctx);
+  assert.equal(ctx.daily.admissionStatus('2026-12-25', 'sequence').reason, 'completed');
+  assert.equal(JSON.parse(ctx.records.get(DAILY_ATTEMPTS_STORAGE_KEY)).attempts['2026-12-25'].used, 0);
+  assert.equal((await ctx.controller.prepare('sequence')).reason, 'completed');
+  ctx.controller.dispose();
+});
+
 for (const id of ['sequence', 'flash']) {
   test(`REF-AC-13/22: ${id} uses persisted admitted numbers and preserves the third round when restart is denied`, async () => {
     const ctx = metricsContext(id);
