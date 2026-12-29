@@ -19,7 +19,8 @@ function context() {
       if (failWrites) throw new Error('storage unavailable');
       records.set(key, value);
       events.push('persist');
-    }
+    },
+    removeItem: key => records.delete(key)
   };
   const daily = createDailyChallengeProgress({ storage, now: () => date, challengeOverride: 'flash' });
   const view = {
@@ -92,12 +93,12 @@ test('FLA-AC-10/15/17: flash persists before mount, deduplicates requests and ca
   assert.equal(used(second), 1);
 });
 
-test('FLA-AC-11: corrupt or unavailable storage fails closed without overwriting', () => {
+test('FLA-AC-11: corrupt payloads are quarantined; unavailable storage still fails closed', () => {
   for (const key of [DAILY_ATTEMPTS_STORAGE_KEY, DAILY_STORAGE_KEY]) {
     const ctx = context();
     ctx.records.set(key, '{invalid');
-    assert.equal(ctx.daily.consumeAttempt('2026-12-25', 'flash', 'request').reason, 'storage');
-    assert.equal(ctx.records.get(key), '{invalid');
+    assert.equal(ctx.daily.consumeAttempt('2026-12-25', 'flash', 'request').admitted, true);
+    assert.equal(ctx.records.get(`${key}.corrupt`), '{invalid');
   }
   const progress = createDailyChallengeProgress({ storage: null });
   assert.equal(progress.admissionStatus('2026-12-25', 'flash').reason, 'storage');
