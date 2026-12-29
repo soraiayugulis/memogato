@@ -196,7 +196,7 @@ test('victory during restart preload invalidates replacement without another cha
   release();
   assert.equal((await pending).status, 'cancelled');
   assert.equal(used(ctx), 0);
-  assert.equal(JSON.parse(ctx.records.get(DAILY_ATTEMPTS_STORAGE_KEY)).attempts['2026-12-25'].used, 1);
+  assert.equal(JSON.parse(ctx.records.get(DAILY_ATTEMPTS_STORAGE_KEY)).attempts['2026-12-25'].used, 0);
   assert.equal(ctx.daily.admissionStatus('2026-12-25', 'flash').reason, 'completed');
   ctx.controller.dispose();
 });

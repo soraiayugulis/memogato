@@ -109,6 +109,33 @@ test('SEQ-AC-16: invalid completions payload is quarantined and completion persi
   });
 });
 
+test('persisted victory zeroes the limited attempts counter of the completed day', () => {
+  const storage = memoryStorage({
+    [ATTEMPTS_KEY]: attemptsPayload({ '2026-12-13': { challengeId: 'sequence', used: 2 } })
+  });
+  const progress = makeProgress({ storage });
+  progress.consumeAttempt('2026-12-14', 'sequence', 'request-1');
+  progress.consumeAttempt('2026-12-14', 'sequence', 'request-2');
+  assert.equal(progress.complete('2026-12-14', 'sequence').persisted, true);
+  assert.deepEqual(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts, {
+    '2026-12-13': { challengeId: 'sequence', used: 2 },
+    '2026-12-14': { challengeId: 'sequence', used: 0 }
+  });
+});
+
+test('completion does not touch the counter of a foreign challenge or missing entry', () => {
+  const storage = memoryStorage({
+    [ATTEMPTS_KEY]: attemptsPayload({ '2026-12-14': { challengeId: 'sequence', used: 2 } })
+  });
+  const progress = makeProgress({ storage });
+  assert.equal(progress.complete('2026-12-14', 'flash').persisted, true);
+  assert.equal(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts['2026-12-14'].used, 2);
+  assert.equal(progress.complete('2026-12-15', 'flash').persisted, true);
+  assert.deepEqual(Object.keys(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts), ['2026-12-14']);
+  assert.equal(progress.complete('2026-12-16', 'eco').persisted, true);
+  assert.deepEqual(Object.keys(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts), ['2026-12-14']);
+});
+
 test('SEQ-AC-20: clear removes completion and consumption only for the current day; dev does not overflow the payload', () => {
   const storage = memoryStorage({
     [ATTEMPTS_KEY]: attemptsPayload({ '2026-12-13': { challengeId: 'sequence', used: 2 }, '2026-12-14': { challengeId: 'sequence', used: 3 } })
@@ -116,7 +143,7 @@ test('SEQ-AC-20: clear removes completion and consumption only for the current d
   const progress = makeProgress({ storage });
   progress.complete('2026-12-14', 'sequence');
   assert.equal(progress.consumeAttempt('2026-12-14', 'sequence', 'dev', { bypass: true }).admitted, true);
-  assert.equal(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts['2026-12-14'].used, 3);
+  assert.equal(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts['2026-12-14'].used, 0);
   progress.clear('2026-12-14');
   assert.equal(progress.isCompleted('2026-12-14'), false);
   assert.deepEqual(JSON.parse(storage.getItem(ATTEMPTS_KEY)).attempts, { '2026-12-13': { challengeId: 'sequence', used: 2 } });

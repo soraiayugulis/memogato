@@ -133,6 +133,15 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
     return { ...admitted };
   }
 
+  function resetAttempts(dateKey, challengeId) {
+    if (dailyAttemptLimit(challengeId) === null) return;
+    const saved = read(DAILY_ATTEMPTS_STORAGE_KEY, 'attempts', isValidDailyAttemptsPayload);
+    if (!saved || saved[dateKey]?.challengeId !== challengeId || saved[dateKey].used === 0) return;
+    write(DAILY_ATTEMPTS_STORAGE_KEY, {
+      version: DAILY_VERSION, attempts: { ...saved, [dateKey]: { challengeId, used: 0 } }
+    });
+  }
+
   function complete(dateKey, challengeId) {
     validateContext(dateKey, challengeId);
     if (completions.has(dateKey)) return { persisted: persistedDates.has(dateKey) };
@@ -144,6 +153,7 @@ export function createDailyChallengeProgress({ storage, now = () => new Date(), 
     });
     if (persisted) persistedDates.add(dateKey);
     durable = persisted && [...completions.keys()].every(key => persistedDates.has(key));
+    if (persisted) resetAttempts(dateKey, challengeId);
     return { persisted };
   }
 
